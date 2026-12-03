@@ -1,4 +1,6 @@
 
+import app.db.models  # noqa: F401
+
 from logging.config import fileConfig
 
 from alembic import context
@@ -6,9 +8,6 @@ from sqlalchemy import engine_from_config, pool
 
 from app.db.base import Base
 from app.db.session import get_database_url
-
-# Import all models so they register with Base.metadata.
-import app.db.models  # noqa: F401
 
 
 config = context.config
