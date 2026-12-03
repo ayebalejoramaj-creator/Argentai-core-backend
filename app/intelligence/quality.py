@@ -56,10 +56,13 @@ class EvidenceQualityService:
                 1.0 - freshness.age_seconds / maximum_age,
             )
 
-        quality_score = (
-            verification_score * 0.7
-            + freshness_score * 0.3
-        )
+        if evidence.status == EvidenceStatus.RETRACTED:
+            quality_score = 0.0
+        else:
+            quality_score = (
+                verification_score * 0.7
+                + freshness_score * 0.3
+            )
 
         return EvidenceQualityAssessment(
             quality_score=round(quality_score, 4),
