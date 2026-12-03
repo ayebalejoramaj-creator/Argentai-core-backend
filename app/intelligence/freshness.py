@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.intelligence.context import (
     EvidenceType,
@@ -37,7 +37,7 @@ class EvidenceFreshnessService:
         now: datetime | None = None,
     ) -> FreshnessAssessment:
 
-        current_time = now or datetime.now(timezone.utc)
+        current_time = now or datetime.now(UTC)
 
         if current_time.tzinfo is None:
             raise ValueError(
