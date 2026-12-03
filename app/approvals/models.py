@@ -1,14 +1,14 @@
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
-    JSON,
     String,
     Text,
     Uuid,
@@ -108,6 +108,6 @@ class ApprovalRecord(TimestampMixin, Base):
         expiry = self.expires_at
 
         if expiry.tzinfo is None:
-            expiry = expiry.replace(tzinfo=timezone.utc)
+            expiry = expiry.replace(tzinfo=UTC)
 
-        return datetime.now(timezone.utc) >= expiry
+        return datetime.now(UTC) >= expiry
