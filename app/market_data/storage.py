@@ -14,9 +14,7 @@ from app.market_data.providers import (
 
 
 class MarketDataStorageService:
-    """
-    Persists validated market observations in PostgreSQL.
-    """
+    """Persists validated market observations in PostgreSQL."""
 
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -68,7 +66,7 @@ class MarketDataStorageService:
                 provider=provider,
                 instrument=quote.instrument,
                 data_type=MarketDataType.QUOTE,
-                timeframe=None,
+                timeframe="tick",
                 recorded_at=quote.timestamp,
                 bid_price=quote.bid,
                 ask_price=quote.ask,
