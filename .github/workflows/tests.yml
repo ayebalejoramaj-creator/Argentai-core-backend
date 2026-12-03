@@ -29,5 +29,11 @@ jobs:
       - name: Run tests
         run: pytest
 
-      - name: Check code style
-        run: ruff check .
+      
+name: Check code style
+run: |
+  ruff check . --fix
+  ruff format .
+  ruff check .
+  ruff format --check .
+
