@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.intelligence.context import (
     EvidenceStatus,
@@ -24,7 +24,7 @@ class IntelligenceEvidenceAssembler:
     ) -> IntelligenceContext:
 
         evidence: list[IntelligenceEvidence] = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for article in articles:
             evidence.append(
