@@ -7,21 +7,12 @@ from app.intelligence.context import (
     IntelligenceContext,
     IntelligenceEvidence,
 )
-from app.market_data.providers import (
-    MarketCandle,
-    MarketQuote,
-)
-from app.news.providers import (
-    EconomicEventData,
-    NewsArticleData,
-)
+from app.market_data.providers import MarketCandle, MarketQuote
+from app.news.providers import EconomicEventData, NewsArticleData
 
 
 class IntelligenceEvidenceAssembler:
-    """
-    Converts information from different pipelines
-    into a unified, traceable intelligence context.
-    """
+    """Converts incoming information into traceable evidence."""
 
     def assemble(
         self,
@@ -33,7 +24,6 @@ class IntelligenceEvidenceAssembler:
     ) -> IntelligenceContext:
 
         evidence: list[IntelligenceEvidence] = []
-
         now = datetime.now(timezone.utc)
 
         for article in articles:
@@ -61,7 +51,7 @@ class IntelligenceEvidenceAssembler:
                     source=event.provider,
                     source_reference=event.external_id,
                     observed_at=now,
-                    published_at=event.scheduled_at,
+                    published_at=None,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Event: {event.event_name}\n"
@@ -73,7 +63,6 @@ class IntelligenceEvidenceAssembler:
                         f"Previous: {event.previous_value or 'Unavailable'}\n"
                         f"Impact: {event.impact_level or 'Unknown'}"
                     ),
-                    instruments=tuple(instruments),
                 )
             )
 
