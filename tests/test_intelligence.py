@@ -1,5 +1,5 @@
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -10,16 +10,16 @@ from app.intelligence.context import (
     IntelligenceEvidence,
 )
 from app.intelligence.freshness import EvidenceFreshnessService
-from app.intelligence.quality import EvidenceQualityService
-from app.intelligence.relevance import EvidenceRelevanceFilter
 from app.intelligence.prioritization import (
     IntelligencePrioritizationService,
 )
+from app.intelligence.quality import EvidenceQualityService
+from app.intelligence.relevance import EvidenceRelevanceFilter
 
 
 @pytest.fixture
 def now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @pytest.fixture
