@@ -11,8 +11,10 @@ from app.intelligence.context import (
 )
 from app.intelligence.freshness import EvidenceFreshnessService
 from app.intelligence.quality import EvidenceQualityService
-from app.intelligence.relevance import IntelligenceRelevanceService
-from app.intelligence.prioritization import IntelligencePrioritizationService
+from app.intelligence.relevance import EvidenceRelevanceFilter
+from app.intelligence.prioritization import (
+    IntelligencePrioritizationService,
+)
 
 
 @pytest.fixture
@@ -61,9 +63,12 @@ def test_fresh_quote_is_not_stale(evidence_factory, now):
         evidence_type=EvidenceType.MARKET_QUOTE,
     )
 
-    result = EvidenceFreshnessService().assess(evidence, now=now)
+    result = EvidenceFreshnessService().assess(
+        evidence,
+        now=now,
+    )
 
-    assert result.is_stale is False
+    assert result.is_fresh is True
 
 
 def test_old_quote_is_stale(evidence_factory, now):
@@ -72,22 +77,31 @@ def test_old_quote_is_stale(evidence_factory, now):
         observed_at=now - timedelta(minutes=5),
     )
 
-    result = EvidenceFreshnessService().assess(evidence, now=now)
+    result = EvidenceFreshnessService().assess(
+        evidence,
+        now=now,
+    )
 
-    assert result.is_stale is True
+    assert result.is_fresh is False
 
 
-def test_future_evidence_is_stale(evidence_factory, now):
+def test_future_evidence_is_not_fresh(evidence_factory, now):
     evidence = evidence_factory(
         observed_at=now + timedelta(minutes=5),
     )
 
-    result = EvidenceFreshnessService().assess(evidence, now=now)
+    result = EvidenceFreshnessService().assess(
+        evidence,
+        now=now,
+    )
 
-    assert result.is_stale is True
+    assert result.is_fresh is False
 
 
-def test_relevance_includes_matching_instrument(evidence_factory, now):
+def test_relevance_includes_matching_instrument(
+    evidence_factory,
+    now,
+):
     evidence = evidence_factory(
         evidence_type=EvidenceType.MARKET_CANDLE,
         instruments=("EURUSD",),
@@ -99,13 +113,18 @@ def test_relevance_includes_matching_instrument(evidence_factory, now):
         evidence=(evidence,),
     )
 
-    service = IntelligenceRelevanceService()
-    result = service.filter_for_instrument(context, "EURUSD")
+    result = EvidenceRelevanceFilter().filter_for_instrument(
+        context,
+        "EURUSD",
+    )
 
     assert evidence in result
 
 
-def test_relevance_includes_general_news(evidence_factory, now):
+def test_relevance_includes_general_news(
+    evidence_factory,
+    now,
+):
     evidence = evidence_factory(
         evidence_type=EvidenceType.NEWS,
     )
@@ -116,13 +135,40 @@ def test_relevance_includes_general_news(evidence_factory, now):
         evidence=(evidence,),
     )
 
-    service = IntelligenceRelevanceService()
-    result = service.filter_for_instrument(context, "EURUSD")
+    result = EvidenceRelevanceFilter().filter_for_instrument(
+        context,
+        "EURUSD",
+    )
 
     assert evidence in result
 
 
-def test_quality_scores_respect_verification_status(evidence_factory):
+def test_relevance_rejects_unrelated_market_data(
+    evidence_factory,
+    now,
+):
+    evidence = evidence_factory(
+        evidence_type=EvidenceType.MARKET_CANDLE,
+        instruments=("GBPUSD",),
+    )
+
+    context = IntelligenceContext(
+        created_at=now,
+        instruments=("EURUSD",),
+        evidence=(evidence,),
+    )
+
+    result = EvidenceRelevanceFilter().filter_for_instrument(
+        context,
+        "EURUSD",
+    )
+
+    assert evidence not in result
+
+
+def test_quality_scores_respect_verification_status(
+    evidence_factory,
+):
     service = EvidenceQualityService()
 
     verified = service.assess(
@@ -144,7 +190,9 @@ def test_quality_scores_respect_verification_status(evidence_factory):
     assert retracted.verification_score == 0.0
 
 
-def test_retracted_evidence_has_zero_quality(evidence_factory):
+def test_retracted_evidence_has_zero_quality(
+    evidence_factory,
+):
     assessment = EvidenceQualityService().assess(
         evidence_factory(status=EvidenceStatus.RETRACTED)
     )
@@ -152,7 +200,10 @@ def test_retracted_evidence_has_zero_quality(evidence_factory):
     assert assessment.quality_score == 0.0
 
 
-def test_prioritization_returns_ranked_evidence(evidence_factory, now):
+def test_prioritization_returns_ranked_evidence(
+    evidence_factory,
+    now,
+):
     recent_quote = evidence_factory(
         evidence_type=EvidenceType.MARKET_QUOTE,
     )
@@ -171,4 +222,4 @@ def test_prioritization_returns_ranked_evidence(evidence_factory, now):
 
     assert len(ranked) == 2
     assert ranked[0].evidence == recent_quote
-    assert ranked[0].score >= ranked[1].score
+    assert ranked[0].priority_score >= ranked[1].priority_score
