@@ -1,0 +1,69 @@
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    app_name: str = "Argentai"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+
+    database_url: str = Field(
+        default="",
+        validation_alias="DATABASE_URL",
+    )
+
+    database_url_unpooled: str = Field(
+        default="",
+        validation_alias="DATABASE_URL_UNPOOLED",
+    )
+
+    object_storage_endpoint: str = Field(
+        default="",
+        validation_alias="AWS_ENDPOINT_URL_S3",
+    )
+
+    object_storage_bucket: str = Field(
+        default="",
+        validation_alias="AWS_S3_BUCKET",
+    )
+
+    aws_access_key_id: str = Field(
+        default="",
+        validation_alias="AWS_ACCESS_KEY_ID",
+    )
+
+    aws_secret_access_key: str = Field(
+        default="",
+        validation_alias="AWS_SECRET_ACCESS_KEY",
+    )
+
+    aws_region: str = Field(
+        default="auto",
+        validation_alias="AWS_DEFAULT_REGION",
+    )
+
+    live_trading_enabled: bool = False
+    require_human_approval: bool = True
+    trading_mode: str = "DEMO_ONLY"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
