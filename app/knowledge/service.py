@@ -1,3 +1,4 @@
+
 import uuid
 
 from sqlalchemy import or_, select
@@ -28,6 +29,7 @@ class KnowledgeService:
             description=description,
             trust_status=trust_status,
             source_metadata=source_metadata or {},
+            is_active=True,
         )
 
         self.session.add(source)
@@ -63,6 +65,7 @@ class KnowledgeService:
             verification_status=verification_status,
             document_metadata=document_metadata or {},
             published_at=published_at,
+            is_active=True,
         )
 
         self.session.add(document)
