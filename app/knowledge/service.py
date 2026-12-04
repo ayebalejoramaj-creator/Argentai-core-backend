@@ -8,7 +8,14 @@ from app.knowledge.models import KnowledgeDocument, KnowledgeSource
 
 
 class KnowledgeService:
-    """Stores and retrieves verified knowledge and reference material."""
+    """Stores, verifies, and retrieves knowledge and reference material."""
+
+    VERIFICATION_STATUSES = {
+        "UNVERIFIED",
+        "VERIFIED",
+        "DISPUTED",
+        "RETRACTED",
+    }
 
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -52,6 +59,11 @@ class KnowledgeService:
         document_metadata: dict | None = None,
         published_at=None,
     ) -> KnowledgeDocument:
+        status = verification_status.upper()
+
+        if status not in self.VERIFICATION_STATUSES:
+            raise ValueError("Invalid document verification status.")
+
         document = KnowledgeDocument(
             title=title,
             category=category,
@@ -62,7 +74,7 @@ class KnowledgeService:
             summary=summary,
             author=author,
             version=version,
-            verification_status=verification_status,
+            verification_status=status,
             document_metadata=document_metadata or {},
             published_at=published_at,
             is_active=True,
@@ -84,6 +96,54 @@ class KnowledgeService:
 
         return self.session.scalar(statement)
 
+    def update_document_verification(
+        self,
+        document_id: uuid.UUID,
+        verification_status: str,
+    ) -> KnowledgeDocument | None:
+        status = verification_status.upper()
+
+        if status not in self.VERIFICATION_STATUSES:
+            raise ValueError("Invalid document verification status.")
+
+        document = self.session.scalar(
+            select(KnowledgeDocument).where(
+                KnowledgeDocument.id == document_id
+            )
+        )
+
+        if document is None:
+            return None
+
+        document.verification_status = status
+        self.session.flush()
+
+        return document
+
+    def update_source_trust(
+        self,
+        source_id: uuid.UUID,
+        trust_status: str,
+    ) -> KnowledgeSource | None:
+        status = trust_status.strip().upper()
+
+        if not status:
+            raise ValueError("Source trust status cannot be empty.")
+
+        source = self.session.scalar(
+            select(KnowledgeSource).where(
+                KnowledgeSource.id == source_id
+            )
+        )
+
+        if source is None:
+            return None
+
+        source.trust_status = status
+        self.session.flush()
+
+        return source
+
     def search_documents(
         self,
         query: str | None = None,
@@ -99,7 +159,7 @@ class KnowledgeService:
             KnowledgeDocument.is_active.is_(True)
         )
 
-        if query:
+        if query and query.strip():
             search_term = f"%{query.strip()}%"
             statement = statement.where(
                 or_(
@@ -120,9 +180,13 @@ class KnowledgeService:
             )
 
         if verification_status:
+            status = verification_status.upper()
+
+            if status not in self.VERIFICATION_STATUSES:
+                raise ValueError("Invalid document verification status.")
+
             statement = statement.where(
-                KnowledgeDocument.verification_status
-                == verification_status
+                KnowledgeDocument.verification_status == status
             )
 
         statement = statement.order_by(
