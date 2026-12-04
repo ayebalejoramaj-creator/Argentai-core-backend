@@ -1,5 +1,6 @@
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 
@@ -13,8 +14,11 @@ from app.intelligence.freshness import EvidenceFreshnessService
 from app.intelligence.prioritization import (
     IntelligencePrioritizationService,
 )
+from app.intelligence.processor import IntelligenceProcessor
 from app.intelligence.quality import EvidenceQualityService
 from app.intelligence.relevance import EvidenceRelevanceFilter
+from app.market_data.providers import MarketCandle
+from app.news.providers import NewsArticleData
 
 
 @pytest.fixture
@@ -223,3 +227,128 @@ def test_prioritization_returns_ranked_evidence(
     assert len(ranked) == 2
     assert ranked[0].evidence == recent_quote
     assert ranked[0].priority_score >= ranked[1].priority_score
+
+
+def test_processor_separates_evidence_by_instrument(now):
+    processor = IntelligenceProcessor()
+
+    article = NewsArticleData(
+        provider="test_news",
+        external_id="news-001",
+        headline="Central bank policy update",
+        summary="A test economic news summary.",
+        url="https://example.com/news-001",
+        published_at=now,
+        category="forex",
+    )
+
+    eurusd_candle = MarketCandle(
+        instrument="EURUSD",
+        timeframe="H1",
+        timestamp=now,
+        open=Decimal("1.1000"),
+        high=Decimal("1.1050"),
+        low=Decimal("1.0980"),
+        close=Decimal("1.1030"),
+    )
+
+    gbpusd_candle = MarketCandle(
+        instrument="GBPUSD",
+        timeframe="H1",
+        timestamp=now,
+        open=Decimal("1.2500"),
+        high=Decimal("1.2550"),
+        low=Decimal("1.2480"),
+        close=Decimal("1.2530"),
+    )
+
+    result = processor.process(
+        instruments=["EURUSD", "GBPUSD"],
+        articles=[article],
+        events=[],
+        candles=[eurusd_candle, gbpusd_candle],
+        quotes=[],
+    )
+
+    assert len(result.instruments) == 2
+
+    eurusd_result = result.instruments[0]
+    gbpusd_result = result.instruments[1]
+
+    assert eurusd_result.instrument == "EURUSD"
+    assert gbpusd_result.instrument == "GBPUSD"
+
+    eurusd_types = {
+        item.evidence.evidence_type
+        for item in eurusd_result.evidence
+    }
+    gbpusd_types = {
+        item.evidence.evidence_type
+        for item in gbpusd_result.evidence
+    }
+
+    assert EvidenceType.NEWS in eurusd_types
+    assert EvidenceType.MARKET_CANDLE in eurusd_types
+    assert EvidenceType.NEWS in gbpusd_types
+    assert EvidenceType.MARKET_CANDLE in gbpusd_types
+
+    eurusd_candles = [
+        item
+        for item in eurusd_result.evidence
+        if item.evidence.evidence_type == EvidenceType.MARKET_CANDLE
+    ]
+    gbpusd_candles = [
+        item
+        for item in gbpusd_result.evidence
+        if item.evidence.evidence_type == EvidenceType.MARKET_CANDLE
+    ]
+
+    assert len(eurusd_candles) == 1
+    assert len(gbpusd_candles) == 1
+
+    assert "EURUSD" in eurusd_candles[0].evidence.content
+    assert "GBPUSD" in gbpusd_candles[0].evidence.content
+
+
+def test_processor_returns_quality_freshness_and_priority(now):
+    processor = IntelligenceProcessor()
+
+    article = NewsArticleData(
+        provider="test_news",
+        external_id="news-002",
+        headline="Inflation report",
+        summary="A test inflation report.",
+        url=None,
+        published_at=now,
+        category="economic",
+    )
+
+    result = processor.process(
+        instruments=["EURUSD"],
+        articles=[article],
+        events=[],
+        candles=[],
+        quotes=[],
+    )
+
+    processed = result.instruments[0].evidence[0]
+
+    assert processed.evidence.evidence_type == EvidenceType.NEWS
+    assert processed.freshness.is_fresh is True
+    assert processed.quality.verification_score == 0.5
+    assert 0 <= processed.quality.quality_score <= 1
+    assert 0 <= processed.prioritization.priority_score <= 1
+    assert processed.prioritization.reasons
+
+
+def test_processor_rejects_empty_instruments():
+    processor = IntelligenceProcessor()
+
+    with pytest.raises(ValueError):
+        processor.process(
+            instruments=[],
+            articles=[],
+            events=[],
+            candles=[],
+            quotes=[],
+        )
