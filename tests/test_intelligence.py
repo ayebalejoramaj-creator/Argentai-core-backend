@@ -1,6 +1,8 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -339,6 +341,100 @@ def test_processor_returns_quality_freshness_and_priority(now):
     assert 0 <= processed.quality.quality_score <= 1
     assert 0 <= processed.prioritization.priority_score <= 1
     assert processed.prioritization.reasons
+
+
+def test_processor_includes_knowledge_documents(now):
+    knowledge_service = MagicMock()
+
+    document = SimpleNamespace(
+        title="Candlestick Reference",
+        category="technical_analysis",
+        document_type="reference",
+        summary="A verified candlestick reference.",
+        author="Test Author",
+        version="1.0",
+        content="Reference content for candlestick patterns.",
+        source_name="Test Knowledge Source",
+        source_reference="https://example.com/reference",
+        published_at=now,
+        verification_status="VERIFIED",
+    )
+
+    knowledge_service.search_documents.return_value = [document]
+
+    processor = IntelligenceProcessor(
+        knowledge_service=knowledge_service,
+    )
+
+    result = processor.process(
+        instruments=["EURUSD"],
+        articles=[],
+        events=[],
+        candles=[],
+        quotes=[],
+    )
+
+    knowledge_service.search_documents.assert_called_once_with(
+        limit=100,
+    )
+
+    knowledge_evidence = [
+        item
+        for item in result.context.evidence
+        if item.evidence_type == EvidenceType.KNOWLEDGE_REFERENCE
+    ]
+
+    assert len(knowledge_evidence) == 1
+    assert knowledge_evidence[0].source == "Test Knowledge Source"
+    assert knowledge_evidence[0].status == EvidenceStatus.VERIFIED
+    assert "Candlestick Reference" in knowledge_evidence[0].content
+
+    processed_knowledge = [
+        item
+        for item in result.instruments[0].evidence
+        if item.evidence.evidence_type == EvidenceType.KNOWLEDGE_REFERENCE
+    ]
+
+    assert len(processed_knowledge) == 1
+    assert processed_knowledge[0].quality.verification_score == 1.0
+
+
+def test_processor_preserves_disputed_knowledge_status(now):
+    knowledge_service = MagicMock()
+
+    document = SimpleNamespace(
+        title="Disputed Reference",
+        category="technical_analysis",
+        document_type="reference",
+        summary=None,
+        author=None,
+        version=None,
+        content="Reference with disputed information.",
+        source_name="Test Knowledge Source",
+        source_reference=None,
+        published_at=None,
+        verification_status="DISPUTED",
+    )
+
+    knowledge_service.search_documents.return_value = [document]
+
+    processor = IntelligenceProcessor(
+        knowledge_service=knowledge_service,
+    )
+
+    result = processor.process(
+        instruments=["EURUSD"],
+        articles=[],
+        events=[],
+        candles=[],
+        quotes=[],
+    )
+
+    processed = result.instruments[0].evidence[0]
+
+    assert processed.evidence.evidence_type == EvidenceType.KNOWLEDGE_REFERENCE
+    assert processed.evidence.status == EvidenceStatus.DISPUTED
+    assert processed.quality.verification_score == 0.2
 
 
 def test_processor_rejects_empty_instruments():
