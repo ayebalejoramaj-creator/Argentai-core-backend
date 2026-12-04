@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 
 from app.intelligence.assembler import (
@@ -22,6 +23,7 @@ from app.intelligence.quality import (
 from app.intelligence.relevance import (
     EvidenceRelevanceFilter,
 )
+from app.knowledge.service import KnowledgeService
 from app.market_data.providers import (
     MarketCandle,
     MarketQuote,
@@ -69,6 +71,7 @@ class IntelligenceProcessor:
         prioritization_service: (
             IntelligencePrioritizationService | None
         ) = None,
+        knowledge_service: KnowledgeService | None = None,
     ) -> None:
         self.assembler = (
             assembler
@@ -100,6 +103,8 @@ class IntelligenceProcessor:
             else IntelligencePrioritizationService()
         )
 
+        self.knowledge_service = knowledge_service
+
     def process(
         self,
         instruments: list[str],
@@ -113,13 +118,29 @@ class IntelligenceProcessor:
                 "At least one instrument must be provided."
             )
 
-        context = self.assembler.assemble(
-            instruments=instruments,
-            articles=articles,
-            events=events,
-            candles=candles,
-            quotes=quotes,
-        )
+        if self.knowledge_service is None:
+            context = self.assembler.assemble(
+                instruments=instruments,
+                articles=articles,
+                events=events,
+                candles=candles,
+                quotes=quotes,
+            )
+        else:
+            knowledge_documents = (
+                self.knowledge_service.search_documents(
+                    limit=100,
+                )
+            )
+
+            context = self.assembler.assemble(
+                instruments=instruments,
+                articles=articles,
+                events=events,
+                candles=candles,
+                quotes=quotes,
+                knowledge_documents=knowledge_documents,
+            )
 
         relevant_evidence = (
             self.relevance_filter.filter_for_context(context)
