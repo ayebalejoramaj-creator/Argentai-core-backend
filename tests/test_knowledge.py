@@ -140,3 +140,81 @@ def test_search_documents_accepts_maximum_limit(service, session):
 
     assert result == []
     session.scalars.assert_called_once()
+    
+def test_update_document_verification(service, session):
+    document = MagicMock(spec=KnowledgeDocument)
+    session.scalar.return_value = document
+
+    result = service.update_document_verification(
+        uuid4(),
+        "VERIFIED",
+    )
+
+    assert result is document
+    assert document.verification_status == "VERIFIED"
+    session.flush.assert_called_once()
+
+
+def test_update_document_verification_rejects_invalid_status(
+    service,
+    session,
+):
+    with pytest.raises(ValueError, match="Invalid document verification status"):
+        service.update_document_verification(
+            uuid4(),
+            "INVALID",
+        )
+
+    session.scalar.assert_not_called()
+
+
+def test_update_document_verification_returns_none_when_missing(
+    service,
+    session,
+):
+    session.scalar.return_value = None
+
+    result = service.update_document_verification(
+        uuid4(),
+        "VERIFIED",
+    )
+
+    assert result is None
+    session.flush.assert_not_called()
+
+
+def test_update_source_trust(service, session):
+    source = MagicMock(spec=KnowledgeSource)
+    session.scalar.return_value = source
+
+    result = service.update_source_trust(
+        uuid4(),
+        "TRUSTED",
+    )
+
+    assert result is source
+    assert source.trust_status == "TRUSTED"
+    session.flush.assert_called_once()
+
+
+def test_update_source_trust_returns_none_when_missing(
+    service,
+    session,
+):
+    session.scalar.return_value = None
+
+    result = service.update_source_trust(
+        uuid4(),
+        "TRUSTED",
+    )
+
+    assert result is None
+    session.flush.assert_not_called()
+
+
+def test_update_source_trust_rejects_empty_status(service, session):
+    with pytest.raises(ValueError, match="cannot be empty"):
+        service.update_source_trust(uuid4(), " ")
+
+    session.scalar.assert_not_called()
+
