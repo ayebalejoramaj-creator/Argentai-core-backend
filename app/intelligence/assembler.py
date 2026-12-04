@@ -7,6 +7,7 @@ from app.intelligence.context import (
     IntelligenceContext,
     IntelligenceEvidence,
 )
+from app.knowledge.models import KnowledgeDocument
 from app.market_data.providers import MarketCandle, MarketQuote
 from app.news.providers import EconomicEventData, NewsArticleData
 
@@ -21,8 +22,8 @@ class IntelligenceEvidenceAssembler:
         events: list[EconomicEventData],
         candles: list[MarketCandle],
         quotes: list[MarketQuote],
+        knowledge_documents: list[KnowledgeDocument] | None = None,
     ) -> IntelligenceContext:
-
         evidence: list[IntelligenceEvidence] = []
         now = datetime.now(UTC)
 
@@ -103,6 +104,37 @@ class IntelligenceEvidenceAssembler:
                         f"Ask: {quote.ask}"
                     ),
                     instruments=(quote.instrument,),
+                )
+            )
+
+        status_mapping = {
+            "UNVERIFIED": EvidenceStatus.UNVERIFIED,
+            "VERIFIED": EvidenceStatus.VERIFIED,
+            "DISPUTED": EvidenceStatus.DISPUTED,
+            "RETRACTED": EvidenceStatus.RETRACTED,
+        }
+
+        for document in knowledge_documents or []:
+            evidence.append(
+                IntelligenceEvidence(
+                    evidence_type=EvidenceType.KNOWLEDGE_REFERENCE,
+                    source=document.source_name,
+                    source_reference=document.source_reference,
+                    observed_at=now,
+                    published_at=document.published_at,
+                    status=status_mapping.get(
+                        document.verification_status.upper(),
+                        EvidenceStatus.UNVERIFIED,
+                    ),
+                    content=(
+                        f"Title: {document.title}\n"
+                        f"Category: {document.category}\n"
+                        f"Document type: {document.document_type}\n"
+                        f"Summary: {document.summary or 'Not provided'}\n"
+                        f"Author: {document.author or 'Unknown'}\n"
+                        f"Version: {document.version or 'Not specified'}\n"
+                        f"Content: {document.content}"
+                    ),
                 )
             )
 
