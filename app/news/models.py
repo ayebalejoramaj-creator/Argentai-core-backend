@@ -152,10 +152,42 @@ class EconomicEvent(Base, TimestampMixin):
         nullable=True,
     )
 
+    # Original source and timing information
+    source_published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    source_url: Mapped[str | None] = mapped_column(
+        String(2048),
+        nullable=True,
+    )
+
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+    )
+
+    # Revision information
+    revised_previous_value: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    revision_published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     __table_args__ = (
         Index(
             "ix_economic_events_scheduled_at",
             "scheduled_at",
+        ),
+        Index(
+            "ix_economic_events_published_at",
+            "source_published_at",
         ),
         UniqueConstraint(
             "provider",
