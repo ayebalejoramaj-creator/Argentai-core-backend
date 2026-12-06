@@ -13,6 +13,7 @@ class NewsArticleData:
     url: str | None
     published_at: datetime | None
     category: str
+    received_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,15 @@ class EconomicEventData:
     forecast_value: str | None = None
     previous_value: str | None = None
     impact_level: str | None = None
+
+    # Source and timing information
+    published_at: datetime | None = None
+    source_url: str | None = None
+    received_at: datetime | None = None
+
+    # Information about revisions to previously released figures
+    revised_previous_value: str | None = None
+    revision_published_at: datetime | None = None
 
 
 class NewsProviderAdapter(ABC):
