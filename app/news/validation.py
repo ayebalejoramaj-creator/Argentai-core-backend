@@ -9,6 +9,45 @@ class NewsValidationError(ValueError):
     """Raised when incoming news data is invalid."""
 
 
+def _validate_optional_timestamp(
+    value,
+    field_name: str,
+) -> None:
+    if value is not None:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise NewsValidationError(
+                f"{field_name} must include a valid timezone."
+            )
+
+
+def _validate_optional_url(
+    value: str | None,
+    field_name: str,
+) -> None:
+    if value is None:
+        return
+
+    if not value.strip():
+        raise NewsValidationError(
+            f"{field_name} cannot be empty."
+        )
+
+    if not value.startswith(("https://", "http://")):
+        raise NewsValidationError(
+            f"{field_name} must be an HTTP or HTTPS URL."
+        )
+
+
+def _validate_optional_identifier(
+    value: str | None,
+    field_name: str,
+) -> None:
+    if value is not None and not value.strip():
+        raise NewsValidationError(
+            f"{field_name} cannot be empty."
+        )
+
+
 def validate_news_article(
     article: NewsArticleData,
 ) -> NewsArticleData:
@@ -27,11 +66,25 @@ def validate_news_article(
             "News category cannot be empty."
         )
 
-    if article.published_at is not None:
-        if article.published_at.tzinfo is None:
-            raise NewsValidationError(
-                "Publication timestamp must include a timezone."
-            )
+    _validate_optional_identifier(
+        article.external_id,
+        "News external ID",
+    )
+
+    _validate_optional_timestamp(
+        article.published_at,
+        "News publication timestamp",
+    )
+
+    _validate_optional_timestamp(
+        article.received_at,
+        "News receipt timestamp",
+    )
+
+    _validate_optional_url(
+        article.url,
+        "News article URL",
+    )
 
     return article
 
@@ -49,10 +102,48 @@ def validate_economic_event(
             "Economic event name cannot be empty."
         )
 
-    if event.scheduled_at.tzinfo is None:
-        raise NewsValidationError(
-            "Scheduled event timestamp must include a timezone."
-        )
+    _validate_optional_identifier(
+        event.external_id,
+        "Economic event external ID",
+    )
+
+    _validate_optional_timestamp(
+        event.scheduled_at,
+        "Scheduled event timestamp",
+    )
+
+    _validate_optional_timestamp(
+        event.published_at,
+        "Economic event publication timestamp",
+    )
+
+    _validate_optional_timestamp(
+        event.received_at,
+        "Economic event receipt timestamp",
+    )
+
+    _validate_optional_timestamp(
+        event.revision_published_at,
+        "Revision publication timestamp",
+    )
+
+    _validate_optional_url(
+        event.source_url,
+        "Economic event source URL",
+    )
+
+    if event.revision_published_at is not None:
+        if event.revised_previous_value is None:
+            raise NewsValidationError(
+                "Revision publication timestamp requires "
+                "a revised previous value."
+            )
+
+    if event.revised_previous_value is not None:
+        if not event.revised_previous_value.strip():
+            raise NewsValidationError(
+                "Revised previous value cannot be empty."
+            )
 
     if event.impact_level is not None:
         allowed_levels = {
