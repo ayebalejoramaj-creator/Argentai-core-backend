@@ -6,14 +6,45 @@ from app.intelligence.context import (
     EvidenceType,
     IntelligenceContext,
     IntelligenceEvidence,
+    SourceTrustStatus,
 )
-from app.knowledge.models import KnowledgeDocument
+from app.knowledge.models import KnowledgeDocument, KnowledgeSource
 from app.market_data.providers import MarketCandle, MarketQuote
 from app.news.providers import EconomicEventData, NewsArticleData
 
 
 class IntelligenceEvidenceAssembler:
     """Converts incoming information into traceable evidence."""
+
+    @staticmethod
+    def _resolve_source_trust(
+        document: KnowledgeDocument,
+        knowledge_sources: list[KnowledgeSource],
+    ) -> SourceTrustStatus | None:
+        matching_sources = [
+            source
+            for source in knowledge_sources
+            if document.source_reference
+            and source.reference == document.source_reference
+        ]
+
+        if len(matching_sources) != 1:
+            matching_sources = [
+                source
+                for source in knowledge_sources
+                if source.name.strip().casefold()
+                == document.source_name.strip().casefold()
+            ]
+
+        if len(matching_sources) != 1:
+            return None
+
+        try:
+            return SourceTrustStatus(
+                matching_sources[0].trust_status.strip().upper()
+            )
+        except (AttributeError, ValueError):
+            return None
 
     def assemble(
         self,
@@ -23,9 +54,11 @@ class IntelligenceEvidenceAssembler:
         candles: list[MarketCandle],
         quotes: list[MarketQuote],
         knowledge_documents: list[KnowledgeDocument] | None = None,
+        knowledge_sources: list[KnowledgeSource] | None = None,
     ) -> IntelligenceContext:
         evidence: list[IntelligenceEvidence] = []
         now = datetime.now(UTC)
+        sources = knowledge_sources or []
 
         for article in articles:
             evidence.append(
@@ -137,6 +170,10 @@ class IntelligenceEvidenceAssembler:
                     status=status_mapping.get(
                         document.verification_status.upper(),
                         EvidenceStatus.UNVERIFIED,
+                    ),
+                    source_trust_status=self._resolve_source_trust(
+                        document,
+                        sources,
                     ),
                     content=(
                         f"Title: {document.title}\n"
