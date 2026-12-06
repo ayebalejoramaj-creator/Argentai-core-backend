@@ -3,7 +3,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.market_data.models import (
-    MarketDataProvider,
     MarketDataRecord,
     MarketDataType,
 )
@@ -19,12 +18,21 @@ class MarketDataStorageService:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    @staticmethod
+    def _normalize_provider_name(provider_name: str) -> str:
+        provider = provider_name.strip().lower()
+
+        if not provider:
+            raise ValueError("Provider name cannot be empty.")
+
+        return provider
+
     def save_candles(
         self,
         provider_name: str,
         candles: list[MarketCandle],
     ) -> int:
-        provider = MarketDataProvider(provider_name)
+        provider = self._normalize_provider_name(provider_name)
         saved = 0
 
         for candle in candles:
@@ -36,6 +44,8 @@ class MarketDataStorageService:
                     data_type=MarketDataType.CANDLE,
                     timeframe=candle.timeframe,
                     recorded_at=candle.timestamp,
+                    received_at=candle.received_at,
+                    source_reference=candle.source_reference,
                     open_price=candle.open,
                     high_price=candle.high,
                     low_price=candle.low,
@@ -58,7 +68,7 @@ class MarketDataStorageService:
         provider_name: str,
         quote: MarketQuote,
     ) -> int:
-        provider = MarketDataProvider(provider_name)
+        provider = self._normalize_provider_name(provider_name)
 
         statement = (
             insert(MarketDataRecord)
@@ -68,6 +78,8 @@ class MarketDataStorageService:
                 data_type=MarketDataType.QUOTE,
                 timeframe="tick",
                 recorded_at=quote.timestamp,
+                received_at=quote.received_at,
+                source_reference=quote.source_reference,
                 bid_price=quote.bid,
                 ask_price=quote.ask,
             )
