@@ -1,5 +1,4 @@
 
-
 import uuid
 
 from sqlalchemy import or_, select
@@ -31,6 +30,9 @@ class KnowledgeService:
     @staticmethod
     def _validate_source_trust_status(trust_status: str) -> str:
         status = trust_status.strip().upper()
+
+        if not status:
+            raise ValueError("Source trust status cannot be empty.")
 
         if status not in KnowledgeService.SOURCE_TRUST_STATUSES:
             raise ValueError("Invalid source trust status.")
