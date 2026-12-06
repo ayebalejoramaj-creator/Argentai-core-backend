@@ -1,4 +1,5 @@
 
+
 import uuid
 
 from sqlalchemy import or_, select
@@ -17,8 +18,24 @@ class KnowledgeService:
         "RETRACTED",
     }
 
+    SOURCE_TRUST_STATUSES = {
+        "UNASSESSED",
+        "TRUSTED",
+        "CAUTION",
+        "UNTRUSTED",
+    }
+
     def __init__(self, session: Session) -> None:
         self.session = session
+
+    @staticmethod
+    def _validate_source_trust_status(trust_status: str) -> str:
+        status = trust_status.strip().upper()
+
+        if status not in KnowledgeService.SOURCE_TRUST_STATUSES:
+            raise ValueError("Invalid source trust status.")
+
+        return status
 
     def create_source(
         self,
@@ -29,12 +46,23 @@ class KnowledgeService:
         trust_status: str = "UNASSESSED",
         source_metadata: dict | None = None,
     ) -> KnowledgeSource:
+        status = self._validate_source_trust_status(trust_status)
+
+        if not name.strip():
+            raise ValueError("Source name cannot be empty.")
+
+        if not source_type.strip():
+            raise ValueError("Source type cannot be empty.")
+
+        if not reference.strip():
+            raise ValueError("Source reference cannot be empty.")
+
         source = KnowledgeSource(
-            name=name,
-            source_type=source_type,
-            reference=reference,
+            name=name.strip(),
+            source_type=source_type.strip().upper(),
+            reference=reference.strip(),
             description=description,
-            trust_status=trust_status,
+            trust_status=status,
             source_metadata=source_metadata or {},
             is_active=True,
         )
@@ -43,6 +71,17 @@ class KnowledgeService:
         self.session.flush()
 
         return source
+
+    def get_source(
+        self,
+        source_id: uuid.UUID,
+    ) -> KnowledgeSource | None:
+        statement = select(KnowledgeSource).where(
+            KnowledgeSource.id == source_id,
+            KnowledgeSource.is_active.is_(True),
+        )
+
+        return self.session.scalar(statement)
 
     def create_document(
         self,
@@ -125,10 +164,7 @@ class KnowledgeService:
         source_id: uuid.UUID,
         trust_status: str,
     ) -> KnowledgeSource | None:
-        status = trust_status.strip().upper()
-
-        if not status:
-            raise ValueError("Source trust status cannot be empty.")
+        status = self._validate_source_trust_status(trust_status)
 
         source = self.session.scalar(
             select(KnowledgeSource).where(
