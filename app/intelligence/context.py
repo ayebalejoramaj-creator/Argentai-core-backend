@@ -19,6 +19,13 @@ class EvidenceStatus(str, Enum):
     RETRACTED = "retracted"
 
 
+class SourceTrustStatus(str, Enum):
+    UNASSESSED = "UNASSESSED"
+    TRUSTED = "TRUSTED"
+    CAUTION = "CAUTION"
+    UNTRUSTED = "UNTRUSTED"
+
+
 @dataclass(frozen=True)
 class IntelligenceEvidence:
     """
@@ -34,6 +41,7 @@ class IntelligenceEvidence:
     status: EvidenceStatus
     content: str
     instruments: tuple[str, ...] = ()
+    source_trust_status: SourceTrustStatus | None = None
 
     def __post_init__(self) -> None:
         if not self.source.strip():
