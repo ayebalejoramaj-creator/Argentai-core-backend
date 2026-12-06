@@ -133,6 +133,12 @@ class IntelligenceProcessor:
                 )
             )
 
+            knowledge_sources = (
+                self.knowledge_service.search_sources(
+                    limit=100,
+                )
+            )
+
             context = self.assembler.assemble(
                 instruments=instruments,
                 articles=articles,
@@ -140,6 +146,7 @@ class IntelligenceProcessor:
                 candles=candles,
                 quotes=quotes,
                 knowledge_documents=knowledge_documents,
+                knowledge_sources=knowledge_sources,
             )
 
         relevant_evidence = (
