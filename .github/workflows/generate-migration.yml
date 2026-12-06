@@ -8,8 +8,23 @@ permissions:
   contents: read
 
 jobs:
-  apply-migrations:
+  test-migrations:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: argentai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d argentai_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Check out repository
@@ -25,19 +40,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install .
 
-      - name: Apply database migrations
+      - name: Apply all migrations
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL secret is missing."
-            exit 1
-          fi
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/argentai_test
+        run: alembic upgrade head
 
-          alembic upgrade head
-
-      - name: Verify migration
+      - name: Test migration rollback
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          alembic current
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/argentai_test
+        run: alembic downgrade 593ef24b0f56
+
+      - name: Reapply latest migration
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/argentai_test
+        run: alembic upgrade head
+
+      - name: Verify final migration version
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/argentai_test
+        run: alembic current
