@@ -33,7 +33,7 @@ class IntelligenceEvidenceAssembler:
                     evidence_type=EvidenceType.NEWS,
                     source=article.provider,
                     source_reference=article.external_id or article.url,
-                    observed_at=now,
+                    observed_at=article.received_at or now,
                     published_at=article.published_at,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
@@ -46,13 +46,23 @@ class IntelligenceEvidenceAssembler:
             )
 
         for event in events:
+            revision_details = (
+                f"Revised previous: "
+                f"{event.revised_previous_value}\n"
+                f"Revision published at: "
+                f"{event.revision_published_at.isoformat()}\n"
+                if event.revised_previous_value is not None
+                and event.revision_published_at is not None
+                else "Revision: Not reported\n"
+            )
+
             evidence.append(
                 IntelligenceEvidence(
                     evidence_type=EvidenceType.ECONOMIC_EVENT,
                     source=event.provider,
-                    source_reference=event.external_id,
-                    observed_at=now,
-                    published_at=None,
+                    source_reference=event.external_id or event.source_url,
+                    observed_at=event.received_at or now,
+                    published_at=event.published_at,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Event: {event.event_name}\n"
@@ -62,7 +72,9 @@ class IntelligenceEvidenceAssembler:
                         f"Actual: {event.actual_value or 'Pending'}\n"
                         f"Forecast: {event.forecast_value or 'Unavailable'}\n"
                         f"Previous: {event.previous_value or 'Unavailable'}\n"
-                        f"Impact: {event.impact_level or 'Unknown'}"
+                        f"{revision_details}"
+                        f"Impact: {event.impact_level or 'Unknown'}\n"
+                        f"Source URL: {event.source_url or 'Not provided'}"
                     ),
                 )
             )
