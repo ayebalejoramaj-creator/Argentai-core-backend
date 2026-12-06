@@ -85,6 +85,47 @@ class KnowledgeService:
 
         return self.session.scalar(statement)
 
+    def search_sources(
+        self,
+        query: str | None = None,
+        source_type: str | None = None,
+        trust_status: str | None = None,
+        limit: int = 20,
+    ) -> list[KnowledgeSource]:
+        if not 1 <= limit <= 100:
+            raise ValueError("Limit must be between 1 and 100.")
+
+        statement = select(KnowledgeSource).where(
+            KnowledgeSource.is_active.is_(True)
+        )
+
+        if query and query.strip():
+            search_term = f"%{query.strip()}%"
+            statement = statement.where(
+                or_(
+                    KnowledgeSource.name.ilike(search_term),
+                    KnowledgeSource.reference.ilike(search_term),
+                    KnowledgeSource.description.ilike(search_term),
+                )
+            )
+
+        if source_type:
+            statement = statement.where(
+                KnowledgeSource.source_type == source_type.upper()
+            )
+
+        if trust_status:
+            status = self._validate_source_trust_status(trust_status)
+            statement = statement.where(
+                KnowledgeSource.trust_status == status
+            )
+
+        statement = statement.order_by(
+            KnowledgeSource.updated_at.desc()
+        ).limit(limit)
+
+        return list(self.session.scalars(statement).all())
+
     def create_document(
         self,
         title: str,
