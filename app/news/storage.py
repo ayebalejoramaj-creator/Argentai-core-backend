@@ -1,4 +1,7 @@
 
+from datetime import UTC, datetime
+
+from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -29,20 +32,39 @@ class NewsStorageService:
         saved = 0
 
         for article in articles:
-            statement = (
-                insert(NewsArticle)
-                .values(
-                    provider=article.provider,
-                    external_id=article.external_id,
-                    headline=article.headline,
-                    summary=article.summary,
-                    article_url=article.url,
-                    category=NewsCategory(article.category),
-                    source_published_at=article.published_at,
-                )
-                .on_conflict_do_nothing(
-                    constraint="uq_news_provider_external_id"
-                )
+            received_at = article.received_at or datetime.now(UTC)
+
+            statement = insert(NewsArticle).values(
+                provider=article.provider,
+                external_id=article.external_id,
+                headline=article.headline,
+                summary=article.summary,
+                article_url=article.url,
+                category=NewsCategory(article.category),
+                source_published_at=article.published_at,
+                received_at=received_at,
+            )
+
+            statement = statement.on_conflict_do_update(
+                constraint="uq_news_provider_external_id",
+                set_={
+                    "headline": statement.excluded.headline,
+                    "summary": func.coalesce(
+                        statement.excluded.summary,
+                        NewsArticle.summary,
+                    ),
+                    "article_url": func.coalesce(
+                        statement.excluded.article_url,
+                        NewsArticle.article_url,
+                    ),
+                    "category": statement.excluded.category,
+                    "source_published_at": func.coalesce(
+                        statement.excluded.source_published_at,
+                        NewsArticle.source_published_at,
+                    ),
+                    "received_at": statement.excluded.received_at,
+                    "updated_at": func.now(),
+                },
             )
 
             result = self.session.execute(statement)
@@ -58,23 +80,74 @@ class NewsStorageService:
         saved = 0
 
         for event in events:
-            statement = (
-                insert(EconomicEvent)
-                .values(
-                    provider=event.provider,
-                    external_id=event.external_id,
-                    event_name=event.event_name,
-                    country_code=event.country_code,
-                    currency=event.currency,
-                    scheduled_at=event.scheduled_at,
-                    actual_value=event.actual_value,
-                    forecast_value=event.forecast_value,
-                    previous_value=event.previous_value,
-                    impact_level=event.impact_level,
-                )
-                .on_conflict_do_nothing(
-                    constraint="uq_economic_event_provider_external_id"
-                )
+            received_at = event.received_at or datetime.now(UTC)
+
+            statement = insert(EconomicEvent).values(
+                provider=event.provider,
+                external_id=event.external_id,
+                event_name=event.event_name,
+                country_code=event.country_code,
+                currency=event.currency,
+                scheduled_at=event.scheduled_at,
+                actual_value=event.actual_value,
+                forecast_value=event.forecast_value,
+                previous_value=event.previous_value,
+                impact_level=event.impact_level,
+                source_published_at=event.published_at,
+                source_url=event.source_url,
+                received_at=received_at,
+                revised_previous_value=event.revised_previous_value,
+                revision_published_at=event.revision_published_at,
+            )
+
+            statement = statement.on_conflict_do_update(
+                constraint="uq_economic_event_provider_external_id",
+                set_={
+                    "event_name": statement.excluded.event_name,
+                    "country_code": func.coalesce(
+                        statement.excluded.country_code,
+                        EconomicEvent.country_code,
+                    ),
+                    "currency": func.coalesce(
+                        statement.excluded.currency,
+                        EconomicEvent.currency,
+                    ),
+                    "scheduled_at": statement.excluded.scheduled_at,
+                    "actual_value": func.coalesce(
+                        statement.excluded.actual_value,
+                        EconomicEvent.actual_value,
+                    ),
+                    "forecast_value": func.coalesce(
+                        statement.excluded.forecast_value,
+                        EconomicEvent.forecast_value,
+                    ),
+                    "previous_value": func.coalesce(
+                        statement.excluded.previous_value,
+                        EconomicEvent.previous_value,
+                    ),
+                    "impact_level": func.coalesce(
+                        statement.excluded.impact_level,
+                        EconomicEvent.impact_level,
+                    ),
+                    "source_published_at": func.coalesce(
+                        statement.excluded.source_published_at,
+                        EconomicEvent.source_published_at,
+                    ),
+                    "source_url": func.coalesce(
+                        statement.excluded.source_url,
+                        EconomicEvent.source_url,
+                    ),
+                    "received_at": statement.excluded.received_at,
+                    "revised_previous_value": func.coalesce(
+                        statement.excluded.revised_previous_value,
+                        EconomicEvent.revised_previous_value,
+                    ),
+                    "revision_published_at": func.coalesce(
+                        statement.excluded.revision_published_at,
+                        EconomicEvent.revision_published_at,
+                    ),
+                    "updated_at": func.now(),
+                },
             )
 
             result = self.session.execute(statement)
