@@ -52,11 +52,13 @@ class EvidenceFreshnessService:
             current_time - reference_time
         ).total_seconds()
 
+        received_at = getattr(evidence, "received_at", None)
+
         delivery_delay_seconds = None
 
-        if evidence.received_at is not None:
+        if received_at is not None:
             delivery_delay_seconds = (
-                evidence.received_at - evidence.observed_at
+                received_at - evidence.observed_at
             ).total_seconds()
 
         if age_seconds < 0:
@@ -84,7 +86,9 @@ class EvidenceFreshnessService:
             delivery_delay_seconds is not None
             and delivery_delay_seconds < 0
         ):
-            reason += " Receipt timestamp precedes observation timestamp."
+            reason += (
+                " Receipt timestamp precedes observation timestamp."
+            )
 
         return FreshnessAssessment(
             is_fresh=is_fresh,
