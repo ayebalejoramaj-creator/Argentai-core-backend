@@ -37,9 +37,10 @@ class MarketQuote:
 
 class MarketDataProviderAdapter(ABC):
     """
-    Common interface for all Argentai market-data providers.
+    Common interface for interchangeable market-data providers.
 
-    Individual providers must implement these methods.
+    Providers may support candles, quotes, or both.
+    Unsupported quote data must return None.
     """
 
     @property
@@ -61,5 +62,5 @@ class MarketDataProviderAdapter(ABC):
     async def fetch_quote(
         self,
         instrument: str,
-    ) -> MarketQuote:
+    ) -> MarketQuote | None:
         pass
