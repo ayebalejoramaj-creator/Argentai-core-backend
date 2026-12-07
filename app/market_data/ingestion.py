@@ -65,12 +65,15 @@ class MarketDataIngestionService:
         self,
         provider_name: str,
         instrument: str,
-    ) -> MarketQuote:
+    ) -> MarketQuote | None:
 
         provider = self.registry.get(provider_name)
         actual_provider_name = provider.provider_name.strip().lower()
 
         quote = await provider.fetch_quote(instrument)
+
+        if quote is None:
+            return None
 
         return validate_quote(
             replace(
