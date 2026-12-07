@@ -52,6 +52,11 @@ class Settings(BaseSettings):
         validation_alias="AWS_DEFAULT_REGION",
     )
 
+    twelve_data_api_key: str = Field(
+        default="",
+        validation_alias="TWELVE_DATA_API_KEY",
+    )
+
     live_trading_enabled: bool = False
     require_human_approval: bool = True
     trading_mode: str = "DEMO_ONLY"
