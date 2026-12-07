@@ -1,0 +1,23 @@
+from app.core.config import get_settings
+from app.market_data.ingestion import MarketDataIngestionService
+from app.market_data.registry import MarketDataProviderRegistry
+from app.market_data.twelve_data import TwelveDataProvider
+
+
+def create_market_data_ingestion_service() -> MarketDataIngestionService:
+    """
+    Build the market-data provider registry and register
+    providers whose credentials are configured.
+    """
+
+    settings = get_settings()
+    registry = MarketDataProviderRegistry()
+
+    if settings.twelve_data_api_key:
+        registry.register(
+            TwelveDataProvider(
+                api_key=settings.twelve_data_api_key,
+            )
+        )
+
+    return MarketDataIngestionService(registry)
