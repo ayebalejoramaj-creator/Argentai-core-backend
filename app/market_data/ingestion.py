@@ -1,4 +1,5 @@
 
+from dataclasses import replace
 from datetime import datetime
 
 from app.market_data.providers import (
@@ -36,6 +37,7 @@ class MarketDataIngestionService:
         self._validate_time_range(start, end)
 
         provider = self.registry.get(provider_name)
+        actual_provider_name = provider.provider_name.strip().lower()
 
         candles = await provider.fetch_candles(
             instrument=instrument,
@@ -45,7 +47,12 @@ class MarketDataIngestionService:
         )
 
         validated = [
-            validate_candle(candle)
+            validate_candle(
+                replace(
+                    candle,
+                    provider_name=actual_provider_name,
+                )
+            )
             for candle in candles
         ]
 
@@ -61,10 +68,16 @@ class MarketDataIngestionService:
     ) -> MarketQuote:
 
         provider = self.registry.get(provider_name)
+        actual_provider_name = provider.provider_name.strip().lower()
 
         quote = await provider.fetch_quote(instrument)
 
-        return validate_quote(quote)
+        return validate_quote(
+            replace(
+                quote,
+                provider_name=actual_provider_name,
+            )
+        )
 
     @staticmethod
     def _validate_time_range(
