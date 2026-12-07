@@ -116,14 +116,19 @@ class IntelligenceEvidenceAssembler:
             evidence.append(
                 IntelligenceEvidence(
                     evidence_type=EvidenceType.MARKET_CANDLE,
-                    source="market_data_provider",
-                    source_reference=None,
+                    source=(
+                        candle.provider_name or "unknown_market_data_provider"
+                    ),
+                    source_reference=candle.source_reference,
                     observed_at=candle.timestamp,
                     published_at=None,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Instrument: {candle.instrument}\n"
+                        f"Provider: {candle.provider_name or 'Unknown'}\n"
                         f"Timeframe: {candle.timeframe}\n"
+                        f"Market timestamp: {candle.timestamp.isoformat()}\n"
+                        f"Received at: {candle.received_at.isoformat()}\n"
                         f"Open: {candle.open}\n"
                         f"High: {candle.high}\n"
                         f"Low: {candle.low}\n"
@@ -138,13 +143,18 @@ class IntelligenceEvidenceAssembler:
             evidence.append(
                 IntelligenceEvidence(
                     evidence_type=EvidenceType.MARKET_QUOTE,
-                    source="market_data_provider",
-                    source_reference=None,
+                    source=(
+                        quote.provider_name or "unknown_market_data_provider"
+                    ),
+                    source_reference=quote.source_reference,
                     observed_at=quote.timestamp,
                     published_at=None,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Instrument: {quote.instrument}\n"
+                        f"Provider: {quote.provider_name or 'Unknown'}\n"
+                        f"Market timestamp: {quote.timestamp.isoformat()}\n"
+                        f"Received at: {quote.received_at.isoformat()}\n"
                         f"Bid: {quote.bid}\n"
                         f"Ask: {quote.ask}"
                     ),
