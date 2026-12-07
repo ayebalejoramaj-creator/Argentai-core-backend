@@ -68,6 +68,7 @@ class IntelligenceEvidenceAssembler:
                     source_reference=article.external_id or article.url,
                     observed_at=article.received_at or now,
                     published_at=article.published_at,
+                    received_at=article.received_at,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Headline: {article.headline}\n"
@@ -96,6 +97,7 @@ class IntelligenceEvidenceAssembler:
                     source_reference=event.external_id or event.source_url,
                     observed_at=event.received_at or now,
                     published_at=event.published_at,
+                    received_at=event.received_at,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Event: {event.event_name}\n"
@@ -122,6 +124,7 @@ class IntelligenceEvidenceAssembler:
                     source_reference=candle.source_reference,
                     observed_at=candle.timestamp,
                     published_at=None,
+                    received_at=candle.received_at,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Instrument: {candle.instrument}\n"
@@ -149,6 +152,7 @@ class IntelligenceEvidenceAssembler:
                     source_reference=quote.source_reference,
                     observed_at=quote.timestamp,
                     published_at=None,
+                    received_at=quote.received_at,
                     status=EvidenceStatus.UNVERIFIED,
                     content=(
                         f"Instrument: {quote.instrument}\n"
