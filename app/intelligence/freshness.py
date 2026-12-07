@@ -14,11 +14,12 @@ class FreshnessAssessment:
     age_seconds: float
     reference_time: datetime
     reason: str
+    delivery_delay_seconds: float | None = None
 
 
 class EvidenceFreshnessService:
     """
-    Assesses how recent intelligence evidence is.
+    Assesses evidence age and, when available, delivery delay.
 
     Freshness does not mean information is verified.
     """
@@ -36,7 +37,6 @@ class EvidenceFreshnessService:
         evidence: IntelligenceEvidence,
         now: datetime | None = None,
     ) -> FreshnessAssessment:
-
         current_time = now or datetime.now(UTC)
 
         if current_time.tzinfo is None:
@@ -52,12 +52,20 @@ class EvidenceFreshnessService:
             current_time - reference_time
         ).total_seconds()
 
+        delivery_delay_seconds = None
+
+        if evidence.received_at is not None:
+            delivery_delay_seconds = (
+                evidence.received_at - evidence.observed_at
+            ).total_seconds()
+
         if age_seconds < 0:
             return FreshnessAssessment(
                 is_fresh=False,
                 age_seconds=age_seconds,
                 reference_time=reference_time,
                 reason="Evidence timestamp is in the future.",
+                delivery_delay_seconds=delivery_delay_seconds,
             )
 
         maximum_age = self.MAX_AGE_SECONDS[
@@ -66,13 +74,22 @@ class EvidenceFreshnessService:
 
         is_fresh = age_seconds <= maximum_age
 
+        reason = (
+            "Evidence is within its freshness limit."
+            if is_fresh
+            else "Evidence exceeds its freshness limit."
+        )
+
+        if (
+            delivery_delay_seconds is not None
+            and delivery_delay_seconds < 0
+        ):
+            reason += " Receipt timestamp precedes observation timestamp."
+
         return FreshnessAssessment(
             is_fresh=is_fresh,
             age_seconds=age_seconds,
             reference_time=reference_time,
-            reason=(
-                "Evidence is within its freshness limit."
-                if is_fresh
-                else "Evidence exceeds its freshness limit."
-            ),
+            reason=reason,
+            delivery_delay_seconds=delivery_delay_seconds,
         )
