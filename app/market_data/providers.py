@@ -19,6 +19,7 @@ class MarketCandle:
     received_at: datetime = field(
         default_factory=lambda: datetime.now(UTC)
     )
+    provider_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ class MarketQuote:
     received_at: datetime = field(
         default_factory=lambda: datetime.now(UTC)
     )
+    provider_name: str | None = None
 
 
 class MarketDataProviderAdapter(ABC):
