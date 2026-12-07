@@ -45,12 +45,15 @@ class MarketDataService:
         self,
         provider_name: str,
         instrument: str,
-    ) -> int:
+    ) -> int | None:
 
         quote = await self.ingestion.collect_quote(
             provider_name=provider_name,
             instrument=instrument,
         )
+
+        if quote is None:
+            return None
 
         return self.storage.save_quote(
             provider_name=provider_name,
