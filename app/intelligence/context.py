@@ -42,6 +42,7 @@ class IntelligenceEvidence:
     content: str
     instruments: tuple[str, ...] = ()
     source_trust_status: SourceTrustStatus | None = None
+    received_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if not self.source.strip():
@@ -61,6 +62,14 @@ class IntelligenceEvidence:
         ):
             raise ValueError(
                 "Publication timestamp must include a timezone."
+            )
+
+        if (
+            self.received_at is not None
+            and self.received_at.tzinfo is None
+        ):
+            raise ValueError(
+                "Receipt timestamp must include a timezone."
             )
 
 
