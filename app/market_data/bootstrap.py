@@ -1,4 +1,6 @@
+
 from app.core.config import get_settings
+from app.market_data.alpha_vantage import AlphaVantageProvider
 from app.market_data.ingestion import MarketDataIngestionService
 from app.market_data.registry import MarketDataProviderRegistry
 from app.market_data.twelve_data import TwelveDataProvider
@@ -17,6 +19,13 @@ def create_market_data_ingestion_service() -> MarketDataIngestionService:
         registry.register(
             TwelveDataProvider(
                 api_key=settings.twelve_data_api_key,
+            )
+        )
+
+    if settings.alpha_vantage_api_key:
+        registry.register(
+            AlphaVantageProvider(
+                api_key=settings.alpha_vantage_api_key,
             )
         )
 
