@@ -1,8 +1,11 @@
 
+import os
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 
 from app.market_data.bootstrap import create_market_data_ingestion_service
 
@@ -89,4 +92,82 @@ async def market_data_providers():
         "status": "configured" if providers else "not_configured",
         "count": len(providers),
         "providers": providers,
+    }
+
+
+@app.get("/api/v1/market-data/test", tags=["Market Data"])
+async def test_market_data(
+    diagnostic_key: str = Header(
+        default="",
+        alias="X-Argentai-Diagnostic-Key",
+    ),
+):
+    """Fetch a small, fixed EUR/USD sample from Twelve Data."""
+
+    expected_key = os.getenv("MARKET_DATA_DIAGNOSTIC_TOKEN", "").strip()
+
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Market-data diagnostic access is not configured.",
+        )
+
+    if not diagnostic_key or not secrets.compare_digest(
+        diagnostic_key,
+        expected_key,
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid diagnostic key is required.",
+        )
+
+    ingestion = getattr(
+        app.state,
+        "market_data_ingestion",
+        None,
+    )
+    if ingestion is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Market-data ingestion service is unavailable.",
+        )
+
+    end = datetime.now(UTC)
+    start = end - timedelta(hours=24)
+
+    try:
+        candles = await ingestion.collect_candles(
+            provider_name="twelve_data",
+            instrument="EUR/USD",
+            timeframe="1h",
+            start=start,
+            end=end,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "Twelve Data candle request failed: "
+                f"{type(exc).__name__}: {str(exc)[:300]}"
+            ),
+        ) from exc
+
+    return {
+        "status": "success" if candles else "no_data",
+        "provider": "twelve_data",
+        "instrument": "EUR/USD",
+        "timeframe": "1h",
+        "requested_from": start.isoformat(),
+        "requested_to": end.isoformat(),
+        "returned_candles": len(candles),
+        "candles": [
+            {
+                "timestamp": candle.timestamp.isoformat(),
+                "open": str(candle.open),
+                "high": str(candle.high),
+                "low": str(candle.low),
+                "close": str(candle.close),
+            }
+            for candle in candles[-5:]
+        ],
     }
