@@ -1,13 +1,25 @@
 
 import os
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Generator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+from app.db.session import get_session_factory
 from app.market_data.bootstrap import create_market_data_ingestion_service
+from app.market_data.service import MarketDataService
+from app.market_data.storage import MarketDataStorageService
+
+
+class MarketDataCollectionRequest(BaseModel):
+    provider_name: str = Field(default="twelve_data", min_length=1, max_length=100)
+    instrument: str = Field(default="EUR/USD", min_length=3, max_length=30)
+    timeframe: str = Field(default="1h", min_length=1, max_length=10)
+    lookback_hours: int = Field(default=24, ge=1, le=168)
 
 
 @asynccontextmanager
@@ -33,6 +45,40 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+def verify_diagnostic_key(diagnostic_key: str) -> None:
+    expected_key = os.getenv("MARKET_DATA_DIAGNOSTIC_TOKEN", "").strip()
+
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Market-data diagnostic access is not configured.",
+        )
+
+    if not diagnostic_key or not secrets.compare_digest(
+        diagnostic_key,
+        expected_key,
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid diagnostic key is required.",
+        )
+
+
+def get_database_session() -> Generator[Session, None, None]:
+    try:
+        session = get_session_factory()()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Market-data database storage is not configured.",
+        ) from exc
+
+    try:
+        yield session
+    finally:
+        session.close()
 
 
 @app.get("/", tags=["System"])
@@ -95,6 +141,84 @@ async def market_data_providers():
     }
 
 
+@app.post("/api/v1/market-data/collect", tags=["Market Data"])
+async def collect_and_store_market_data(
+    request: MarketDataCollectionRequest,
+    diagnostic_key: str = Header(
+        default="",
+        alias="X-Argentai-Diagnostic-Key",
+    ),
+):
+    """Collect validated candles and persist them in PostgreSQL."""
+
+    verify_diagnostic_key(diagnostic_key)
+
+    ingestion = getattr(app.state, "market_data_ingestion", None)
+    if ingestion is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Market-data ingestion service is unavailable.",
+        )
+
+    provider_name = request.provider_name.strip().lower()
+    available_providers = ingestion.registry.list_providers()
+
+    if provider_name not in available_providers:
+        raise HTTPException(
+            status_code=404,
+            detail="The requested market-data provider is not registered.",
+        )
+
+    end = datetime.now(UTC)
+    start = end - timedelta(hours=request.lookback_hours)
+
+    try:
+        session = get_session_factory()()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Market-data database storage is not configured.",
+        ) from exc
+
+    try:
+        storage = MarketDataStorageService(session)
+        service = MarketDataService(
+            ingestion=ingestion,
+            storage=storage,
+        )
+
+        saved_observations = await service.collect_and_store_candles(
+            provider_name=provider_name,
+            instrument=request.instrument.strip().upper(),
+            timeframe=request.timeframe.strip().lower(),
+            start=start,
+            end=end,
+        )
+
+        session.commit()
+
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Market-data collection or database persistence failed.",
+        ) from exc
+
+    finally:
+        session.close()
+
+    return {
+        "status": "success",
+        "provider": provider_name,
+        "instrument": request.instrument.strip().upper(),
+        "timeframe": request.timeframe.strip().lower(),
+        "requested_from": start.isoformat(),
+        "requested_to": end.isoformat(),
+        "saved_observations": saved_observations,
+        "storage": "postgresql",
+    }
+
+
 @app.get("/api/v1/market-data/test", tags=["Market Data"])
 async def test_market_data(
     diagnostic_key: str = Header(
@@ -104,28 +228,9 @@ async def test_market_data(
 ):
     """Fetch a small, fixed EUR/USD sample from Twelve Data."""
 
-    expected_key = os.getenv("MARKET_DATA_DIAGNOSTIC_TOKEN", "").strip()
+    verify_diagnostic_key(diagnostic_key)
 
-    if not expected_key:
-        raise HTTPException(
-            status_code=503,
-            detail="Market-data diagnostic access is not configured.",
-        )
-
-    if not diagnostic_key or not secrets.compare_digest(
-        diagnostic_key,
-        expected_key,
-    ):
-        raise HTTPException(
-            status_code=401,
-            detail="A valid diagnostic key is required.",
-        )
-
-    ingestion = getattr(
-        app.state,
-        "market_data_ingestion",
-        None,
-    )
+    ingestion = getattr(app.state, "market_data_ingestion", None)
     if ingestion is None:
         raise HTTPException(
             status_code=503,
