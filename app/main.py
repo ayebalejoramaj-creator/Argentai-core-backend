@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_session_factory
@@ -125,6 +126,45 @@ async def system_status():
             "approvals": "planned",
             "monitoring": "planned",
         },
+    }
+
+
+@app.get("/api/v1/diagnostics/database", tags=["Diagnostics"])
+async def diagnose_database_connection(
+    diagnostic_key: str = Header(
+        default="",
+        alias="X-Argentai-Diagnostic-Key",
+    ),
+):
+    """Verify database connectivity with a read-only SELECT 1 query."""
+
+    verify_diagnostic_key(diagnostic_key)
+
+    try:
+        session = get_session_factory()()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection is not configured.",
+        ) from exc
+
+    try:
+        result = session.execute(text("SELECT 1")).scalar_one()
+        if result != 1:
+            raise RuntimeError("Unexpected database diagnostic result.")
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Database connection test failed.",
+        ) from exc
+    finally:
+        session.close()
+
+    return {
+        "status": "connected",
+        "database": "postgresql",
+        "read_only_check": "SELECT 1",
     }
 
 
