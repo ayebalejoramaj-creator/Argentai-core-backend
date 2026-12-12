@@ -1,4 +1,4 @@
-name: Apply Database Migrations
+name: Verify Neon Database Connection
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  migrate-production:
+  verify-database:
     runs-on: ubuntu-latest
 
     steps:
@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install .
 
-      - name: Verify production database is safe to migrate
+      - name: Test Neon connection (read-only)
         env:
           DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
         run: |
@@ -34,11 +34,18 @@ jobs:
           import psycopg
 
           url = os.environ.get("DATABASE_URL")
-          if not url:
-              sys.exit("STOP: ARGENTAI_DATABASE_URL secret is missing.")
 
-          with psycopg.connect(url) as conn:
+          if not url:
+              sys.exit("FAILED: ARGENTAI_DATABASE_URL secret is missing.")
+
+          with psycopg.connect(url, connect_timeout=15) as conn:
               with conn.cursor() as cur:
+                  cur.execute("SELECT 1")
+                  result = cur.fetchone()[0]
+
+                  if result != 1:
+                      sys.exit("FAILED: Database read test failed.")
+
                   cur.execute("""
                       SELECT table_name
                       FROM information_schema.tables
@@ -48,30 +55,15 @@ jobs:
                   """)
                   tables = [row[0] for row in cur.fetchall()]
 
-                  if tables != ["alembic_version"]:
-                      sys.exit(
-                          f"STOP: Unexpected database tables found: {tables}"
-                      )
+                  cur.execute("""
+                      SELECT to_regclass('public.alembic_version')
+                  """)
+                  migration_table = cur.fetchone()[0]
 
-                  cur.execute(
-                      "SELECT COUNT(*) FROM public.alembic_version"
-                  )
-                  versions = cur.fetchone()[0]
+                  print("Connection: SUCCESS")
+                  print("Read-only query: SUCCESS")
+                  print("Public tables:", tables)
+                  print("Migration tracking table:", migration_table)
 
-                  if versions != 0:
-                      sys.exit(
-                          f"STOP: Expected zero migration records; found {versions}."
-                      )
-
-          print("Preflight passed. Database contains only an empty alembic_version table.")
+          print("Verification complete. No database changes were made.")
           PY
-
-      - name: Apply migrations
-        env:
-          DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
-        run: alembic upgrade head
-
-      - name: Verify migration result
-        env:
-          DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
-        run: alembic current
