@@ -5,12 +5,13 @@ from collections.abc import AsyncIterator, Generator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_session_factory
+from app.diagnostics.checks import run_runtime_checks
 from app.market_data.bootstrap import create_market_data_ingestion_service
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
@@ -166,6 +167,20 @@ async def diagnose_database_connection(
         "database": "postgresql",
         "read_only_check": "SELECT 1",
     }
+
+
+@app.get("/api/v1/diagnostics/connectivity", tags=["Diagnostics"])
+async def diagnose_system_connectivity(
+    request: Request,
+    diagnostic_key: str = Header(
+        default="",
+        alias="X-Argentai-Diagnostic-Key",
+    ),
+):
+    """Return a protected, read-only system connectivity snapshot."""
+
+    verify_diagnostic_key(diagnostic_key)
+    return run_runtime_checks(request.app)
 
 
 @app.get("/api/v1/market-data/providers", tags=["Market Data"])
