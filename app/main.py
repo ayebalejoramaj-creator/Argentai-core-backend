@@ -5,14 +5,17 @@ from collections.abc import AsyncIterator, Generator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
-from app.market_data.bootstrap import create_market_data_ingestion_service
+from app.market_data.bootstrap import (
+    create_market_data_ingestion_service,
+    create_reference_rate_provider,
+)
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
 
@@ -29,11 +32,13 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     """Initialise shared services when each application worker starts."""
 
     market_data_ingestion = create_market_data_ingestion_service()
+    reference_rate_provider = create_reference_rate_provider()
 
     application.state.market_data_ingestion = market_data_ingestion
     application.state.market_data_providers = (
         market_data_ingestion.registry.list_providers()
     )
+    application.state.reference_rate_provider = reference_rate_provider
 
     yield
 
@@ -193,6 +198,72 @@ async def market_data_providers():
         "status": "configured" if providers else "not_configured",
         "count": len(providers),
         "providers": providers,
+    }
+
+
+@app.get(
+    "/api/v1/market-data/reference-rates",
+    tags=["Market Data"],
+)
+async def get_reference_rates(
+    base: str = Query(default="EUR", min_length=3, max_length=3),
+    quotes: str | None = Query(default=None, max_length=100),
+):
+    """Return daily reference rates, not executable market prices."""
+
+    provider = getattr(app.state, "reference_rate_provider", None)
+
+    if provider is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Reference-rate provider is unavailable.",
+        )
+
+    quote_currencies = None
+
+    if quotes:
+        quote_currencies = [
+            currency.strip()
+            for currency in quotes.split(",")
+            if currency.strip()
+        ]
+
+    try:
+        rates = await provider.fetch_latest_rates(
+            base=base,
+            quotes=quote_currencies,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Daily reference-rate provider request failed.",
+        ) from exc
+
+    return {
+        "status": "success",
+        "provider": "frankfurter",
+        "data_classification": (
+            "DAILY_REFERENCE_RATE_NOT_EXECUTABLE_PRICE"
+        ),
+        "base": base.strip().upper(),
+        "count": len(rates),
+        "rates": [
+            {
+                "base": rate.base,
+                "quote": rate.quote,
+                "rate": str(rate.rate),
+                "rate_date": rate.rate_date.isoformat(),
+                "received_at": rate.received_at.isoformat(),
+                "provider": rate.provider_name,
+                "source_reference": rate.source_reference,
+            }
+            for rate in rates
+        ],
     }
 
 
