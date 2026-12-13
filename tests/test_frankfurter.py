@@ -1,3 +1,4 @@
+
 import asyncio
 from datetime import date
 from decimal import Decimal
@@ -114,7 +115,7 @@ def test_fetch_latest_rates_uses_http_response():
         def handler(request):
             assert request.url.path == "/v2/rates"
             assert request.url.params["base"] == "EUR"
-            assert request.url.params["quotes"] == "USD,UGX"
+            assert request.url.params["quotes"] == "UGX,USD"
 
             return httpx.Response(
                 200,
