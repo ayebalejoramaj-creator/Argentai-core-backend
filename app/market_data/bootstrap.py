@@ -1,6 +1,9 @@
 
 from app.core.config import get_settings
 from app.market_data.alpha_vantage import AlphaVantageProvider
+from app.market_data.frankfurter import (
+    FrankfurterReferenceRateProvider,
+)
 from app.market_data.ingestion import MarketDataIngestionService
 from app.market_data.registry import MarketDataProviderRegistry
 from app.market_data.twelve_data import TwelveDataProvider
@@ -30,3 +33,9 @@ def create_market_data_ingestion_service() -> MarketDataIngestionService:
         )
 
     return MarketDataIngestionService(registry)
+
+
+def create_reference_rate_provider() -> FrankfurterReferenceRateProvider:
+    """Create the independent daily reference-rate provider."""
+
+    return FrankfurterReferenceRateProvider()
