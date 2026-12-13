@@ -1,0 +1,159 @@
+
+name: Guarded Neon Production Migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_migration:
+        description: 'Type MIGRATE to approve applying Alembic migrations to Neon production'
+        required: true
+        type: choice
+        options:
+          - CANCEL
+          - MIGRATE
+        default: CANCEL
+
+permissions:
+  contents: read
+
+concurrency:
+  group: argentai-neon-production-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate-production:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_production_migration == 'MIGRATE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Read-only production preflight
+        env:
+          DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import psycopg
+
+          url = os.environ.get("DATABASE_URL")
+          if not url:
+              sys.exit("STOP: ARGENTAI_DATABASE_URL secret is missing.")
+
+          with psycopg.connect(url, connect_timeout=15) as conn:
+              with conn.cursor() as cur:
+                  cur.execute("SELECT 1")
+                  if cur.fetchone()[0] != 1:
+                      sys.exit("STOP: Neon read-only connection check failed.")
+
+                  cur.execute("""
+                      SELECT table_name
+                      FROM information_schema.tables
+                      WHERE table_schema = 'public'
+                        AND table_type = 'BASE TABLE'
+                      ORDER BY table_name
+                  """)
+                  tables = [row[0] for row in cur.fetchall()]
+
+                  if tables != ["alembic_version"]:
+                      sys.exit(
+                          "STOP: Production schema is not in the expected clean "
+                          f"state. Found public tables: {tables}"
+                      )
+
+                  cur.execute("""
+                      SELECT to_regclass('public.alembic_version')
+                  """)
+                  if cur.fetchone()[0] is None:
+                      sys.exit("STOP: Alembic tracking table is missing.")
+
+                  cur.execute("SELECT version_num FROM public.alembic_version")
+                  versions = [row[0] for row in cur.fetchall()]
+                  if versions:
+                      sys.exit(
+                          "STOP: Alembic already records a migration version: "
+                          f"{versions}"
+                      )
+
+          print("PREFLIGHT PASSED: Neon is reachable and has only an empty "
+                "alembic_version table.")
+          print("No database changes were made during preflight.")
+          PY
+
+      - name: Apply Alembic migrations
+        env:
+          DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
+        run: alembic upgrade head
+
+      - name: Verify production schema and migration head
+        env:
+          DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import psycopg
+
+          expected_revision = "4d2b7c91a6e3"
+          expected_tables = {
+              "alembic_version",
+              "economic_events",
+              "knowledge_documents",
+              "knowledge_sources",
+              "market_data_records",
+              "memory_records",
+              "news_articles",
+              "trade_decisions",
+              "trades",
+              "approval_records",
+              "trade_events",
+          }
+
+          url = os.environ.get("DATABASE_URL")
+          if not url:
+              sys.exit("FAILED: ARGENTAI_DATABASE_URL secret is missing.")
+
+          with psycopg.connect(url, connect_timeout=15) as conn:
+              with conn.cursor() as cur:
+                  cur.execute("""
+                      SELECT table_name
+                      FROM information_schema.tables
+                      WHERE table_schema = 'public'
+                        AND table_type = 'BASE TABLE'
+                      ORDER BY table_name
+                  """)
+                  actual_tables = {row[0] for row in cur.fetchall()}
+
+                  cur.execute("SELECT version_num FROM public.alembic_version")
+                  versions = [row[0] for row in cur.fetchall()]
+
+          if actual_tables != expected_tables:
+              sys.exit(
+                  "FAILED: Unexpected production table set. "
+                  f"Expected {sorted(expected_tables)}, "
+                  f"found {sorted(actual_tables)}"
+              )
+
+          if versions != [expected_revision]:
+              sys.exit(
+                  "FAILED: Unexpected Alembic revision. "
+                  f"Expected {[expected_revision]}, found {versions}"
+              )
+
+          print("MIGRATION VERIFIED: All 10 application tables exist.")
+          print(f"Alembic revision: {expected_revision}")
+          print("No downgrade or automatic rollback was attempted.")
+          PY
