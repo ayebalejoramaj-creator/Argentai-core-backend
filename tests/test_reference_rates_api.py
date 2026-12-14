@@ -1,5 +1,4 @@
-
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -23,7 +22,7 @@ class FakeReferenceRateProvider:
                 rate=Decimal("1.0805"),
                 rate_date=date(2026, 12, 14),
                 received_at=datetime(
-                    2026, 12, 14, 11, 55, tzinfo=timezone.utc
+                    2026, 12, 14, 11, 55, tzinfo=UTC
                 ),
                 provider_name="frankfurter",
                 source_reference=(
@@ -92,7 +91,6 @@ def test_reference_rates_endpoint_handles_unavailable_provider(monkeypatch):
 
     with TestClient(app) as client:
         app.state.reference_rate_provider = None
-
         response = client.get(
             "/api/v1/market-data/reference-rates"
         )
