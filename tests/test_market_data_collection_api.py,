@@ -1,7 +1,6 @@
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -53,16 +52,24 @@ class FailingIngestion(FakeIngestion):
         raise RuntimeError("Provider request failed.")
 
 
+class FakeResult:
+    def __init__(self, value):
+        self.value = value
+
+    def scalar_one_or_none(self):
+        return self.value
+
+
 class FakeSession:
-    def __init__(self, rowcount=1):
-        self.rowcount = rowcount
+    def __init__(self, returned_id=1):
+        self.returned_id = returned_id
         self.committed = False
         self.rolled_back = False
         self.closed = False
         self.flush_count = 0
 
     def execute(self, statement):
-        return SimpleNamespace(rowcount=self.rowcount)
+        return FakeResult(self.returned_id)
 
     def flush(self):
         self.flush_count += 1
