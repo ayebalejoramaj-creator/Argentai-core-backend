@@ -55,10 +55,13 @@ class MarketDataStorageService:
                 .on_conflict_do_nothing(
                     constraint="uq_market_data_observation"
                 )
+                .returning(MarketDataRecord.id)
             )
 
             result = self.session.execute(statement)
-            saved += result.rowcount or 0
+
+            if result.scalar_one_or_none() is not None:
+                saved += 1
 
         self.session.flush()
         return saved
@@ -86,9 +89,11 @@ class MarketDataStorageService:
             .on_conflict_do_nothing(
                 constraint="uq_market_data_observation"
             )
+            .returning(MarketDataRecord.id)
         )
 
         result = self.session.execute(statement)
-        self.session.flush()
+        saved = int(result.scalar_one_or_none() is not None)
 
-        return result.rowcount or 0
+        self.session.flush()
+        return saved
