@@ -10,6 +10,7 @@ from app.intelligence.context import (
 )
 from app.knowledge.models import KnowledgeDocument, KnowledgeSource
 from app.market_data.providers import MarketCandle, MarketQuote
+from app.news.analysis import calculate_economic_surprise
 from app.news.providers import EconomicEventData, NewsArticleData
 
 
@@ -80,6 +81,11 @@ class IntelligenceEvidenceAssembler:
             )
 
         for event in events:
+            surprise = calculate_economic_surprise(
+                event.actual_value,
+                event.forecast_value,
+            )
+
             revision_details = (
                 f"Revised previous: "
                 f"{event.revised_previous_value}\n"
@@ -88,6 +94,16 @@ class IntelligenceEvidenceAssembler:
                 if event.revised_previous_value is not None
                 and event.revision_published_at is not None
                 else "Revision: Not reported\n"
+            )
+
+            surprise_details = (
+                f"Numeric surprise difference: "
+                f"{surprise.difference}\n"
+                f"Numeric surprise percentage: "
+                f"{surprise.percentage}\n"
+                f"Numeric comparison: {surprise.direction}\n"
+                if surprise.difference is not None
+                else "Economic surprise: Insufficient actual/forecast data\n"
             )
 
             evidence.append(
@@ -107,6 +123,7 @@ class IntelligenceEvidenceAssembler:
                         f"Actual: {event.actual_value or 'Pending'}\n"
                         f"Forecast: {event.forecast_value or 'Unavailable'}\n"
                         f"Previous: {event.previous_value or 'Unavailable'}\n"
+                        f"{surprise_details}"
                         f"{revision_details}"
                         f"Impact: {event.impact_level or 'Unknown'}\n"
                         f"Source URL: {event.source_url or 'Not provided'}"
