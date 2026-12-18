@@ -180,6 +180,32 @@ class EconomicEvent(Base, TimestampMixin):
         nullable=True,
     )
 
+    # Additional calendar provenance and schedule information
+    source_confidence: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+
+    schedule_status: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+
+    moved_from: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    forecast_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    reference_period: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
     __table_args__ = (
         Index(
             "ix_economic_events_scheduled_at",
