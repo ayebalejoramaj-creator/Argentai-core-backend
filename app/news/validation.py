@@ -127,22 +127,36 @@ def validate_economic_event(
         "Revision publication timestamp",
     )
 
+    _validate_optional_timestamp(
+        event.moved_from,
+        "Previous scheduled timestamp",
+    )
+
+    _validate_optional_timestamp(
+        event.forecast_updated_at,
+        "Forecast update timestamp",
+    )
+
     _validate_optional_url(
         event.source_url,
         "Economic event source URL",
     )
+
+    optional_text_fields = {
+        "source confidence": event.source_confidence,
+        "schedule status": event.schedule_status,
+        "reference period": event.reference_period,
+        "revised previous value": event.revised_previous_value,
+    }
+
+    for field_name, value in optional_text_fields.items():
+        _validate_optional_identifier(value, field_name)
 
     if event.revision_published_at is not None:
         if event.revised_previous_value is None:
             raise NewsValidationError(
                 "Revision publication timestamp requires "
                 "a revised previous value."
-            )
-
-    if event.revised_previous_value is not None:
-        if not event.revised_previous_value.strip():
-            raise NewsValidationError(
-                "Revised previous value cannot be empty."
             )
 
     if event.impact_level is not None:
