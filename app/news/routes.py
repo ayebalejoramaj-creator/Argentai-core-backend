@@ -9,8 +9,7 @@ from app.db.session import get_session_factory
 from app.news.service import NewsService
 from app.news.storage import NewsStorageService
 
-
-router = APIRouter(
+router = APIRouter((
     prefix="/api/v1/economic-events",
     tags=["Economic Events"],
 )
