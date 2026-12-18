@@ -98,6 +98,11 @@ class NewsStorageService:
                 received_at=received_at,
                 revised_previous_value=event.revised_previous_value,
                 revision_published_at=event.revision_published_at,
+                source_confidence=event.source_confidence,
+                schedule_status=event.schedule_status,
+                moved_from=event.moved_from,
+                forecast_updated_at=event.forecast_updated_at,
+                reference_period=event.reference_period,
             )
 
             statement = statement.on_conflict_do_update(
@@ -145,6 +150,26 @@ class NewsStorageService:
                     "revision_published_at": func.coalesce(
                         statement.excluded.revision_published_at,
                         EconomicEvent.revision_published_at,
+                    ),
+                    "source_confidence": func.coalesce(
+                        statement.excluded.source_confidence,
+                        EconomicEvent.source_confidence,
+                    ),
+                    "schedule_status": func.coalesce(
+                        statement.excluded.schedule_status,
+                        EconomicEvent.schedule_status,
+                    ),
+                    "moved_from": func.coalesce(
+                        statement.excluded.moved_from,
+                        EconomicEvent.moved_from,
+                    ),
+                    "forecast_updated_at": func.coalesce(
+                        statement.excluded.forecast_updated_at,
+                        EconomicEvent.forecast_updated_at,
+                    ),
+                    "reference_period": func.coalesce(
+                        statement.excluded.reference_period,
+                        EconomicEvent.reference_period,
                     ),
                     "updated_at": func.now(),
                 },
