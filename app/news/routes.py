@@ -1,3 +1,5 @@
+
+import logging
 import os
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -8,6 +10,9 @@ from pydantic import BaseModel, Field
 from app.db.session import get_session_factory
 from app.news.service import NewsService
 from app.news.storage import NewsStorageService
+
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/economic-events",
@@ -112,6 +117,10 @@ async def collect_economic_events(
 
     except Exception as exc:
         session.rollback()
+        logger.exception(
+            "Economic-event collection failed for provider %s.",
+            provider_name,
+        )
         raise HTTPException(
             status_code=502,
             detail=(
