@@ -38,11 +38,16 @@ class EconomicEventData:
     revised_previous_value: str | None = None
     revision_published_at: datetime | None = None
 
+    # Additional calendar provenance and schedule information
+    source_confidence: str | None = None
+    schedule_status: str | None = None
+    moved_from: datetime | None = None
+    forecast_updated_at: datetime | None = None
+    reference_period: str | None = None
+
 
 class NewsProviderAdapter(ABC):
-    """
-    Common interface for all Argentai news providers.
-    """
+    """Common interface for all Argentai news providers."""
 
     @property
     @abstractmethod
