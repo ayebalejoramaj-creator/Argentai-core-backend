@@ -87,9 +87,15 @@ async def collect_economic_events(
     end = datetime.now(UTC) + timedelta(
         days=collection.forward_days,
     )
-    start = datetime.now(UTC) - timedelta(
-        days=collection.lookback_days,
-    )
+    lookback = timedelta(days=collection.lookback_days)
+
+    if provider_name == "showmytrades":
+        lookback = min(
+            lookback,
+            timedelta(hours=6),
+        )
+
+    start = datetime.now(UTC) - lookback
 
     try:
         session = get_session_factory()()
@@ -136,6 +142,7 @@ async def collect_economic_events(
         "provider": provider_name,
         "requested_from": start.isoformat(),
         "requested_to": end.isoformat(),
+        "effective_lookback_hours": lookback.total_seconds() / 3600,
         "saved_events": saved_events,
         "storage": "postgresql",
     }
