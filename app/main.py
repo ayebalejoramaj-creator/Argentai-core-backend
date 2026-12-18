@@ -18,6 +18,8 @@ from app.market_data.bootstrap import (
 )
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
+from app.news.bootstrap import create_news_ingestion_service
+from app.news.routes import router as economic_events_router
 
 
 class MarketDataCollectionRequest(BaseModel):
@@ -33,12 +35,14 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
     market_data_ingestion = create_market_data_ingestion_service()
     reference_rate_provider = create_reference_rate_provider()
+    news_ingestion = create_news_ingestion_service()
 
     application.state.market_data_ingestion = market_data_ingestion
     application.state.market_data_providers = (
         market_data_ingestion.registry.list_providers()
     )
     application.state.reference_rate_provider = reference_rate_provider
+    application.state.news_ingestion = news_ingestion
 
     yield
 
@@ -52,6 +56,8 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+app.include_router(economic_events_router)
 
 
 def verify_diagnostic_key(diagnostic_key: str) -> None:
