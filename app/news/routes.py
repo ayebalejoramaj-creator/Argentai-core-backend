@@ -11,7 +11,6 @@ from app.db.session import get_session_factory
 from app.news.service import NewsService
 from app.news.storage import NewsStorageService
 
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
