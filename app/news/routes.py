@@ -84,18 +84,20 @@ async def collect_economic_events(
             detail="The requested economic-event provider is not registered.",
         )
 
-    end = datetime.now(UTC) + timedelta(
+    now = datetime.now(UTC)
+    end = now + timedelta(
         days=collection.forward_days,
     )
+
     lookback = timedelta(days=collection.lookback_days)
 
     if provider_name == "showmytrades":
         lookback = min(
             lookback,
-            timedelta(hours=6),
+            timedelta(hours=5, minutes=55),
         )
 
-    start = datetime.now(UTC) - lookback
+    start = now - lookback
 
     try:
         session = get_session_factory()()
@@ -146,3 +148,4 @@ async def collect_economic_events(
         "saved_events": saved_events,
         "storage": "postgresql",
     }
+.
