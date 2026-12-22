@@ -205,7 +205,9 @@ class ShowMyTradesCalendarProvider:
             ),
             impact_level=impact,
             published_at=None,
-            source_url=None,
+            source_url=(
+                "https://showmytrades.com/tools/economic-calendar"
+            ),
             received_at=received_at,
             source_confidence=cls._optional_string(
                 raw.get("confidence")
