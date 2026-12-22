@@ -10,11 +10,7 @@ from decimal import Decimal
 
 from app.intelligence.context import IntelligenceEvidence
 from app.market_data.providers import MarketCandle, MarketQuote
-from app.risk.manager import (
-    AccountRiskState,
-    CentralRiskManager,
-    RiskAssessment,
-)
+from app.risk.manager import AccountRiskState, CentralRiskManager, RiskAssessment
 from app.strategies.contracts import StrategySignal
 from app.strategies.engine import StrategyEngine, StrategyMarketContext
 
