@@ -190,3 +190,16 @@ def test_policy_rejects_risk_above_account_capital():
             max_open_trades=2,
             minimum_reward_risk=Decimal("2"),
         )
+
+
+def test_loss_beyond_limit_returns_zero_budget_and_blocks(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(daily_loss=Decimal("6000")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is False
+    assert result.risk_budget == Decimal("0")
+    assert result.position_size_units == Decimal("0E-8")
+    assert RiskRejection.DAILY_LOSS_LIMIT in result.rejection_reasons
