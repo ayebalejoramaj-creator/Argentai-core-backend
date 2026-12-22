@@ -1,0 +1,154 @@
+"""Coordinates independent strategies and applies the central risk gate.
+
+The coordinator does not approve or execute trades. Missing position-risk
+conversion data blocks directional proposals from human-review eligibility.
+"""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+
+from app.intelligence.context import IntelligenceEvidence
+from app.market_data.providers import MarketCandle, MarketQuote
+from app.risk.manager import (
+    AccountRiskState,
+    CentralRiskManager,
+    RiskAssessment,
+)
+from app.strategies.contracts import StrategySignal
+from app.strategies.engine import StrategyEngine, StrategyMarketContext
+
+
+RiskPerUnitResolver = Callable[[StrategySignal], Decimal | None]
+
+
+@dataclass(frozen=True)
+class StrategyEvaluation:
+    """One engine's output and risk decision, or its visible failure."""
+
+    strategy_name: str
+    instrument: str
+    timeframe: str
+    signal: StrategySignal | None
+    risk_assessment: RiskAssessment | None
+    error: str | None = None
+
+
+class StrategyCoordinator:
+    """Run each engine independently, then pass valid proposals to risk."""
+
+    def __init__(
+        self,
+        engines: Sequence[StrategyEngine],
+        risk_manager: CentralRiskManager,
+        risk_per_unit_resolver: RiskPerUnitResolver | None = None,
+    ) -> None:
+        names = [engine.strategy_name for engine in engines]
+        if len(names) != len(set(names)):
+            raise ValueError("Strategy engine names must be unique.")
+        self._engines = tuple(engines)
+        self._risk_manager = risk_manager
+        self._risk_per_unit_resolver = risk_per_unit_resolver
+
+    def evaluate(
+        self,
+        *,
+        instruments: Sequence[str],
+        timeframe: str,
+        candles: Sequence[MarketCandle],
+        quotes: Sequence[MarketQuote],
+        evidence: Sequence[IntelligenceEvidence],
+        account_state: AccountRiskState,
+    ) -> tuple[StrategyEvaluation, ...]:
+        """Evaluate all engines for each instrument without side effects."""
+        if not instruments:
+            raise ValueError("At least one instrument must be provided.")
+        if not timeframe.strip():
+            raise ValueError("Timeframe cannot be blank.")
+
+        evaluations: list[StrategyEvaluation] = []
+
+        for instrument in instruments:
+            instrument_candles = tuple(
+                item
+                for item in candles
+                if item.instrument == instrument and item.timeframe == timeframe
+            )
+            instrument_quotes = tuple(
+                item for item in quotes if item.instrument == instrument
+            )
+            instrument_evidence = tuple(
+                item
+                for item in evidence
+                if not item.instruments or instrument in item.instruments
+            )
+            context = StrategyMarketContext(
+                instrument=instrument,
+                timeframe=timeframe,
+                candles=instrument_candles,
+                quotes=instrument_quotes,
+                evidence=instrument_evidence,
+            )
+
+            for engine in self._engines:
+                try:
+                    signal = engine.generate(context)
+                    self._validate_engine_signal(engine, signal, context)
+                    risk_per_unit = (
+                        self._risk_per_unit_resolver(signal)
+                        if self._risk_per_unit_resolver is not None
+                        else None
+                    )
+                    assessment = self._risk_manager.assess(
+                        signal,
+                        account_state,
+                        risk_per_unit,
+                    )
+                    evaluations.append(
+                        StrategyEvaluation(
+                            strategy_name=engine.strategy_name,
+                            instrument=instrument,
+                            timeframe=timeframe,
+                            signal=signal,
+                            risk_assessment=assessment,
+                        )
+                    )
+                except Exception as exc:
+                    evaluations.append(
+                        StrategyEvaluation(
+                            strategy_name=engine.strategy_name,
+                            instrument=instrument,
+                            timeframe=timeframe,
+                            signal=None,
+                            risk_assessment=None,
+                            error=f"{type(exc).__name__}: {exc}",
+                        )
+                    )
+
+        return tuple(evaluations)
+
+    @staticmethod
+    def _validate_engine_signal(
+        engine: StrategyEngine,
+        signal: StrategySignal,
+        context: StrategyMarketContext,
+    ) -> None:
+        """Prevent an engine from returning a signal under another identity."""
+        expected = (
+            engine.strategy_name,
+            engine.strategy_version,
+            engine.horizon,
+            context.instrument,
+            context.timeframe,
+        )
+        actual = (
+            signal.strategy_name,
+            signal.strategy_version,
+            signal.horizon,
+            signal.instrument,
+            signal.timeframe,
+        )
+        if actual != expected:
+            raise ValueError(
+                "Strategy signal identity does not match its engine and input."
+            )
