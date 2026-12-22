@@ -67,8 +67,9 @@ class NewsStorageService:
                 },
             )
 
+            statement = statement.returning(NewsArticle.id)
             result = self.session.execute(statement)
-            saved += result.rowcount or 0
+            saved += len(result.scalars().all())
 
         self.session.flush()
         return saved
@@ -175,8 +176,9 @@ class NewsStorageService:
                 },
             )
 
+            statement = statement.returning(EconomicEvent.id)
             result = self.session.execute(statement)
-            saved += result.rowcount or 0
+            saved += len(result.scalars().all())
 
         self.session.flush()
         return saved
