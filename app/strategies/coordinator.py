@@ -14,7 +14,6 @@ from app.risk.manager import AccountRiskState, CentralRiskManager, RiskAssessmen
 from app.strategies.contracts import StrategySignal
 from app.strategies.engine import StrategyEngine, StrategyMarketContext
 
-
 RiskPerUnitResolver = Callable[[StrategySignal], Decimal | None]
 
 
