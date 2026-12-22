@@ -37,6 +37,9 @@ def test_normalizes_economic_event():
     assert event.previous_value == "2.9%"
     assert event.source_confidence == "official"
     assert event.schedule_status == "scheduled"
+    assert event.source_url == (
+        "https://showmytrades.com/tools/economic-calendar"
+    )
     assert event.reference_period == "November 2026"
     assert event.received_at == received_at
 
