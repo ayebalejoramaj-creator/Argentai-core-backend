@@ -117,6 +117,11 @@ def test_confidence_must_be_between_zero_and_one():
 
 def test_evidence_timestamp_must_be_timezone_aware():
     with pytest.raises(ValidationError, match="timezone"):
-        make_evidence().model_copy(
-            update={"observed_at": datetime(2026, 12, 23, 10, 0)}
-        ).model_validate({})
+        EvidenceReference(
+            evidence_type=EvidenceType.MARKET_CANDLE,
+            source="test_market_provider",
+            observed_at=datetime(2026, 12, 23, 10, 0),
+            verification_status=EvidenceStatus.VERIFIED,
+            is_fresh=True,
+            quality_score=Decimal("0.95"),
+        )
