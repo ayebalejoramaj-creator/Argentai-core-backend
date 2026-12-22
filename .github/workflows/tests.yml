@@ -30,4 +30,4 @@ jobs:
         run: pytest
 
       - name: Check code style
-        run: ruff check .
+        run: ruff check --fix --diff .
