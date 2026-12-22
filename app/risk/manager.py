@@ -4,7 +4,7 @@ This module only determines whether a proposal may be sent for human review.
 It never approves, places, modifies, or closes an order.
 """
 
-from decimal import Decimal, ROUND_DOWN
+from decimal import ROUND_DOWN, Decimal
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -49,7 +49,7 @@ class RiskPolicy(BaseModel):
 
 
 class AccountRiskState(BaseModel):
-    """Current account exposure supplied by the authoritative account ledger."""
+    """Losses are positive amounts, sourced from the authoritative account ledger."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -59,7 +59,7 @@ class AccountRiskState(BaseModel):
 
 
 class RiskAssessment(BaseModel):
-    """Risk result; eligibility is not human approval or execution permission."""
+    """Eligibility for review is not human approval or execution permission."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -83,13 +83,13 @@ class CentralRiskManager:
         account_state: AccountRiskState,
         risk_per_unit: Decimal | None,
     ) -> RiskAssessment:
+        """Assess a signal using loss-per-unit expressed in account currency."""
         reasons: list[RiskRejection] = []
 
         if signal.decision == SignalDecision.NO_TRADE:
-            reasons.append(RiskRejection.NO_TRADE)
             return RiskAssessment(
                 eligible_for_human_review=False,
-                rejection_reasons=tuple(reasons),
+                rejection_reasons=(RiskRejection.NO_TRADE,),
                 risk_budget=Decimal("0"),
             )
 
@@ -117,8 +117,6 @@ class CentralRiskManager:
         entry = signal.proposed_entry
         stop = signal.proposed_stop_loss
         target = signal.proposed_take_profit
-
-        # StrategySignal validates these prices for directional signals.
         assert entry is not None and stop is not None and target is not None
 
         stop_distance = abs(entry - stop)
@@ -130,10 +128,13 @@ class CentralRiskManager:
 
         remaining_daily = self._policy.daily_loss_limit - account_state.daily_loss
         remaining_weekly = self._policy.weekly_loss_limit - account_state.weekly_loss
-        risk_budget = min(
-            self._policy.risk_per_trade,
-            remaining_daily,
-            remaining_weekly,
+        risk_budget = max(
+            min(
+                self._policy.risk_per_trade,
+                remaining_daily,
+                remaining_weekly,
+            ),
+            Decimal("0"),
         )
 
         position_size: Decimal | None = None
@@ -148,8 +149,10 @@ class CentralRiskManager:
         return RiskAssessment(
             eligible_for_human_review=not reasons,
             rejection_reasons=tuple(dict.fromkeys(reasons)),
-            risk_budget=max(risk_budget, Decimal("0")),
-            risk_per_unit=risk_per_unit if risk_per_unit and risk_per_unit > 0 else None,
+            risk_budget=risk_budget,
+            risk_per_unit=(
+                risk_per_unit if risk_per_unit is not None and risk_per_unit > 0 else None
+            ),
             position_size_units=position_size,
             reward_risk_ratio=reward_risk,
         )
