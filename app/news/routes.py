@@ -148,4 +148,3 @@ async def collect_economic_events(
         "saved_events": saved_events,
         "storage": "postgresql",
     }
-.

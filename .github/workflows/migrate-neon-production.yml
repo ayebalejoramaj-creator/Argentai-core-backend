@@ -49,7 +49,7 @@ jobs:
 
           import psycopg
 
-          expected_revision = "4d2b7c91a6e3"
+          expected_revision = "7b9e2d4a6c81"
           expected_tables = {
               "alembic_version",
               "economic_events",
@@ -64,7 +64,7 @@ jobs:
               "trade_events",
           }
 
-          new_columns = {
+          required_columns = {
               "source_confidence",
               "schedule_status",
               "moved_from",
@@ -104,7 +104,7 @@ jobs:
 
                   if versions != [expected_revision]:
                       sys.exit(
-                          "STOP: Unexpected Alembic revision. "
+                          "STOP: Unexpected production revision. "
                           f"Expected {[expected_revision]}, found {versions}"
                       )
 
@@ -114,22 +114,22 @@ jobs:
                       WHERE table_schema = 'public'
                         AND table_name = 'economic_events'
                   """)
-                  existing_columns = {row[0] for row in cur.fetchall()}
+                  actual_columns = {row[0] for row in cur.fetchall()}
 
-                  already_present = new_columns & existing_columns
-                  if already_present:
+                  missing_columns = required_columns - actual_columns
+                  if missing_columns:
                       sys.exit(
-                          "STOP: New migration columns already exist: "
-                          f"{sorted(already_present)}"
+                          "STOP: Missing economic-event metadata columns: "
+                          f"{sorted(missing_columns)}"
                       )
 
           print("PREFLIGHT PASSED: Neon is reachable.")
-          print("Existing production tables and migration revision verified.")
-          print("All five new metadata columns are absent.")
+          print(f"Production revision verified: {expected_revision}")
+          print("Expected application tables and metadata columns exist.")
           print("No database changes were made during preflight.")
           PY
 
-      - name: Apply Alembic migrations
+      - name: Apply pending Alembic migrations
         env:
           DATABASE_URL: ${{ secrets.ARGENTAI_DATABASE_URL }}
         run: alembic upgrade head
@@ -203,7 +203,7 @@ jobs:
 
           if versions != [expected_revision]:
               sys.exit(
-                  "FAILED: Unexpected Alembic revision. "
+                  "FAILED: Unexpected production revision. "
                   f"Expected {[expected_revision]}, found {versions}"
               )
 
@@ -214,7 +214,7 @@ jobs:
                   f"{sorted(missing_columns)}"
               )
 
-          print("MIGRATION VERIFIED: All 10 application tables exist.")
+          print("MIGRATION VERIFIED: All application tables exist.")
           print(f"Alembic revision: {expected_revision}")
           print("All five economic-event metadata columns exist.")
           print("No downgrade or automatic rollback was attempted.")

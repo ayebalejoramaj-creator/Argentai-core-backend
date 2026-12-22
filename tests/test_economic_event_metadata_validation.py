@@ -93,3 +93,30 @@ def test_accepts_missing_optional_calendar_metadata(valid_event):
     )
 
     assert validate_economic_event(event) == event
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        (
+            "source_confidence",
+            "guesswork",
+            "source confidence",
+        ),
+        (
+            "schedule_status",
+            "cancelled",
+            "schedule status",
+        ),
+    ],
+)
+def test_rejects_unknown_calendar_provenance_values(
+    valid_event,
+    field,
+    value,
+    message,
+):
+    event = replace(valid_event, **{field: value})
+
+    with pytest.raises(NewsValidationError, match=message):
+        validate_economic_event(event)
+

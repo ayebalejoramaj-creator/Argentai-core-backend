@@ -152,6 +152,29 @@ def validate_economic_event(
     for field_name, value in optional_text_fields.items():
         _validate_optional_identifier(value, field_name)
 
+    if event.source_confidence is not None:
+        allowed_confidence = {
+            "official",
+            "sources_agree",
+            "single_source",
+            "sources_disagree",
+        }
+        if event.source_confidence.lower() not in allowed_confidence:
+            raise NewsValidationError(
+                "Invalid economic event source confidence."
+            )
+
+    if event.schedule_status is not None:
+        allowed_statuses = {
+            "scheduled",
+            "moved",
+            "tentative",
+        }
+        if event.schedule_status.lower() not in allowed_statuses:
+            raise NewsValidationError(
+                "Invalid economic event schedule status."
+            )
+
     if event.revision_published_at is not None:
         if event.revised_previous_value is None:
             raise NewsValidationError(
