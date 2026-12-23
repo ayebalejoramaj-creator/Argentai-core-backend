@@ -1,0 +1,175 @@
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import app.db.models  # noqa: F401
+from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+
+
+def _client_and_engine():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override_get_db():
+        session = factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_argentai_owner] = lambda: AuthenticatedUser(
+        id="owner-test",
+        email="owner@example.test",
+    )
+    return TestClient(app), engine
+
+
+def _cleanup(client, engine):
+    client.close()
+    engine.dispose()
+    app.dependency_overrides.clear()
+
+
+def test_journal_records_no_trade_decisions():
+    client, engine = _client_and_engine()
+    try:
+        created = client.post(
+            "/api/v1/journal/decisions",
+            json={
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "decision": "NO_TRADE",
+                "rationale": "Evidence did not meet the strategy threshold.",
+                "confidence_score": "0.42",
+                "analysis_context": {"data_quality": "verified"},
+            },
+        )
+
+        assert created.status_code == 201
+        decision = created.json()["decision"]
+        assert decision["decision"] == "NO_TRADE"
+        assert decision["instrument"] == "EUR/USD"
+
+        listed = client.get(
+            "/api/v1/journal/decisions",
+            params={"decision": "NO_TRADE"},
+        )
+        assert listed.status_code == 200
+        assert listed.json()["count"] == 1
+        assert listed.json()["decisions"][0]["id"] == decision["id"]
+    finally:
+        _cleanup(client, engine)
+
+
+def test_journal_trade_record_and_events_do_not_execute_orders():
+    client, engine = _client_and_engine()
+    try:
+        decision_response = client.post(
+            "/api/v1/journal/decisions",
+            json={
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "decision": "BUY",
+                "rationale": "A hypothetical approved journal entry.",
+            },
+        )
+        assert decision_response.status_code == 201
+        decision_id = decision_response.json()["decision"]["id"]
+
+        trade_response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "decision_id": decision_id,
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "CLOSED",
+                "entry_price": "1.08000",
+                "exit_price": "1.08400",
+                "stop_loss": "1.07700",
+                "take_profit": "1.08600",
+                "position_size": "1000",
+                "planned_risk_amount": "3",
+                "realized_pnl": "4",
+                "result_r": "1.333333",
+                "approval_status": "APPROVED",
+                "opened_at": "2027-01-02T09:00:00Z",
+                "closed_at": "2027-01-02T12:00:00Z",
+            },
+        )
+        assert trade_response.status_code == 201
+        trade = trade_response.json()["trade"]
+        assert trade["environment"] == "DEMO"
+        assert trade["status"] == "CLOSED"
+        assert trade["journal_only"] is True
+        assert trade["broker_order_submitted"] is False
+        trade_id = trade["id"]
+
+        event_response = client.post(
+            f"/api/v1/journal/trades/{trade_id}/events",
+            json={
+                "event_type": "REVIEW",
+                "description": "Trade followed the recorded plan.",
+                "event_data": {"discipline": "FOLLOWED"},
+            },
+        )
+        assert event_response.status_code == 201
+        assert event_response.json()["event"]["event_type"] == "REVIEW"
+
+        events = client.get(f"/api/v1/journal/trades/{trade_id}/events")
+        assert events.status_code == 200
+        assert events.json()["count"] == 2
+    finally:
+        _cleanup(client, engine)
+
+
+def test_journal_rejects_closed_trade_without_exit_details():
+    client, engine = _client_and_engine()
+    try:
+        response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "CLOSED",
+                "opened_at": "2027-01-02T09:00:00Z",
+            },
+        )
+        assert response.status_code == 422
+    finally:
+        _cleanup(client, engine)
+
+
+def test_journal_endpoints_require_owner_authentication():
+    client, engine = _client_and_engine()
+    try:
+        app.dependency_overrides.pop(require_argentai_owner)
+        response = client.get("/api/v1/journal/trades")
+        assert response.status_code == 401
+    finally:
+        _cleanup(client, engine)
