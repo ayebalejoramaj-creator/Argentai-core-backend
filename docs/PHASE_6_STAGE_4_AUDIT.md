@@ -116,3 +116,28 @@ Stage 5 begins only after Stage 4 is verified. It should use closed, journaled, 
 5. **Final end-to-end acceptance:** verify market-regime selection, strategy outputs, sizing, multi-position accounting, evidence gate, approval record, and no-execution guarantees together.
 
 Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until these blockers are addressed or explicitly scoped and accepted.
+
+
+## Implementation update — authoritative journal risk snapshot (2026-12-23)
+
+### Implemented
+
+- Added `app/risk/ledger.py` to derive account risk state from persistent journal trades.
+- Strategy analysis now loads risk state from the journal instead of trusting caller-supplied daily loss, weekly loss, open-trade count, or reserved-risk values. The old request field is accepted temporarily for compatibility but ignored.
+- Analysis is scoped to an explicit environment (`DEMO`, `LIVE`, or `BACKTEST`).
+- Open positions count toward the environment's open-position cap. Their planned risk is reserved only when its explicit currency matches the risk policy currency; currencies are never converted or combined.
+- Closed-trade losses are calculated from realised P&L in the policy currency, using UTC daily and Monday-to-current-week windows. Positive P&L does not erase gross realised losses for limit calculations.
+- An open trade with missing/invalid planned risk, or a recent closed trade with missing realised P&L/currency, makes the snapshot incomplete. Directional proposals are rejected with `ACCOUNT_LEDGER_INCOMPLETE`; missing currency is never inferred.
+- Added tests for environment/currency separation, open-risk reservation, incomplete records, and the fail-closed risk gate.
+
+### Verification
+
+- Run [51444203025](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51444203025), commit `1c32dc8e11c71c4235053dd05d730e6236291dfe`: migration check passed, 254 tests passed, Ruff passed.
+- Run [51444344839](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51444344839), commit `edafd2b6b747f79b213b1268f057e6767ac17146`: migration check passed, 255 tests passed, Ruff passed.
+- No Production deployment or Production database migration was performed.
+
+### Remaining risk-accounting gap
+
+- The current ledger snapshot accounts for actual open trades, but it does not yet persistently reserve risk for proposals awaiting human review. Two separate analysis requests could therefore still read the same remaining budget before either proposal becomes an open journal trade.
+- The existing approvals subsystem is the natural lifecycle to extend, but reservation creation, expiry, approval/rejection release, approved-proposal consumption by a journal trade, and transaction-level serialization must be implemented and tested before concurrent proposal allocation can be called safe.
+- Until that lifecycle is complete, the system must not claim that concurrent proposals are protected from double allocation.
