@@ -197,3 +197,62 @@ def test_conversion_rate_requires_timezone_aware_timestamp():
             observed_at=datetime(2026, 12, 23, 9, 0),
             verified=True,
         )
+
+
+@pytest.mark.parametrize(
+    ("contract_size", "price_increment"),
+    [
+        ("NaN", "0.0001"),
+        ("Infinity", "0.0001"),
+        ("100000", "NaN"),
+        ("100000", "0"),
+    ],
+)
+def test_instrument_specification_rejects_non_finite_or_non_positive_values(
+    contract_size, price_increment
+):
+    with pytest.raises(ValueError, match="finite and positive"):
+        InstrumentSpecification(
+            instrument="EURUSD",
+            quote_currency="USD",
+            contract_size=Decimal(contract_size),
+            price_increment=Decimal(price_increment),
+            position_unit="standard_lot",
+            verified=True,
+        )
+
+
+@pytest.mark.parametrize("currency", ["US1", "US", "USDD", ""])
+def test_instrument_specification_rejects_invalid_currency_codes(currency):
+    with pytest.raises(ValueError, match="three-letter currency code"):
+        fx_specification(quote_currency=currency)
+
+
+def test_currency_codes_are_normalized_before_rate_matching():
+    calculator = AccountCurrencyRiskCalculator(
+        account_currency="ugx",
+        specifications=(fx_specification(quote_currency="usd"),),
+        conversion_rates=(
+            CurrencyConversionRate(
+                source_currency="usd",
+                target_currency="ugx",
+                rate=Decimal("3700"),
+                observed_at=NOW,
+                verified=True,
+            ),
+        ),
+        clock=lambda: NOW,
+    )
+
+    assert calculator.resolve(make_signal()) == Decimal("1850000.00000")
+
+
+def test_conversion_rate_rejects_non_finite_values():
+    with pytest.raises(ValueError, match="finite and positive"):
+        CurrencyConversionRate(
+            source_currency="USD",
+            target_currency="UGX",
+            rate=Decimal("Infinity"),
+            observed_at=NOW,
+            verified=True,
+        )
