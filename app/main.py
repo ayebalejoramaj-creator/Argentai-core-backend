@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
+from app.auth.routes import router as auth_router
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
 from app.market_data.bootstrap import (
@@ -60,6 +61,7 @@ app = FastAPI(
 
 app.include_router(economic_events_router)
 app.include_router(approvals_router)
+app.include_router(auth_router)
 
 
 def verify_diagnostic_key(diagnostic_key: str) -> None:
