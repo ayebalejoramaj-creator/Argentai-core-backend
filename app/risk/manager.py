@@ -19,6 +19,7 @@ class RiskWarning(StrEnum):
 class RiskRejection(StrEnum):
     NO_TRADE = "NO_TRADE"
     INVALID_RISK_INPUT = "INVALID_RISK_INPUT"
+    ACCOUNT_LEDGER_INCOMPLETE = "ACCOUNT_LEDGER_INCOMPLETE"
     DAILY_LOSS_LIMIT = "DAILY_LOSS_LIMIT"
     WEEKLY_LOSS_LIMIT = "WEEKLY_LOSS_LIMIT"
     MAX_OPEN_TRADES = "MAX_OPEN_TRADES"
@@ -53,7 +54,7 @@ class RiskPolicy(BaseModel):
 
 
 class AccountRiskState(BaseModel):
-    """Losses are positive amounts, sourced from the authoritative account ledger."""
+    """Losses and reservations sourced from the account's authoritative ledger."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -61,6 +62,7 @@ class AccountRiskState(BaseModel):
     weekly_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     open_trades: int = Field(default=0, ge=0)
     open_risk_reserved: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
+    ledger_complete: bool = True
 
 
 class RiskAssessment(BaseModel):
@@ -99,6 +101,9 @@ class CentralRiskManager:
                 rejection_reasons=(RiskRejection.NO_TRADE,),
                 risk_budget=Decimal("0"),
             )
+
+        if not account_state.ledger_complete:
+            reasons.append(RiskRejection.ACCOUNT_LEDGER_INCOMPLETE)
 
         if risk_per_unit is None or risk_per_unit <= 0:
             reasons.append(RiskRejection.INVALID_RISK_INPUT)
