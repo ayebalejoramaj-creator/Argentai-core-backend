@@ -1,14 +1,11 @@
+import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
 
 from app.market_data.ingestion import MarketDataIngestionService
-from app.market_data.providers import (
-    MarketCandle,
-    MarketDataProviderAdapter,
-    MarketQuote,
-)
+from app.market_data.providers import MarketCandle, MarketDataProviderAdapter
 from app.market_data.registry import MarketDataProviderRegistry
 from app.market_data.validation import MarketDataValidationError
 
@@ -50,25 +47,25 @@ def make_service(candles):
     return MarketDataIngestionService(registry)
 
 
-@pytest.mark.asyncio
-async def test_ingestion_attaches_registered_provider_identity():
+def test_ingestion_attaches_registered_provider_identity():
     timestamp = datetime(2026, 12, 22, 10, tzinfo=UTC)
     service = make_service([make_candle(timestamp)])
 
-    result = await service.collect_candles(
-        provider_name="test_feed",
-        instrument="EURUSD",
-        timeframe="1h",
-        start=datetime(2026, 12, 22, 9, tzinfo=UTC),
-        end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+    result = asyncio.run(
+        service.collect_candles(
+            provider_name="test_feed",
+            instrument="EURUSD",
+            timeframe="1h",
+            start=datetime(2026, 12, 22, 9, tzinfo=UTC),
+            end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+        )
     )
 
     assert len(result) == 1
     assert result[0].provider_name == "test_feed"
 
 
-@pytest.mark.asyncio
-async def test_ingestion_rejects_candle_outside_requested_range():
+def test_ingestion_rejects_candle_outside_requested_range():
     timestamp = datetime(2026, 12, 22, 12, tzinfo=UTC)
     service = make_service([make_candle(timestamp)])
 
@@ -76,41 +73,45 @@ async def test_ingestion_rejects_candle_outside_requested_range():
         MarketDataValidationError,
         match="outside the requested time range",
     ):
-        await service.collect_candles(
-            provider_name="test_feed",
-            instrument="EURUSD",
-            timeframe="1h",
-            start=datetime(2026, 12, 22, 9, tzinfo=UTC),
-            end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+        asyncio.run(
+            service.collect_candles(
+                provider_name="test_feed",
+                instrument="EURUSD",
+                timeframe="1h",
+                start=datetime(2026, 12, 22, 9, tzinfo=UTC),
+                end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+            )
         )
 
 
-@pytest.mark.asyncio
-async def test_ingestion_rejects_unregistered_provider():
+def test_ingestion_rejects_unregistered_provider():
     service = MarketDataIngestionService(MarketDataProviderRegistry())
 
     with pytest.raises(KeyError, match="not registered"):
-        await service.collect_candles(
-            provider_name="unknown",
-            instrument="EURUSD",
-            timeframe="1h",
-            start=datetime(2026, 12, 22, 9, tzinfo=UTC),
-            end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+        asyncio.run(
+            service.collect_candles(
+                provider_name="unknown",
+                instrument="EURUSD",
+                timeframe="1h",
+                start=datetime(2026, 12, 22, 9, tzinfo=UTC),
+                end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+            )
         )
 
 
-@pytest.mark.asyncio
-async def test_ingestion_sorts_validated_candles():
+def test_ingestion_sorts_validated_candles():
     first = datetime(2026, 12, 22, 9, tzinfo=UTC)
     second = datetime(2026, 12, 22, 10, tzinfo=UTC)
     service = make_service([make_candle(second), make_candle(first)])
 
-    result = await service.collect_candles(
-        provider_name="test_feed",
-        instrument="EURUSD",
-        timeframe="1h",
-        start=datetime(2026, 12, 22, 8, tzinfo=UTC),
-        end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+    result = asyncio.run(
+        service.collect_candles(
+            provider_name="test_feed",
+            instrument="EURUSD",
+            timeframe="1h",
+            start=datetime(2026, 12, 22, 8, tzinfo=UTC),
+            end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+        )
     )
 
     assert [item.timestamp for item in result] == [first, second]
