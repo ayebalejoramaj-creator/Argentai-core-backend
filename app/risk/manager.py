@@ -115,7 +115,9 @@ class CentralRiskManager:
         if account_state.weekly_loss >= self._policy.weekly_loss_limit:
             reasons.append(RiskRejection.WEEKLY_LOSS_LIMIT)
 
-        if (account_state.open_trades + account_state.pending_proposals) >= self._policy.max_open_trades:
+        if (
+            account_state.open_trades + account_state.pending_proposals
+        ) >= self._policy.max_open_trades:
             reasons.append(RiskRejection.MAX_OPEN_TRADES)
 
         if any(
