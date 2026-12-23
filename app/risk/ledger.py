@@ -1,15 +1,17 @@
-"""Build a currency- and environment-scoped risk snapshot from the journal."""
+"""Build a currency- and environment-scoped risk snapshot from journal and approvals."""
 
 from datetime import UTC, datetime, time, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.approvals.models import ApprovalRecord
 from app.journal.models import Trade
 from app.risk.manager import AccountRiskState, RiskPolicy
 
 ZERO = Decimal("0")
+ACTIVE_APPROVAL_STATUSES = ("PENDING", "APPROVED")
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -25,10 +27,11 @@ def build_account_risk_state(
     policy: RiskPolicy,
     now: datetime | None = None,
 ) -> tuple[AccountRiskState, tuple[str, ...]]:
-    """Calculate current losses and open risk without converting currencies.
+    """Calculate losses and reserved risk without converting currencies.
 
-    Any relevant record whose currency or amount is missing makes the snapshot
-    incomplete. Callers must fail closed rather than infer a currency.
+    Pending and approved-but-unconsumed proposals reserve both one position
+    slot and their explicit risk budget until rejection, expiry, or journal
+    trade creation consumes the approval.
     """
     current = _as_utc(now or datetime.now(UTC))
     day_start = datetime.combine(current.date(), time.min, tzinfo=UTC)
@@ -43,6 +46,7 @@ def build_account_risk_state(
     ).all()
 
     open_count = 0
+    pending_count = 0
     reserved_risk = ZERO
     daily_loss = ZERO
     weekly_loss = ZERO
@@ -79,10 +83,56 @@ def build_account_risk_state(
             if closed_at >= day_start:
                 daily_loss += loss
 
+    approvals = session.scalars(
+        select(ApprovalRecord).where(
+            ApprovalRecord.status.in_(ACTIVE_APPROVAL_STATUSES),
+            ApprovalRecord.trade_id.is_(None),
+        )
+    ).all()
+    for approval in approvals:
+        action = approval.requested_action or {}
+        proposal_environment = action.get("environment")
+        if not proposal_environment:
+            incomplete.append(f"ACTIVE_APPROVAL_MISSING_ENVIRONMENT:{approval.id}")
+            continue
+        if proposal_environment != environment:
+            continue
+        if approval.expires_at is None:
+            incomplete.append(f"ACTIVE_APPROVAL_MISSING_EXPIRY:{approval.id}")
+            continue
+        if _as_utc(approval.expires_at) <= current:
+            continue
+
+        pending_count += 1
+        proposal_currency = action.get("risk_currency")
+        risk_value = action.get("risk_budget")
+        if not proposal_currency or risk_value is None:
+            incomplete.append(f"ACTIVE_APPROVAL_MISSING_RISK_RESERVATION:{approval.id}")
+            continue
+        try:
+            proposal_risk = Decimal(str(risk_value))
+        except (InvalidOperation, ValueError):
+            incomplete.append(f"ACTIVE_APPROVAL_INVALID_RISK_RESERVATION:{approval.id}")
+            continue
+        if not proposal_risk.is_finite() or proposal_risk <= ZERO:
+            incomplete.append(f"ACTIVE_APPROVAL_INVALID_RISK_RESERVATION:{approval.id}")
+            continue
+        if (
+            not isinstance(proposal_currency, str)
+            or len(proposal_currency) != 3
+            or not proposal_currency.isascii()
+            or not proposal_currency.isalpha()
+        ):
+            incomplete.append(f"ACTIVE_APPROVAL_INVALID_RISK_CURRENCY:{approval.id}")
+            continue
+        if proposal_currency.upper() == currency:
+            reserved_risk += proposal_risk
+
     state = AccountRiskState(
         daily_loss=daily_loss,
         weekly_loss=weekly_loss,
         open_trades=open_count,
+        pending_proposals=pending_count,
         open_risk_reserved=reserved_risk,
         ledger_complete=not incomplete,
     )
