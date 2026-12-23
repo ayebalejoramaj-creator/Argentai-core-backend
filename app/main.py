@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from app.approvals.routes import router as approvals_router
 from app.auth.routes import router as auth_router
 from app.db.session import get_session_factory
-from app.goals.routes import router as goals_router
 from app.diagnostics.checks import run_runtime_checks
+from app.goals.routes import router as goals_router
 from app.market_data.bootstrap import (
     create_market_data_ingestion_service,
     create_reference_rate_provider,
