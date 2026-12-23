@@ -2,7 +2,7 @@ name: Argentai Backend Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase-3-4-verification]
   pull_request:
     branches: [main]
 
