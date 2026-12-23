@@ -192,3 +192,33 @@ def test_engine_cannot_return_a_signal_for_another_instrument():
 
     assert result[0].signal is None
     assert "identity does not match" in result[0].error
+
+
+def test_unavailable_verified_sizing_is_a_risk_input_failure_not_engine_error():
+    from app.risk.sizing import RiskPerUnitCalculationError
+
+    def unavailable_resolver(signal):
+        raise RiskPerUnitCalculationError("No verified contract specification.")
+
+    coordinator = StrategyCoordinator(
+        [StubEngine()],
+        make_risk_manager(),
+        risk_per_unit_resolver=unavailable_resolver,
+    )
+
+    result = coordinator.evaluate(
+        instruments=["EURUSD"],
+        timeframe="1h",
+        candles=[],
+        quotes=[],
+        evidence=[],
+        account_state=AccountRiskState(),
+    )
+
+    assert result[0].error is None
+    assert result[0].signal is not None
+    assert result[0].risk_assessment is not None
+    assert result[0].risk_assessment.eligible_for_human_review is False
+    assert RiskRejection.INVALID_RISK_INPUT in (
+        result[0].risk_assessment.rejection_reasons
+    )
