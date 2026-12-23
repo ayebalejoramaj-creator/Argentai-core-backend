@@ -15,7 +15,7 @@ from app.approvals.service import (
     review_request,
 )
 from app.db.base import Base
-from app.db.models import ApprovalRecord as RegisteredApprovalRecord
+import app.db.models  # noqa: F401
 from app.journal.models import Trade, TradeDecision
 from app.risk.manager import RiskAssessment
 from app.strategies.contracts import (
