@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.main import app
+from app.market_data.providers import MarketCandle
 
 
 class FakeRegistry:
@@ -42,9 +43,6 @@ class FakeIngestion:
                 )
             )
         return candles
-
-
-from app.market_data.providers import MarketCandle
 
 
 def test_strategy_analysis_endpoint_requires_owner_authentication():
