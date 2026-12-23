@@ -9,7 +9,13 @@ from fastapi import HTTPException
 from app.auth import neon
 
 
-def _make_token(private_key, *, issuer="https://auth.example.test", subject="owner-123"):
+def _make_token(
+    private_key,
+    *,
+    issuer="https://auth.example.test",
+    audience=None,
+    subject="owner-123",
+):
     now = datetime.now(UTC)
     return jwt.encode(
         {
@@ -18,7 +24,7 @@ def _make_token(private_key, *, issuer="https://auth.example.test", subject="own
             "iat": now,
             "exp": now + timedelta(minutes=10),
             "iss": issuer,
-            "aud": issuer,
+            "aud": audience or issuer,
         },
         private_key,
         algorithm="EdDSA",
@@ -26,9 +32,7 @@ def _make_token(private_key, *, issuer="https://auth.example.test", subject="own
     )
 
 
-def test_verify_access_token_checks_signature_and_returns_subject(monkeypatch):
-    private_key = Ed25519PrivateKey.generate()
-    public_key = private_key.public_key()
+def _configure_auth(monkeypatch, public_key):
     monkeypatch.setattr(
         neon.settings,
         "neon_auth_base_url",
@@ -47,33 +51,34 @@ def test_verify_access_token_checks_signature_and_returns_subject(monkeypatch):
         ),
     )
 
+
+def test_verify_access_token_checks_signature_and_returns_subject(monkeypatch):
+    private_key = Ed25519PrivateKey.generate()
+    _configure_auth(monkeypatch, private_key.public_key())
+
     user = neon.verify_access_token(_make_token(private_key))
 
     assert user.id == "owner-123"
     assert user.email == "owner@example.test"
 
 
+def test_verify_access_token_accepts_full_neon_auth_url_as_audience(monkeypatch):
+    private_key = Ed25519PrivateKey.generate()
+    _configure_auth(monkeypatch, private_key.public_key())
+
+    user = neon.verify_access_token(
+        _make_token(
+            private_key,
+            audience="https://auth.example.test/neondb/auth",
+        )
+    )
+
+    assert user.id == "owner-123"
+
+
 def test_verify_access_token_rejects_wrong_issuer(monkeypatch):
     private_key = Ed25519PrivateKey.generate()
-    monkeypatch.setattr(
-        neon.settings,
-        "neon_auth_base_url",
-        "https://auth.example.test/neondb/auth",
-    )
-    monkeypatch.setattr(
-        neon.settings,
-        "neon_auth_jwks_url",
-        "https://auth.example.test/neondb/auth/.well-known/jwks.json",
-    )
-    monkeypatch.setattr(
-        neon,
-        "_jwks_client",
-        lambda url: SimpleNamespace(
-            get_signing_key_from_jwt=lambda token: SimpleNamespace(
-                key=private_key.public_key()
-            )
-        ),
-    )
+    _configure_auth(monkeypatch, private_key.public_key())
 
     with pytest.raises(HTTPException) as error:
         neon.verify_access_token(
