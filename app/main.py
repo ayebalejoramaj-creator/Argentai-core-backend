@@ -129,19 +129,19 @@ async def system_status():
         "trading_authority": "HUMAN_APPROVAL_REQUIRED",
         "architecture": "MODULAR_MONOLITH",
         "systems": {
-            "intelligence": "planned",
+            "intelligence": "implemented_initial",
             "memory": "planned",
-            "knowledge": "planned",
+            "knowledge": "implemented_initial",
             "market_data": (
                 "configured"
                 if providers
                 else "awaiting_provider_credentials"
             ),
-            "strategies": "planned",
-            "risk_management": "planned",
+            "strategies": "implemented_initial_read_only",
+            "risk_management": "implemented_initial",
             "trading_journal": "planned",
-            "approvals": "planned",
-            "monitoring": "planned",
+            "approvals": "implemented_preview",
+            "monitoring": "diagnostics_available",
         },
     }
 
