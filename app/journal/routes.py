@@ -267,6 +267,11 @@ def create_trade_record(
         if linked_approval is None:
             raise HTTPException(status_code=404, detail="Linked approval was not found.")
         action = linked_approval.requested_action or {}
+        approved_decision = (
+            session.get(TradeDecision, linked_approval.decision_id)
+            if linked_approval.decision_id is not None
+            else None
+        )
         expected_side = {"BUY": "LONG", "SELL": "SHORT"}.get(action.get("decision"))
         try:
             expected_risk = Decimal(str(action.get("risk_budget")))
@@ -280,6 +285,13 @@ def create_trade_record(
             or request.approval_status != "APPROVED"
             or request.status not in ("OPEN", "CLOSED")
             or linked_approval.decision_id != request.decision_id
+            or approved_decision is None
+            or approved_decision.strategy_name != request.strategy_name.strip()
+            or approved_decision.strategy_version != request.strategy_version.strip()
+            or approved_decision.timeframe != request.timeframe.strip().lower()
+            or approved_decision.proposed_entry != request.entry_price
+            or approved_decision.proposed_stop_loss != request.stop_loss
+            or approved_decision.proposed_take_profit != request.take_profit
             or action.get("environment") != request.environment
             or action.get("instrument") != request.instrument.strip().upper()
             or expected_side != request.side
