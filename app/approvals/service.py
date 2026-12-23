@@ -27,6 +27,8 @@ def create_review_request(
     signal: StrategySignal,
     risk_assessment: RiskAssessment,
     requested_by: str,
+    environment: str,
+    risk_currency: str,
     expires_in: timedelta = timedelta(minutes=15),
 ) -> ApprovalRecord:
     """Save an eligible proposal and create a time-limited review request."""
@@ -35,6 +37,11 @@ def create_review_request(
         raise ValueError("A valid requester identity is required.")
     if expires_in <= timedelta(0):
         raise ValueError("Review-request expiry must be in the future.")
+    if environment not in {"DEMO", "LIVE", "BACKTEST"}:
+        raise ValueError("A valid proposal environment is required.")
+    normalized_currency = risk_currency.strip().upper()
+    if len(normalized_currency) != 3 or not normalized_currency.isascii() or not normalized_currency.isalpha():
+        raise ValueError("A valid risk reservation currency is required.")
     if signal.decision == SignalDecision.NO_TRADE:
         raise ValueError("NO_TRADE signals cannot be submitted for review.")
     if not risk_assessment.eligible_for_human_review:
@@ -75,6 +82,8 @@ def create_review_request(
             "action": "REVIEW_PROPOSAL_ONLY",
             "instrument": signal.instrument,
             "decision": signal.decision.value,
+            "environment": environment,
+            "risk_currency": normalized_currency,
             "position_size_units": str(risk_assessment.position_size_units),
             "risk_budget": str(risk_assessment.risk_budget),
             "reward_risk_ratio": (
