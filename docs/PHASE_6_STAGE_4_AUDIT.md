@@ -163,7 +163,7 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - Coordinator tests cover sequential risk allocation and pending proposals consuming the open-position cap.
 - Journal route tests cover matching an approved proposal to a trade and preventing a second consumption.
 - CI run [51446533277](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51446533277), commit `61f35b12e06d0dafe81a667f917b0dc525d9971d`: Alembic migration check passed and 257 tests passed; Ruff then identified one import-order issue in the new risk-ledger test, corrected in the subsequent commit.
-- Final verification for the corrected branch head is recorded below once CI completes.
+- Final code verification: [run 51446767679](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51446767679), code commit `6f1ac6d0a8412af0cf6197d537ac4ebd7702b3f3`: Alembic migration check passed, 260 tests passed, Ruff passed.
 - No Production deployment, Production database migration, PR merge or broker execution was performed.
 
 ### Boundaries / remaining verification
