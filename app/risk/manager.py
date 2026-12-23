@@ -12,6 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.strategies.contracts import SignalDecision, StrategySignal
 
 
+class RiskWarning(StrEnum):
+    BELOW_MINIMUM_REWARD_RISK = "BELOW_MINIMUM_REWARD_RISK"
+
+
 class RiskRejection(StrEnum):
     NO_TRADE = "NO_TRADE"
     INVALID_RISK_INPUT = "INVALID_RISK_INPUT"
@@ -65,6 +69,7 @@ class RiskAssessment(BaseModel):
 
     eligible_for_human_review: bool
     rejection_reasons: tuple[RiskRejection, ...] = ()
+    warnings: tuple[RiskWarning, ...] = ()
     risk_budget: Decimal = Field(ge=Decimal("0"))
     risk_per_unit: Decimal | None = Field(default=None, gt=Decimal("0"))
     position_size_units: Decimal | None = Field(default=None, ge=Decimal("0"))
@@ -85,6 +90,7 @@ class CentralRiskManager:
     ) -> RiskAssessment:
         """Assess a signal using loss-per-unit expressed in account currency."""
         reasons: list[RiskRejection] = []
+        warnings: list[RiskWarning] = []
 
         if signal.decision == SignalDecision.NO_TRADE:
             return RiskAssessment(
@@ -124,7 +130,7 @@ class CentralRiskManager:
         reward_risk = reward_distance / stop_distance
 
         if reward_risk < self._policy.minimum_reward_risk:
-            reasons.append(RiskRejection.INSUFFICIENT_REWARD_RISK)
+            warnings.append(RiskWarning.BELOW_MINIMUM_REWARD_RISK)
 
         remaining_daily = self._policy.daily_loss_limit - account_state.daily_loss
         remaining_weekly = self._policy.weekly_loss_limit - account_state.weekly_loss
@@ -149,6 +155,7 @@ class CentralRiskManager:
         return RiskAssessment(
             eligible_for_human_review=not reasons,
             rejection_reasons=tuple(dict.fromkeys(reasons)),
+            warnings=tuple(dict.fromkeys(warnings)),
             risk_budget=risk_budget,
             risk_per_unit=(
                 risk_per_unit if risk_per_unit is not None and risk_per_unit > 0 else None
