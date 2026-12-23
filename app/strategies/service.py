@@ -1,7 +1,7 @@
 """Connect processed market intelligence to human-reviewed strategy proposals."""
 
-from collections.abc import Callable, Sequence
-from decimal import Decimal
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from app.intelligence.processor import (
     IntelligenceProcessingResult,
@@ -16,19 +16,14 @@ from app.strategies.coordinator import (
     StrategyEvaluation,
 )
 from app.strategies.defaults import build_initial_strategy_engines
-from app.strategies.contracts import StrategySignal
 
 
+@dataclass(frozen=True)
 class StrategyAnalysisResult:
     """Combined intelligence and strategy output for one analysis request."""
 
-    def __init__(
-        self,
-        intelligence: IntelligenceProcessingResult,
-        evaluations: tuple[StrategyEvaluation, ...],
-    ) -> None:
-        self.intelligence = intelligence
-        self.evaluations = evaluations
+    intelligence: IntelligenceProcessingResult
+    evaluations: tuple[StrategyEvaluation, ...]
 
 
 class StrategyAnalysisService:
