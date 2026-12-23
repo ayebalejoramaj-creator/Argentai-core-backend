@@ -120,15 +120,19 @@ class _InitialStrategy(ABC):
         )
 
     @staticmethod
-    def _ema(values: list[Decimal], period: int) -> list[Decimal]:
+    def _ema(
+        values: list[Decimal], period: int
+    ) -> list[Decimal | None]:
         if len(values) < period:
             return []
         multiplier = Decimal("2") / Decimal(period + 1)
-        result = [sum(values[:period]) / Decimal(period)]
+        seeded = sum(values[:period]) / Decimal(period)
+        result: list[Decimal | None] = [None] * (period - 1)
+        result.append(seeded)
+        previous = seeded
         for value in values[period:]:
-            result.append(
-                (value - result[-1]) * multiplier + result[-1]
-            )
+            previous = (value - previous) * multiplier + previous
+            result.append(previous)
         return result
 
     @staticmethod
