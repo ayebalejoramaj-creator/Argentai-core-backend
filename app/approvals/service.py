@@ -40,7 +40,11 @@ def create_review_request(
     if environment not in {"DEMO", "LIVE", "BACKTEST"}:
         raise ValueError("A valid proposal environment is required.")
     normalized_currency = risk_currency.strip().upper()
-    if len(normalized_currency) != 3 or not normalized_currency.isascii() or not normalized_currency.isalpha():
+    if (
+        len(normalized_currency) != 3
+        or not normalized_currency.isascii()
+        or not normalized_currency.isalpha()
+    ):
         raise ValueError("A valid risk reservation currency is required.")
     if signal.decision == SignalDecision.NO_TRADE:
         raise ValueError("NO_TRADE signals cannot be submitted for review.")
