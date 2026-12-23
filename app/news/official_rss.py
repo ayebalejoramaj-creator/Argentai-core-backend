@@ -9,7 +9,11 @@ from xml.etree import ElementTree
 
 import httpx
 
-from app.news.providers import EconomicEventData, NewsArticleData
+from app.news.providers import (
+    EconomicEventData,
+    NewsArticleData,
+    NewsProviderAdapter,
+)
 
 
 @dataclass(frozen=True)
@@ -19,7 +23,7 @@ class RssFeed:
     category: str
 
 
-class OfficialRssNewsProvider:
+class OfficialRssNewsProvider(NewsProviderAdapter):
     """Collects headline metadata from official central-bank RSS feeds."""
 
     PROVIDER_NAME = "official_rss"
