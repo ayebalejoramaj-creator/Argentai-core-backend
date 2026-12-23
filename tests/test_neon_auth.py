@@ -29,8 +29,16 @@ def _make_token(private_key, *, issuer="https://auth.example.test", subject="own
 def test_verify_access_token_checks_signature_and_returns_subject(monkeypatch):
     private_key = Ed25519PrivateKey.generate()
     public_key = private_key.public_key()
-    monkeypatch.setattr(\n        neon.settings,\n        "neon_auth_base_url",\n        "https://auth.example.test/neondb/auth",\n    )
-    monkeypatch.setattr(\n        neon.settings,\n        "neon_auth_jwks_url",\n        "https://auth.example.test/neondb/auth/.well-known/jwks.json",\n    )
+    monkeypatch.setattr(
+        neon.settings,
+        "neon_auth_base_url",
+        "https://auth.example.test/neondb/auth",
+    )
+    monkeypatch.setattr(
+        neon.settings,
+        "neon_auth_jwks_url",
+        "https://auth.example.test/neondb/auth/.well-known/jwks.json",
+    )
     monkeypatch.setattr(
         neon,
         "_jwks_client",
@@ -47,8 +55,16 @@ def test_verify_access_token_checks_signature_and_returns_subject(monkeypatch):
 
 def test_verify_access_token_rejects_wrong_issuer(monkeypatch):
     private_key = Ed25519PrivateKey.generate()
-    monkeypatch.setattr(\n        neon.settings,\n        "neon_auth_base_url",\n        "https://auth.example.test/neondb/auth",\n    )
-    monkeypatch.setattr(\n        neon.settings,\n        "neon_auth_jwks_url",\n        "https://auth.example.test/neondb/auth/.well-known/jwks.json",\n    )
+    monkeypatch.setattr(
+        neon.settings,
+        "neon_auth_base_url",
+        "https://auth.example.test/neondb/auth",
+    )
+    monkeypatch.setattr(
+        neon.settings,
+        "neon_auth_jwks_url",
+        "https://auth.example.test/neondb/auth/.well-known/jwks.json",
+    )
     monkeypatch.setattr(
         neon,
         "_jwks_client",
