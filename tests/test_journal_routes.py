@@ -1,3 +1,4 @@
+from decimal import Decimal
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -270,10 +271,10 @@ def test_journal_performance_endpoint_separates_currency_and_environment():
             for item in result["summaries"]
         }
 
-        assert summaries[("DEMO", "USD")]["net_realized_pnl"] == "6"
+        assert Decimal(summaries[("DEMO", "USD")]["net_realized_pnl"]) == Decimal("6")
         assert summaries[("DEMO", "USD")]["closed_trades"] == 2
-        assert summaries[("DEMO", "UGX")]["net_realized_pnl"] == "20"
-        assert summaries[("LIVE", "USD")]["net_realized_pnl"] == "100"
+        assert Decimal(summaries[("DEMO", "UGX")]["net_realized_pnl"]) == Decimal("20")
+        assert Decimal(summaries[("LIVE", "USD")]["net_realized_pnl"]) == Decimal("100")
         assert result["currency_conversion"] == "NOT_PERFORMED"
         assert result["data_quality"][0]["excluded_missing_both"] == 1
 
