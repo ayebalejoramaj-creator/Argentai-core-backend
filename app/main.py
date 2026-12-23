@@ -1,4 +1,3 @@
-
 import os
 import secrets
 from collections.abc import AsyncIterator, Generator
@@ -22,6 +21,7 @@ from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
 from app.news.bootstrap import create_news_ingestion_service
 from app.news.routes import router as economic_events_router
+from app.strategies.routes import router as strategies_router
 
 
 class MarketDataCollectionRequest(BaseModel):
@@ -62,6 +62,7 @@ app = FastAPI(
 app.include_router(economic_events_router)
 app.include_router(approvals_router)
 app.include_router(auth_router)
+app.include_router(strategies_router)
 
 
 def verify_diagnostic_key(diagnostic_key: str) -> None:
