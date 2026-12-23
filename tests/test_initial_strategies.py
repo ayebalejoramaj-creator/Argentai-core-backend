@@ -182,6 +182,11 @@ def test_initial_engines_use_distinct_names_and_horizons():
         StrategyHorizon.INTRADAY,
         StrategyHorizon.LONG_TERM,
     }
+    assert {engine.strategy_name for engine in engines} >= {
+        "core_trend_pullback",
+        "core_breakout_retest",
+        "core_range_trading",
+    }
 
 
 def test_default_strategy_set_registers_all_three_horizons():
@@ -189,7 +194,7 @@ def test_default_strategy_set_registers_all_three_horizons():
 
     engines = build_initial_strategy_engines()
 
-    assert len(engines) == 3
+    assert len(engines) == 6
     assert {engine.horizon for engine in engines} == {
         StrategyHorizon.SHORT_TERM,
         StrategyHorizon.INTRADAY,
