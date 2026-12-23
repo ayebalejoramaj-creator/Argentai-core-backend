@@ -60,6 +60,7 @@ class AccountRiskState(BaseModel):
     daily_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     weekly_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     open_trades: int = Field(default=0, ge=0)
+    open_risk_reserved: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
 
 
 class RiskAssessment(BaseModel):
@@ -132,8 +133,16 @@ class CentralRiskManager:
         if reward_risk < self._policy.minimum_reward_risk:
             reasons.append(RiskRejection.INSUFFICIENT_REWARD_RISK)
 
-        remaining_daily = self._policy.daily_loss_limit - account_state.daily_loss
-        remaining_weekly = self._policy.weekly_loss_limit - account_state.weekly_loss
+        remaining_daily = (
+            self._policy.daily_loss_limit
+            - account_state.daily_loss
+            - account_state.open_risk_reserved
+        )
+        remaining_weekly = (
+            self._policy.weekly_loss_limit
+            - account_state.weekly_loss
+            - account_state.open_risk_reserved
+        )
         risk_budget = max(
             min(
                 self._policy.risk_per_trade,
@@ -142,6 +151,9 @@ class CentralRiskManager:
             ),
             Decimal("0"),
         )
+
+        if risk_budget <= 0:
+            reasons.append(RiskRejection.RISK_BUDGET_EXCEEDED)
 
         position_size: Decimal | None = None
         if risk_per_unit is not None and risk_per_unit > 0:
