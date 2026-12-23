@@ -121,7 +121,7 @@ async def analyse_strategies(
         "evaluations": evaluations,
         "account_state_source": "REQUEST_SUPPLIED_NOT_LEDGER_VERIFIED",
         "risk_per_unit_source": (
-            "APP_CONFIGURED_VERIFIED_RESOLVER"
+            "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None
             else "NOT_CONFIGURED"
         ),
