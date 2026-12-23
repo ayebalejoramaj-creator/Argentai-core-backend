@@ -1,0 +1,90 @@
+# Phase 6 — Stage 4 Repository Audit and Implementation Log
+
+Last audited: 2026-12-23
+Branch: `phase-6-goals-journal-v2`
+Audited commit: `4fb547dc2cdc5f4ebe8d75c35993684f574442bb`
+
+## Purpose
+
+Stage 4 implements and evaluates Argentai's trading-strategy system. This log records existing repository functionality before changes, preserves agreed product decisions, and prevents duplicate implementation.
+
+## Verified repository baseline
+
+### Existing strategy architecture
+
+- `app/strategies/contracts.py`: broker-neutral strategy horizons, BUY/SELL/NO_TRADE decisions, evidence references, and validated entry/stop/target price ordering.
+- `app/strategies/engine.py`: read-only market context containing instrument, timeframe, candles, quotes, and intelligence evidence; common engine protocol.
+- `app/strategies/initial_engines.py`: EMA 9/21 crossover, EMA 20/50 trend confirmation, and SMA 50/200 trend confirmation. Shared ATR stop calculation (1.5 ATR) and 2R target construction.
+- `app/strategies/defaults.py`: registers the three indicator engines as the initial strategy set.
+- `app/strategies/coordinator.py`: evaluates every configured engine for each instrument, validates engine identity, applies central risk assessment, and reports engine errors independently.
+- `app/strategies/service.py`: processes market intelligence, then invokes the coordinator.
+- `app/strategies/routes.py`: owner-protected read-only analysis endpoint. Explicitly reports that request-supplied account state is not ledger-verified and that no trade is created or order submitted.
+
+### Existing risk and evidence components
+
+- `app/risk/manager.py`: central risk gate for per-trade risk, daily/weekly loss limits, open-position count, evidence verification/freshness, minimum reward-to-risk, and position sizing.
+- `app/risk/sizing.py`: position-risk calculations; missing/unverified contract inputs fail closed.
+- `app/intelligence/context.py`, `assembler.py`, `freshness.py`, `quality.py`, `prioritization.py`, `relevance.py`, and `processor.py`: evidence provenance, instrument relevance, source trust, freshness and quality scoring, and evidence prioritization.
+- Market candles and quotes are represented by provider-neutral dataclasses in `app/market_data/providers.py`.
+
+### Existing capital, journal, and learning foundations
+
+- `app/goals/`: growth-goal and capital-accounting models, routes, and deterministic evaluation.
+- `app/journal/`: persistent trade journal and currency-tagged realized P&L.
+- `app/journal/performance.py`: closed-trade performance grouped by environment, currency, strategy and version; win/loss/breakeven, net P&L, profit factor, average R, sample sizes and missing-data quality counts. No currency conversion is performed.
+- Evidence-processing and knowledge services already exist, but a dedicated learning loop that converts validated trade outcomes into versioned strategy evaluations/adjustments has not been verified.
+
+### Database and CI
+
+- Alembic migration chain present through `d7a3c9e51f20` (trade P&L currency).
+- CI workflow `.github/workflows/tests.yml` runs PostgreSQL 16, installs the package, executes `alembic upgrade head`, `pytest`, and `ruff check .`.
+- Latest verified run: [51416841277](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51416841277), commit `4fb547dc2cdc5f4ebe8d75c35993684f574442bb`: migration verification passed, 238 tests passed, Ruff passed.
+- The immediately preceding failed run was not a Ruff failure. It contained an obsolete test expecting a 1:1 proposal to remain eligible; the test was corrected to expect hard rejection. The latest run is green.
+- Existing workflow runs are pull-request CI runs; this audit did not deploy to Vercel or modify a production database.
+
+## Agreed Stage 4 design decisions
+
+1. The three core trading methodologies are:
+   - Trend Pullback.
+   - Breakout and Retest.
+   - Range Trading.
+2. EMA 9/21, EMA 20/50, and SMA 50/200 are retained as supplementary technical confirmation tools. They do not replace the three core methodologies.
+3. Short-term, intraday, and long-term are analysis horizons, not the names of the three core trading methodologies.
+4. Argentai should assess market regime/conditions and select or prioritize the methodology most suitable for the current climate. It should not blindly force all strategies to trade.
+5. Income/yield objectives may influence the opportunity and horizon evaluation, but cannot manufacture signals, promise returns, weaken evidence standards, or override risk controls.
+6. Multiple simultaneous positions are permitted when independent opportunities qualify and portfolio risk remains within limits. Current baseline is a maximum of two open positions; do not silently change it.
+7. Minimum reward-to-risk is a hard gate at 2:1. Below 2:1 must be rejected, not merely warned.
+8. Evidence provenance, freshness, verification, source trust and quality must be respected.
+9. NO_TRADE is always valid. Argentai proposes; human approval remains mandatory. No automatic execution.
+10. Demo trading is the initial operating mode, not a demo-only product scope. Preserve a future broker/live pathway without enabling live execution.
+
+## Confirmed gaps / limitations to address
+
+- The registered engines are currently the three EMA/SMA indicator engines; the three agreed core methodologies are not yet present as dedicated engines.
+- The coordinator currently evaluates every registered engine independently. A market-regime classifier and explicit strategy selection/prioritization layer have not been verified.
+- The strategy-analysis endpoint currently collects candles only and passes empty news, event and quote collections. It cannot yet make a fully integrated multi-source market-climate decision through that endpoint.
+- The 2:1 hard rejection is now implemented in the risk manager and covered by a corrected test. StrategySignal itself does not enforce a configured minimum R:R; the central gate remains the enforcement point.
+- Risk state currently carries open-position count, not a ledger-verified list of open positions, reserved stop risk, instrument correlations, or aggregate portfolio exposure. The endpoint explicitly labels account state as request-supplied, not ledger-verified. Do not claim portfolio-wide correlation/exposure controls are complete.
+- The risk manager enforces the configured maximum open count (baseline two), but concurrent opportunity evaluation needs explicit accounting so two proposed positions cannot both assume the same remaining daily/weekly risk budget.
+- Existing strategy tests cover basic directional and insufficient-evidence paths but need broader market-regime, false-breakout, retest, range-boundary, stop/target, stale/unverified, and strategy-selection coverage.
+- No backtest results or profitability evidence were established by this audit. Strategies must not be described as profitable without out-of-sample evidence.
+
+## Stage 4 implementation sequence
+
+1. Keep this audit/decision log current.
+2. Add and test market-regime classification using validated candle history.
+3. Implement Trend Pullback, Breakout and Retest, and Range Trading as distinct core engines with explicit entry/invalidation/stop/target logic.
+4. Retain EMA/SMA engines as supplementary confirmation and expose their role clearly.
+5. Add regime-aware strategy selection/prioritization and explain why a strategy is selected or rejected.
+6. Strengthen multi-position risk accounting without changing the baseline two-position cap; fail closed when authoritative account/position risk inputs are unavailable.
+7. Expand tests for market regimes, strategy boundaries, false signals, evidence, R:R, position limits, and no-execution guarantees.
+8. Run full migrations, pytest, and Ruff in CI; inspect exact failing logs and fix before declaring complete.
+
+## Stage 5 handoff — Evidence-Based Learning
+
+Stage 5 begins only after Stage 4 is verified. It should use closed, journaled, currency/environment-separated trade outcomes and strategy/version metadata. Learning must be sample-size-aware, auditable, and evidence-based; it must not silently change live strategy parameters, override risk limits, or treat small samples as proof of profitability. Any proposed strategy change requires explicit versioning, evaluation, and human approval.
+
+## Change log
+
+- 2026-12-23: Initial repository audit captured. Verified current branch/commit, strategy architecture, risk gate, intelligence pipeline, goal/journal foundations, migration chain and latest green CI.
+- 2026-12-23: Verified 2:1 reward-to-risk is now a hard rejection in `app/risk/manager.py`; the outdated warning-only test was corrected. Latest CI: 238 passed; Ruff passed.
