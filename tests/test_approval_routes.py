@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 import app.db.models  # noqa: F401
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from app.approvals.models import ApprovalRecord
 from app.auth.neon import AuthenticatedUser
@@ -21,12 +21,16 @@ def _session_override(session):
     return dependency
 
 
-def test_pending_approvals_requires_authenticated_owner(monkeypatch):
-    engine = create_engine(
+def _test_engine():
+    return create_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+
+
+def test_pending_approvals_requires_authenticated_owner(monkeypatch):
+    engine = _test_engine()
     Base.metadata.create_all(engine)
     with Session(engine) as session:
         app.dependency_overrides[get_db] = _session_override(session)
@@ -47,13 +51,13 @@ def test_pending_approvals_requires_authenticated_owner(monkeypatch):
                 )
         finally:
             app.dependency_overrides.clear()
-            engine.dispose()
 
+    engine.dispose()
     assert response.status_code == 403
 
 
 def test_owner_can_review_proposal_without_creating_trade(monkeypatch):
-    engine = create_engine("sqlite+pysqlite:///:memory:")
+    engine = _test_engine()
     Base.metadata.create_all(engine)
     with Session(engine) as session:
         approval = ApprovalRecord(
@@ -90,7 +94,6 @@ def test_owner_can_review_proposal_without_creating_trade(monkeypatch):
                 )
         finally:
             app.dependency_overrides.clear()
-            engine.dispose()
 
         assert response.status_code == 200
         payload = response.json()
@@ -100,3 +103,5 @@ def test_owner_can_review_proposal_without_creating_trade(monkeypatch):
         assert payload["order_submitted"] is False
         assert payload["execution_enabled"] is False
         assert session.scalar(select(func.count()).select_from(Trade)) == 0
+
+    engine.dispose()
