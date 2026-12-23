@@ -74,7 +74,7 @@ _AUTH_PAGE = """<!doctype html>
   <p class="muted small">Preview environment. Signing in does not authorize or execute trades.</p>
 </main>
 <script type="module">
-  import { createAuthClient } from "https://esm.sh/@neon/auth@0.8.1";
+  import { createAuthClient } from "https://esm.sh/@neon/auth@0.9.0";
   const authUrl = __AUTH_BASE_URL__;
   const authClient = createAuthClient(authUrl);
   const form = document.querySelector("#auth-form");
