@@ -86,6 +86,8 @@ def test_create_review_request_persists_proposal_and_pending_request(session):
     assert approval.status == PENDING
     assert approval.action_type == "STRATEGY_PROPOSAL_REVIEW"
     assert approval.requested_action["execution_enabled"] is False
+    assert approval.requested_action["environment"] == "DEMO"
+    assert approval.requested_action["risk_currency"] == "USD"
     assert decision is not None
     assert decision.instrument == "EUR/USD"
     assert decision.analysis_context["execution_enabled"] is False
@@ -99,8 +101,8 @@ def test_ineligible_proposal_cannot_create_review_request(session):
             signal=make_signal(),
             risk_assessment=make_assessment(eligible=False),
             requested_by="ARGENTAI",
-        environment="DEMO",
-        risk_currency="USD",
+            environment="DEMO",
+            risk_currency="USD",
         )
 
     assert session.scalar(select(func.count()).select_from(TradeDecision)) == 0
