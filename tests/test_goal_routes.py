@@ -1,6 +1,3 @@
-from datetime import UTC, datetime
-from decimal import Decimal
-
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -60,8 +57,8 @@ def test_goal_api_creates_growth_goal_and_calculates_monetary_target():
         assert response.status_code == 201
         goal = response.json()["goal"]
         assert goal["target_amount"] == "125000.00000000"
-        assert goal["opening_capital"] == "500000"
-        assert goal["target_rate"] == "0.25"
+        assert goal["opening_capital"] == "500000.00000000"
+        assert goal["target_rate"] == "0.25000000"
         assert goal["is_active"] is True
     finally:
         _cleanup(client, engine)
