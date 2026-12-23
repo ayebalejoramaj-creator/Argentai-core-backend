@@ -93,3 +93,48 @@ def test_official_feed_definitions_are_https_and_have_supported_categories():
     for feed in OfficialRssNewsProvider.FEEDS:
         assert feed.url.startswith("https://")
         assert feed.category == "central_bank"
+
+
+
+class FakeResponse:
+    def __init__(self, content):
+        self.text = content
+
+    def raise_for_status(self):
+        return None
+
+
+class FakeAsyncClient:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, traceback):
+        return None
+
+    async def get(self, url):
+        if "federalreserve.gov" in url:
+            return FakeResponse(RSS)
+        return FakeResponse(ATOM)
+
+
+def test_fetch_news_requests_all_official_feeds(monkeypatch):
+    monkeypatch.setattr(
+        "app.news.official_rss.httpx.AsyncClient",
+        lambda **kwargs: FakeAsyncClient(),
+    )
+    now = datetime.now(UTC)
+    provider = OfficialRssNewsProvider()
+
+    articles = asyncio.run(
+        provider.fetch_news(
+            start=now - timedelta(days=2),
+            end=now + timedelta(minutes=1),
+        )
+    )
+
+    assert len(articles) == 2
+    assert {article.headline for article in articles} == {
+        "Federal Reserve policy update",
+        "ECB monetary policy statement",
+    }
+    assert all(article.provider == "official_rss" for article in articles)
