@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.db.session import get_session_factory
+from app.approvals.routes import router as approvals_router\nfrom app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
 from app.market_data.bootstrap import (
     create_market_data_ingestion_service,
@@ -57,7 +57,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(economic_events_router)
+app.include_router(economic_events_router)\napp.include_router(approvals_router)
 
 
 def verify_diagnostic_key(diagnostic_key: str) -> None:
