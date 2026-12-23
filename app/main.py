@@ -14,6 +14,7 @@ from app.auth.routes import router as auth_router
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
 from app.goals.routes import router as goals_router
+from app.journal.routes import router as journal_router
 from app.market_data.bootstrap import (
     create_market_data_ingestion_service,
     create_reference_rate_provider,
@@ -65,6 +66,7 @@ app.include_router(economic_events_router)
 app.include_router(news_router)
 app.include_router(approvals_router)
 app.include_router(goals_router)
+app.include_router(journal_router)
 app.include_router(auth_router)
 app.include_router(strategies_router)
 
