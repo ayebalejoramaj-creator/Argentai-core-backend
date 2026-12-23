@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 from app.journal.models import Trade, TradeDecision, TradeEvent
+from app.journal.performance import aggregate_trade_performance
 
 router = APIRouter(prefix="/api/v1/journal", tags=["Trade Journal"])
 
@@ -362,4 +363,72 @@ def list_trade_events(
         "status": "success",
         "count": len(items),
         "events": [_event_payload(item) for item in items],
+    }
+
+@router.get("/performance")
+def get_journal_performance(
+    environment: EnvironmentType | None = None,
+    currency: str | None = Query(
+        default=None,
+        min_length=3,
+        max_length=3,
+        pattern="^[A-Za-z]{3}$",
+    ),
+    strategy_name: str | None = Query(default=None, min_length=1, max_length=100),
+    strategy_version: str | None = Query(default=None, min_length=1, max_length=50),
+    session: Session = Depends(get_db),
+    owner: AuthenticatedUser = Depends(require_argentai_owner),
+):
+    """Summarize closed journal outcomes without mixing currencies or environments."""
+    statement = select(Trade).where(Trade.status == "CLOSED")
+    if environment:
+        statement = statement.where(Trade.environment == environment)
+    if strategy_name:
+        statement = statement.where(Trade.strategy_name == strategy_name.strip())
+    if strategy_version:
+        statement = statement.where(Trade.strategy_version == strategy_version.strip())
+
+    trades = session.scalars(statement).all()
+    result = aggregate_trade_performance(trades)
+
+    summaries = result["summaries"]
+    if currency:
+        requested_currency = currency.upper()
+        summaries = [
+            item for item in summaries if item["currency"] == requested_currency
+        ]
+
+    serialized_summaries = [
+        {
+            **item,
+            "win_rate": str(item["win_rate"]),
+            "net_realized_pnl": str(item["net_realized_pnl"]),
+            "gross_profit": str(item["gross_profit"]),
+            "gross_loss": str(item["gross_loss"]),
+            "profit_factor": (
+                str(item["profit_factor"])
+                if item["profit_factor"] is not None
+                else None
+            ),
+            "average_r": (
+                str(item["average_r"]) if item["average_r"] is not None else None
+            ),
+        }
+        for item in summaries
+    ]
+
+    return {
+        "status": "success",
+        "count": len(serialized_summaries),
+        "summaries": serialized_summaries,
+        "data_quality": result["data_quality"],
+        "currency_conversion": result["currency_conversion"],
+        "filters": {
+            "environment": environment,
+            "currency": currency.upper() if currency else None,
+            "strategy_name": strategy_name.strip() if strategy_name else None,
+            "strategy_version": (
+                strategy_version.strip() if strategy_version else None
+            ),
+        },
     }
