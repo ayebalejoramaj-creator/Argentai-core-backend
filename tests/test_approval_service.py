@@ -5,6 +5,8 @@ import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
+import app.db.models  # noqa: F401
+
 from app.approvals.models import ApprovalRecord
 from app.approvals.service import (
     APPROVED,
@@ -15,7 +17,6 @@ from app.approvals.service import (
     review_request,
 )
 from app.db.base import Base
-import app.db.models  # noqa: F401
 from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.journal.models import Trade, TradeDecision
 from app.risk.manager import RiskAssessment
