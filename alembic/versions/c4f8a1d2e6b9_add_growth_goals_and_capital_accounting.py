@@ -95,7 +95,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint(
-            "movement_type IN ('DEPOSIT', 'WITHDRAWAL')",
+            "movement_type IN ('DEPOSIT', 'PROFIT_WITHDRAWAL', 'CAPITAL_WITHDRAWAL')",
             name=op.f("ck_capital_movements_valid_movement_type"),
         ),
         sa.CheckConstraint(
@@ -132,7 +132,8 @@ def upgrade() -> None:
         sa.Column("currency", sa.String(3), nullable=False),
         sa.Column("realized_pnl", sa.Numeric(24, 8), nullable=False),
         sa.Column("deposits", sa.Numeric(24, 8), nullable=False),
-        sa.Column("withdrawals", sa.Numeric(24, 8), nullable=False),
+        sa.Column("profit_withdrawals", sa.Numeric(24, 8), nullable=False),
+        sa.Column("capital_withdrawals", sa.Numeric(24, 8), nullable=False),
         sa.Column("closing_capital", sa.Numeric(24, 8), nullable=False),
         sa.Column("target_met", sa.Boolean(), nullable=False),
         sa.Column("evaluated_at", sa.DateTime(timezone=True), nullable=False),
@@ -146,8 +147,12 @@ def upgrade() -> None:
             name=op.f("ck_goal_evaluations_positive_target_amount"),
         ),
         sa.CheckConstraint(
-            "withdrawals >= 0",
-            name=op.f("ck_goal_evaluations_nonnegative_withdrawals"),
+            "profit_withdrawals >= 0",
+            name=op.f("ck_goal_evaluations_nonnegative_profit_withdrawals"),
+        ),
+        sa.CheckConstraint(
+            "capital_withdrawals >= 0",
+            name=op.f("ck_goal_evaluations_nonnegative_capital_withdrawals"),
         ),
         sa.CheckConstraint(
             "deposits >= 0",
