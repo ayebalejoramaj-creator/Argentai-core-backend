@@ -64,8 +64,8 @@ Stage 4 implements and evaluates Argentai's trading-strategy system. This log re
 - The coordinator currently evaluates every registered engine independently. A market-regime classifier and explicit strategy selection/prioritization layer have not been verified.
 - The strategy-analysis endpoint currently collects candles only and passes empty news, event and quote collections. It cannot yet make a fully integrated multi-source market-climate decision through that endpoint.
 - The 2:1 hard rejection is now implemented in the risk manager and covered by a corrected test. StrategySignal itself does not enforce a configured minimum R:R; the central gate remains the enforcement point.
-- Risk state currently carries open-position count, not a ledger-verified list of open positions, reserved stop risk, instrument correlations, or aggregate portfolio exposure. The endpoint explicitly labels account state as request-supplied, not ledger-verified. Do not claim portfolio-wide correlation/exposure controls are complete.
-- The risk manager enforces the configured maximum open count (baseline two), but concurrent opportunity evaluation needs explicit accounting so two proposed positions cannot both assume the same remaining daily/weekly risk budget.
+- Risk state carries open-position count and an `open_risk_reserved` amount. The central risk gate subtracts reserved open-position risk from remaining daily and weekly budgets. However, the endpoint still labels account state as request-supplied, not ledger-verified; it does not load authoritative open positions or compute instrument correlations/aggregate exposure. Do not claim portfolio-wide controls are complete.
+- The risk manager enforces the configured maximum open count (baseline two) and can account for caller-supplied reserved risk. An authoritative ledger-backed reservation/locking workflow is still needed before multiple proposals can safely be approved concurrently.
 - Existing strategy tests cover basic directional and insufficient-evidence paths but need broader market-regime, false-breakout, retest, range-boundary, stop/target, stale/unverified, and strategy-selection coverage.
 - No backtest results or profitability evidence were established by this audit. Strategies must not be described as profitable without out-of-sample evidence.
 
@@ -98,13 +98,14 @@ Stage 5 begins only after Stage 4 is verified. It should use closed, journaled, 
 - `app/strategies/core_engines.py`: separate Trend Pullback, Breakout and Retest, and Range Trading engines. The range engine checks for room to support a 2R target; the breakout engine requires a retest rather than chasing the initial break.
 - `app/strategies/defaults.py`: registers the three core methodologies alongside the three existing EMA/SMA supplementary engines (six total).
 - `app/strategies/coordinator.py` and `app/strategies/routes.py`: expose the assessed market regime and reason in each strategy evaluation.
+- `app/risk/manager.py`: adds `open_risk_reserved` to account risk state and subtracts that reservation from remaining daily/weekly risk budgets; this supports multiple open positions without treating each new position's risk budget as independent of already-reserved exposure.
 - Tests added in `tests/test_core_strategies.py` and updated in the strategy service, registry, and route suites.
 
 ### Verification
 
-- Run `51417832572`, commit `2eaee31ccfed2cd65552549be1886dbc098bac57`: completed successfully.
-- 246 tests passed; Ruff passed; Alembic migration verification passed.
-- Subsequent market-regime response metadata changes were committed after that run and require their own CI verification. Do not treat those later changes as green until a run for the latest commit completes.
+- Run `51418293928`, commit `b463f4b4ad23e2817e0b00bd3b60baa6255ab4ae`: completed successfully.
+- 249 tests passed; Ruff passed; Alembic migration verification passed.
+- This run includes the market-regime response metadata and open-risk reservation changes.
 
 ### Remaining Stage 4 work — not yet complete
 
