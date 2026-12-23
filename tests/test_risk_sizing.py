@@ -184,7 +184,7 @@ def test_missing_cross_currency_conversion_fails_closed():
 
 
 def test_instrument_specification_requires_positive_contract_facts():
-    with pytest.raises(ValueError, match="must be positive"):
+    with pytest.raises(ValueError, match="finite and positive"):
         fx_specification(contract_size="0")
 
 
