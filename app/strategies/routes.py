@@ -8,6 +8,7 @@ from starlette import status
 
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.risk.manager import AccountRiskState, RiskPolicy
+from app.strategies.coordinator import RiskPerUnitResolver
 from app.strategies.service import StrategyAnalysisService
 
 router = APIRouter(prefix="/api/v1/strategies", tags=["Strategies"])
@@ -81,7 +82,20 @@ async def analyse_strategies(
             detail="Market-data collection failed; no strategy analysis was run.",
         ) from exc
 
-    service = StrategyAnalysisService(risk_policy=request.risk_policy)
+    risk_per_unit_resolver = getattr(
+        http_request.app.state,
+        "risk_per_unit_resolver",
+        None,
+    )
+    if risk_per_unit_resolver is not None and not callable(risk_per_unit_resolver):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Configured risk-sizing resolver is invalid.",
+        )
+    service = StrategyAnalysisService(
+        risk_policy=request.risk_policy,
+        risk_per_unit_resolver=risk_per_unit_resolver,
+    )
     try:
         result = service.analyse(
             instruments=(instrument,),
@@ -107,7 +121,11 @@ async def analyse_strategies(
         "candles_received": len(candles),
         "evaluations": evaluations,
         "account_state_source": "REQUEST_SUPPLIED_NOT_LEDGER_VERIFIED",
-        "risk_per_unit_source": "NOT_CONFIGURED",
+        "risk_per_unit_source": (
+            "APP_CONFIGURED_VERIFIED_RESOLVER"
+            if risk_per_unit_resolver is not None
+            else "NOT_CONFIGURED"
+        ),
         "human_approval_required": True,
         "trade_created": False,
         "order_submitted": False,
