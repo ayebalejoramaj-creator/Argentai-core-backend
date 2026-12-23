@@ -93,9 +93,13 @@ _AUTH_PAGE = """<!doctype html>
     const signingUp = mode === "sign-up";
     document.querySelector("#form-title").textContent = signingUp ? "Create account" : "Sign in";
     document.querySelector("#name-field").hidden = !signingUp;
-    document.querySelector("#password").autocomplete = signingUp\n      ? "new-password"\n      : "current-password";
+    document.querySelector("#password").autocomplete = signingUp
+      ? "new-password"
+      : "current-password";
     submit.textContent = signingUp ? "Create account" : "Sign in";
-    document.querySelector("#switch-copy").textContent = signingUp\n      ? "Already registered?"\n      : "New to Argentai?";
+    document.querySelector("#switch-copy").textContent = signingUp
+      ? "Already registered?"
+      : "New to Argentai?";
     document.querySelector("#switch-mode").textContent = signingUp ? "Sign in" : "Create account";
     showMessage("");
   }
@@ -110,7 +114,8 @@ _AUTH_PAGE = """<!doctype html>
 
     formPanel.style.display = "none";
     sessionPanel.style.display = "block";
-    document.querySelector("#identity").textContent =\n      user.email || user.name || "Authenticated user";
+    document.querySelector("#identity").textContent =
+      user.email || user.name || "Authenticated user";
 
     const tokenResult = await authClient.token();
     const token = tokenResult?.data?.token;
@@ -119,7 +124,11 @@ _AUTH_PAGE = """<!doctype html>
     const response = await fetch("/api/v1/auth/me", {
       headers: { Authorization: `Bearer ${token}` }
     });
-    if (!response.ok) {\n      throw new Error(\n        "Argentai could not verify this session (HTTP " + response.status + ")."\n      );\n    }
+    if (!response.ok) {
+      throw new Error(
+        "Argentai could not verify this session (HTTP " + response.status + ")."
+      );
+    }
     const identity = await response.json();
     document.querySelector("#backend-check").textContent =
       "Argentai verified your identity: " + identity.id;
