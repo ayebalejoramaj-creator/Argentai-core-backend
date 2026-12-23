@@ -121,3 +121,17 @@ def test_initial_engines_use_distinct_names_and_horizons():
         StrategyHorizon.INTRADAY,
         StrategyHorizon.LONG_TERM,
     }
+
+
+
+def test_default_strategy_set_registers_all_three_horizons():
+    from app.strategies.defaults import build_initial_strategy_engines
+
+    engines = build_initial_strategy_engines()
+
+    assert len(engines) == 3
+    assert {engine.horizon for engine in engines} == {
+        StrategyHorizon.SHORT_TERM,
+        StrategyHorizon.INTRADAY,
+        StrategyHorizon.LONG_TERM,
+    }
