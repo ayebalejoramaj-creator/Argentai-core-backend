@@ -14,6 +14,7 @@ from app.risk.manager import AccountRiskState, CentralRiskManager, RiskAssessmen
 from app.risk.sizing import RiskPerUnitCalculationError
 from app.strategies.contracts import StrategySignal
 from app.strategies.engine import StrategyEngine, StrategyMarketContext
+from app.strategies.market_regime import MarketRegime, MarketRegimeDetector
 
 RiskPerUnitResolver = Callable[[StrategySignal], Decimal | None]
 
@@ -28,6 +29,8 @@ class StrategyEvaluation:
     signal: StrategySignal | None
     risk_assessment: RiskAssessment | None
     error: str | None = None
+    market_regime: MarketRegime = MarketRegime.UNCERTAIN
+    market_regime_reason: str = "Market regime was not assessed."
 
 
 class StrategyCoordinator:
@@ -78,6 +81,7 @@ class StrategyCoordinator:
                 for item in evidence
                 if not item.instruments or instrument in item.instruments
             )
+            regime_assessment = MarketRegimeDetector().classify(instrument_candles)
             context = StrategyMarketContext(
                 instrument=instrument,
                 timeframe=timeframe,
@@ -110,6 +114,8 @@ class StrategyCoordinator:
                             timeframe=timeframe,
                             signal=signal,
                             risk_assessment=assessment,
+                            market_regime=regime_assessment.regime,
+                            market_regime_reason=regime_assessment.reason,
                         )
                     )
                 except Exception as exc:
@@ -121,6 +127,8 @@ class StrategyCoordinator:
                             signal=None,
                             risk_assessment=None,
                             error=f"{type(exc).__name__}: {exc}",
+                            market_regime=regime_assessment.regime,
+                            market_regime_reason=regime_assessment.reason,
                         )
                     )
 
