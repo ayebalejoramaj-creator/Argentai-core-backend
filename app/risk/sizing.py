@@ -13,6 +13,14 @@ from decimal import Decimal
 from app.strategies.contracts import SignalDecision, StrategySignal
 
 
+def _normalise_currency(value: str, field_name: str) -> str:
+    """Validate and normalize an ISO-style three-letter currency code."""
+    normalized = value.strip().upper()
+    if len(normalized) != 3 or not normalized.isalpha():
+        raise ValueError(f"{field_name} must be a three-letter currency code.")
+    return normalized
+
+
 @dataclass(frozen=True)
 class InstrumentSpecification:
     """Verified contract facts supplied by a broker or instrument authority."""
@@ -25,14 +33,25 @@ class InstrumentSpecification:
     verified: bool
 
     def __post_init__(self) -> None:
-        if not self.instrument.strip():
+        instrument = self.instrument.strip().upper()
+        if not instrument:
             raise ValueError("Instrument cannot be blank.")
-        if len(self.quote_currency) != 3:
-            raise ValueError("Quote currency must be a three-letter code.")
-        if self.contract_size <= 0 or self.price_increment <= 0:
-            raise ValueError("Contract size and price increment must be positive.")
+        object.__setattr__(self, "instrument", instrument)
+        object.__setattr__(
+            self,
+            "quote_currency",
+            _normalise_currency(self.quote_currency, "Quote currency"),
+        )
+        if (
+            not self.contract_size.is_finite()
+            or not self.price_increment.is_finite()
+            or self.contract_size <= 0
+            or self.price_increment <= 0
+        ):
+            raise ValueError("Contract size and price increment must be finite and positive.")
         if not self.position_unit.strip():
             raise ValueError("Position unit must be explicit.")
+        object.__setattr__(self, "position_unit", self.position_unit.strip())
 
 
 @dataclass(frozen=True)
@@ -46,12 +65,14 @@ class CurrencyConversionRate:
     verified: bool
 
     def __post_init__(self) -> None:
-        if len(self.source_currency) != 3 or len(self.target_currency) != 3:
-            raise ValueError("Currency codes must contain three letters.")
-        if self.source_currency == self.target_currency:
+        source = _normalise_currency(self.source_currency, "Source currency")
+        target = _normalise_currency(self.target_currency, "Target currency")
+        object.__setattr__(self, "source_currency", source)
+        object.__setattr__(self, "target_currency", target)
+        if source == target:
             raise ValueError("Conversion currencies must be different.")
-        if self.rate <= 0:
-            raise ValueError("Conversion rate must be positive.")
+        if not self.rate.is_finite() or self.rate <= 0:
+            raise ValueError("Conversion rate must be finite and positive.")
         if self.observed_at.tzinfo is None or self.observed_at.utcoffset() is None:
             raise ValueError("Conversion timestamp must be timezone-aware.")
 
@@ -72,13 +93,13 @@ class AccountCurrencyRiskCalculator:
         maximum_rate_age: timedelta = timedelta(minutes=15),
         clock: Callable[[], datetime] | None = None,
     ) -> None:
-        if len(account_currency) != 3:
-            raise ValueError("Account currency must be a three-letter code.")
+        self._account_currency = _normalise_currency(
+            account_currency, "Account currency"
+        )
         if maximum_rate_age <= timedelta(0):
             raise ValueError("Maximum conversion-rate age must be positive.")
-        self._account_currency = account_currency.upper()
         self._specifications = {
-            item.instrument.strip().upper(): item for item in specifications
+            item.instrument: item for item in specifications
         }
         if len(self._specifications) != len(specifications):
             raise ValueError("Instrument specifications must be unique.")
@@ -108,14 +129,19 @@ class AccountCurrencyRiskCalculator:
             raise RiskPerUnitCalculationError("Entry and stop-loss prices are required.")
 
         stop_distance = abs(entry - stop)
-        if stop_distance <= 0:
-            raise RiskPerUnitCalculationError("Stop-loss distance must be positive.")
+        if not stop_distance.is_finite() or stop_distance <= 0:
+            raise RiskPerUnitCalculationError("Stop-loss distance must be finite and positive.")
 
         # The contract multiplier states the quote-currency value of a 1.0
         # price move for one position unit. For FX this is base units per lot.
         quote_currency_loss = stop_distance * specification.contract_size
         conversion = self._conversion_rate(specification.quote_currency)
-        return quote_currency_loss * conversion
+        result = quote_currency_loss * conversion
+        if not result.is_finite() or result <= 0:
+            raise RiskPerUnitCalculationError(
+                "Calculated account-currency risk is not finite and positive."
+            )
+        return result
 
     def _conversion_rate(self, source_currency: str) -> Decimal:
         if source_currency == self._account_currency:
