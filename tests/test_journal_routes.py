@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -6,9 +7,11 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.db.models  # noqa: F401
+from app.approvals.models import ApprovalRecord
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.base import Base
 from app.db.session import get_db
+from app.journal.models import TradeDecision
 from app.main import app
 
 
@@ -343,5 +346,83 @@ def test_journal_performance_endpoint_separates_currency_and_environment():
         assert filtered.json()["count"] == 1
         assert filtered.json()["summaries"][0]["currency"] == "USD"
         assert filtered.json()["data_quality"][0]["closed_trades"] == 4
+    finally:
+        _cleanup(client, engine)
+
+
+
+def test_approved_reservation_is_consumed_once_by_matching_journal_trade():
+    client, engine = _client_and_engine()
+    try:
+        with Session(engine) as session:
+            decision = TradeDecision(
+                instrument="EUR/USD",
+                market="FOREX",
+                timeframe="1h",
+                strategy_name="Trend Pullback",
+                strategy_version="1.0",
+                decision="BUY",
+                rationale="Approved proposal",
+                proposed_entry=Decimal("1.1000"),
+                proposed_stop_loss=Decimal("1.0950"),
+                proposed_take_profit=Decimal("1.1100"),
+            )
+            session.add(decision)
+            session.flush()
+            approval = ApprovalRecord(
+                decision_id=decision.id,
+                action_type="STRATEGY_PROPOSAL_REVIEW",
+                status="APPROVED",
+                requested_action={
+                    "action": "REVIEW_PROPOSAL_ONLY",
+                    "instrument": "EUR/USD",
+                    "decision": "BUY",
+                    "environment": "DEMO",
+                    "risk_currency": "UGX",
+                    "risk_budget": "1250",
+                    "position_size_units": "50",
+                    "execution_enabled": False,
+                },
+                request_reason="Approved proposal",
+                requested_by="ARGENTAI",
+                reviewed_by="OWNER",
+                expires_at=datetime.now(UTC) + timedelta(minutes=10),
+                reviewed_at=datetime.now(UTC),
+            )
+            session.add(approval)
+            session.commit()
+            approval_id = str(approval.id)
+            decision_id = str(decision.id)
+
+        payload = {
+            "approval_id": approval_id,
+            "decision_id": decision_id,
+            "instrument": "EUR/USD",
+            "market": "FOREX",
+            "timeframe": "1h",
+            "strategy_name": "Trend Pullback",
+            "strategy_version": "1.0",
+            "environment": "DEMO",
+            "side": "LONG",
+            "status": "OPEN",
+            "entry_price": "1.1000",
+            "stop_loss": "1.0950",
+            "take_profit": "1.1100",
+            "position_size": "50",
+            "planned_risk_amount": "1250",
+            "risk_currency": "UGX",
+            "approval_status": "APPROVED",
+            "opened_at": "2026-12-24T09:00:00Z",
+        }
+        created = client.post("/api/v1/journal/trades", json=payload)
+        assert created.status_code == 201
+        trade_id = created.json()["trade"]["id"]
+
+        with Session(engine) as session:
+            stored = session.get(ApprovalRecord, approval_id)
+            assert str(stored.trade_id) == trade_id
+
+        duplicate = client.post("/api/v1/journal/trades", json=payload)
+        assert duplicate.status_code == 409
     finally:
         _cleanup(client, engine)
