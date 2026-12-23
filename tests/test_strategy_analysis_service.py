@@ -38,7 +38,7 @@ def make_risk_policy() -> RiskPolicy:
     )
 
 
-def test_strategy_analysis_connects_intelligence_to_all_three_engines():
+def test_strategy_analysis_connects_intelligence_to_all_six_engines():
     service = StrategyAnalysisService(
         risk_policy=make_risk_policy(),
         risk_per_unit_resolver=lambda signal: Decimal("1"),
@@ -54,12 +54,15 @@ def test_strategy_analysis_connects_intelligence_to_all_three_engines():
         account_state=AccountRiskState(),
     )
 
-    assert len(result.evaluations) == 3
+    assert len(result.evaluations) == 6
     assert len(result.intelligence.instruments) == 1
     assert {item.strategy_name for item in result.evaluations} == {
         "short_term_ema_9_21",
         "intraday_ema_20_50",
         "long_term_sma_50_200",
+        "core_trend_pullback",
+        "core_breakout_retest",
+        "core_range_trading",
     }
 
 
