@@ -15,7 +15,6 @@ from app.journal.models import TradeDecision
 from app.risk.manager import RiskAssessment
 from app.strategies.contracts import SignalDecision, StrategySignal
 
-
 PENDING = "PENDING"
 APPROVED = "APPROVED"
 REJECTED = "REJECTED"
