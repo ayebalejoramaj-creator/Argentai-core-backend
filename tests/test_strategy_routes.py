@@ -92,7 +92,7 @@ def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypa
     assert response.status_code == 200
     payload = response.json()
     assert payload["candles_received"] == 60
-    assert len(payload["evaluations"]) == 3
+    assert len(payload["evaluations"]) == 6
     assert payload["account_state_source"] == (
         "REQUEST_SUPPLIED_NOT_LEDGER_VERIFIED"
     )
