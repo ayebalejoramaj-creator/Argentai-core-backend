@@ -3,7 +3,6 @@ import os
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import pytest
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
@@ -369,3 +368,63 @@ def test_phase_four_news_ingestion_persists_updates_without_duplicates(
     assert records[0].summary == "Updated report."
     assert records[0].source_published_at is not None
     assert records[0].received_at is not None
+
+
+
+def test_phase_four_news_collection_api_persists_to_postgresql(
+    db_session,
+    monkeypatch,
+):
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import Session
+
+    from app.main import app
+
+    now = datetime.now(UTC)
+    article = NewsArticleData(
+        provider="integration_news",
+        external_id="api-news-001",
+        headline="Central bank policy headline",
+        summary="Collected through the protected API.",
+        url="https://example.com/api-news-001",
+        published_at=now,
+        category="central_bank",
+        received_at=now,
+    )
+    registry = NewsProviderRegistry()
+    registry.register(StubNewsProvider(article))
+    ingestion = NewsIngestionService(registry)
+
+    monkeypatch.setenv("MARKET_DATA_DIAGNOSTIC_TOKEN", "test-diagnostic-key")
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        lambda: ingestion,
+    )
+    monkeypatch.setattr(
+        "app.news.news_routes.get_session_factory",
+        lambda: lambda: Session(db_session.get_bind()),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/news/collect",
+            headers={
+                "X-Argentai-Diagnostic-Key": "test-diagnostic-key",
+            },
+            json={
+                "provider_name": "integration_news",
+                "lookback_hours": 24,
+            },
+        )
+
+    db_session.expire_all()
+    records = db_session.scalars(
+        select(NewsArticle).where(
+            NewsArticle.external_id == "api-news-001"
+        )
+    ).all()
+
+    assert response.status_code == 200
+    assert response.json()["saved_articles"] == 1
+    assert len(records) == 1
+    assert records[0].headline == "Central bank policy headline"
