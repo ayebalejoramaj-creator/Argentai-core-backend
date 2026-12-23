@@ -157,3 +157,50 @@ def test_ledger_fails_closed_for_recent_closed_trade_missing_pnl_currency():
     engine.dispose()
     assert state.ledger_complete is False
     assert any("RECENT_CLOSED_TRADE_MISSING_PNL_CURRENCY_OR_AMOUNT" in issue for issue in issues)
+
+
+def test_risk_manager_rejects_incomplete_ledger_snapshot():
+    from app.intelligence.context import EvidenceStatus, EvidenceType
+    from app.risk.manager import (
+        AccountRiskState,
+        CentralRiskManager,
+        RiskRejection,
+    )
+    from app.strategies.contracts import (
+        EvidenceReference,
+        SignalDecision,
+        StrategyHorizon,
+        StrategySignal,
+    )
+
+    signal = StrategySignal(
+        instrument="EURUSD",
+        timeframe="1h",
+        horizon=StrategyHorizon.INTRADAY,
+        strategy_name="Trend Pullback",
+        strategy_version="1.0",
+        decision=SignalDecision.BUY,
+        rationale="Test proposal",
+        confidence=Decimal("0.8"),
+        proposed_entry=Decimal("1.1"),
+        proposed_stop_loss=Decimal("1.09"),
+        proposed_take_profit=Decimal("1.12"),
+        evidence=(
+            EvidenceReference(
+                evidence_type=EvidenceType.MARKET_CANDLE,
+                source="test",
+                observed_at=datetime.now(UTC),
+                verification_status=EvidenceStatus.VERIFIED,
+                is_fresh=True,
+                quality_score=Decimal("1"),
+            ),
+        ),
+    )
+    result = CentralRiskManager(_policy()).assess(
+        signal,
+        AccountRiskState(ledger_complete=False),
+        risk_per_unit=Decimal("1"),
+    )
+
+    assert result.eligible_for_human_review is False
+    assert RiskRejection.ACCOUNT_LEDGER_INCOMPLETE in result.rejection_reasons
