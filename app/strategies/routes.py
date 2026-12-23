@@ -29,6 +29,8 @@ def _evaluation_payload(item) -> dict:
         "strategy_name": item.strategy_name,
         "instrument": item.instrument,
         "timeframe": item.timeframe,
+        "market_regime": item.market_regime.value,
+        "market_regime_reason": item.market_regime_reason,
         "signal": (
             item.signal.model_dump(mode="json") if item.signal is not None else None
         ),
