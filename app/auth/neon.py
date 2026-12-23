@@ -78,7 +78,7 @@ def verify_access_token(token: str) -> AuthenticatedUser:
             key=signing_key.key,
             algorithms=["EdDSA"],
             issuer=issuer,
-            audience=issuer,
+            audience=[issuer, base_url.rstrip("/")],
             options={"require": ["exp", "iat", "iss", "aud", "sub"]},
         )
     except PyJWTError as exc:
