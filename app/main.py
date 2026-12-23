@@ -1,4 +1,3 @@
-
 import os
 import secrets
 from collections.abc import AsyncIterator, Generator
@@ -10,6 +9,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.approvals.routes import router as approvals_router
+from app.auth.routes import router as auth_router
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
 from app.market_data.bootstrap import (
@@ -20,6 +21,7 @@ from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
 from app.news.bootstrap import create_news_ingestion_service
 from app.news.routes import router as economic_events_router
+from app.strategies.routes import router as strategies_router
 
 
 class MarketDataCollectionRequest(BaseModel):
@@ -58,6 +60,9 @@ app = FastAPI(
 )
 
 app.include_router(economic_events_router)
+app.include_router(approvals_router)
+app.include_router(auth_router)
+app.include_router(strategies_router)
 
 
 def verify_diagnostic_key(diagnostic_key: str) -> None:
@@ -124,19 +129,19 @@ async def system_status():
         "trading_authority": "HUMAN_APPROVAL_REQUIRED",
         "architecture": "MODULAR_MONOLITH",
         "systems": {
-            "intelligence": "planned",
+            "intelligence": "implemented_initial",
             "memory": "planned",
-            "knowledge": "planned",
+            "knowledge": "implemented_initial",
             "market_data": (
                 "configured"
                 if providers
                 else "awaiting_provider_credentials"
             ),
-            "strategies": "planned",
-            "risk_management": "planned",
+            "strategies": "implemented_initial_read_only",
+            "risk_management": "implemented_initial",
             "trading_journal": "planned",
-            "approvals": "planned",
-            "monitoring": "planned",
+            "approvals": "implemented_preview",
+            "monitoring": "diagnostics_available",
         },
     }
 

@@ -1,4 +1,3 @@
-
 from dataclasses import replace
 from datetime import datetime
 
@@ -8,6 +7,7 @@ from app.market_data.providers import (
 )
 from app.market_data.registry import MarketDataProviderRegistry
 from app.market_data.validation import (
+    MarketDataValidationError,
     validate_candle,
     validate_quote,
 )
@@ -15,8 +15,10 @@ from app.market_data.validation import (
 
 class MarketDataIngestionService:
     """
-    Collects and validates market information
-    from registered providers.
+    Collects market information from registered providers.
+
+    Provider identity is attached by the registry-backed ingestion path.
+    Structurally valid data is not automatically marked as verified evidence.
     """
 
     def __init__(
@@ -33,7 +35,6 @@ class MarketDataIngestionService:
         start: datetime,
         end: datetime,
     ) -> list[MarketCandle]:
-
         self._validate_time_range(start, end)
 
         provider = self.registry.get(provider_name)
@@ -46,15 +47,27 @@ class MarketDataIngestionService:
             end=end,
         )
 
-        validated = [
-            validate_candle(
-                replace(
-                    candle,
-                    provider_name=actual_provider_name,
+        validated: list[MarketCandle] = []
+        for candle in candles:
+            if candle.instrument != instrument:
+                raise MarketDataValidationError(
+                    "Provider returned a candle for a different instrument."
                 )
+            if candle.timeframe != timeframe:
+                raise MarketDataValidationError(
+                    "Provider returned a candle for a different timeframe."
+                )
+
+            identified = replace(
+                candle,
+                provider_name=actual_provider_name,
             )
-            for candle in candles
-        ]
+            validate_candle(identified)
+            if not start <= identified.timestamp <= end:
+                raise MarketDataValidationError(
+                    "Provider returned a candle outside the requested time range."
+                )
+            validated.append(identified)
 
         return sorted(
             validated,
@@ -66,28 +79,29 @@ class MarketDataIngestionService:
         provider_name: str,
         instrument: str,
     ) -> MarketQuote | None:
-
         provider = self.registry.get(provider_name)
         actual_provider_name = provider.provider_name.strip().lower()
 
         quote = await provider.fetch_quote(instrument)
-
         if quote is None:
             return None
 
-        return validate_quote(
-            replace(
-                quote,
-                provider_name=actual_provider_name,
+        if quote.instrument != instrument:
+            raise MarketDataValidationError(
+                "Provider returned a quote for a different instrument."
             )
+
+        identified = replace(
+            quote,
+            provider_name=actual_provider_name,
         )
+        return validate_quote(identified)
 
     @staticmethod
     def _validate_time_range(
         start: datetime,
         end: datetime,
     ) -> None:
-
         if start.tzinfo is None or end.tzinfo is None:
             raise ValueError(
                 "Collection time range must include timezones."

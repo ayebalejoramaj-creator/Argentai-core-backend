@@ -62,6 +62,21 @@ class Settings(BaseSettings):
         validation_alias="ALPHA_VANTAGE_API_KEY",
     )
 
+    neon_auth_base_url: str = Field(
+        default="",
+        validation_alias="NEON_AUTH_BASE_URL",
+    )
+
+    neon_auth_jwks_url: str = Field(
+        default="",
+        validation_alias="NEON_AUTH_JWKS_URL",
+    )
+
+    argentai_owner_user_id: str = Field(
+        default="",
+        validation_alias="ARGENTAI_OWNER_USER_ID",
+    )
+
     live_trading_enabled: bool = False
     require_human_approval: bool = True
     trading_mode: str = "DEMO_ONLY"
