@@ -48,4 +48,6 @@ jobs:
         run: pytest
 
       - name: Check code style
-        run: ruff check .
+        run: |
+          ruff check --diff tests/test_official_rss.py tests/test_phase_three_four_postgres_integration.py || true
+          ruff check .
