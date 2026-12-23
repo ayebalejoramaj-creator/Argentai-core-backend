@@ -244,12 +244,36 @@ def test_coordinator_reserves_each_eligible_proposal_before_assessing_next():
         candles=[],
         quotes=[],
         evidence=[],
-        account_state=AccountRiskState(daily_loss=Decimal("60")),
+        account_state=AccountRiskState(daily_loss=Decimal("3000")),
     )
 
     assert result[0].risk_assessment.eligible_for_human_review is True
-    assert result[0].risk_assessment.risk_budget == Decimal("25")
+    assert result[0].risk_assessment.risk_budget == Decimal("1250")
     assert result[1].risk_assessment.eligible_for_human_review is True
-    assert result[1].risk_assessment.risk_budget == Decimal("15")
+    assert result[1].risk_assessment.risk_budget == Decimal("750")
     assert result[2].risk_assessment.eligible_for_human_review is False
     assert RiskRejection.RISK_BUDGET_EXCEEDED in result[2].risk_assessment.rejection_reasons
+
+
+
+def test_pending_proposals_count_toward_maximum_open_positions():
+    coordinator = StrategyCoordinator(
+        [StubEngine()],
+        make_risk_manager(),
+        risk_per_unit_resolver=lambda signal: Decimal("25"),
+    )
+
+    result = coordinator.evaluate(
+        instruments=["EURUSD"],
+        timeframe="1h",
+        candles=[],
+        quotes=[],
+        evidence=[],
+        account_state=AccountRiskState(
+            open_trades=1,
+            pending_proposals=1,
+        ),
+    )
+
+    assert result[0].risk_assessment.eligible_for_human_review is False
+    assert RiskRejection.MAX_OPEN_TRADES in result[0].risk_assessment.rejection_reasons
