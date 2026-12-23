@@ -1,7 +1,7 @@
 """Currency- and environment-aware journal performance calculations."""
 
-from collections import defaultdict
 from collections.abc import Iterable
+from collections import defaultdict
 from decimal import Decimal
 
 from app.journal.models import Trade
