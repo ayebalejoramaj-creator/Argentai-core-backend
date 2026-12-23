@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import app.db.models  # noqa: F401
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
+from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import Session
 
 from app.approvals.models import ApprovalRecord
@@ -21,7 +22,11 @@ def _session_override(session):
 
 
 def test_pending_approvals_requires_authenticated_owner(monkeypatch):
-    engine = create_engine("sqlite+pysqlite:///:memory:")
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
     Base.metadata.create_all(engine)
     with Session(engine) as session:
         app.dependency_overrides[get_db] = _session_override(session)
