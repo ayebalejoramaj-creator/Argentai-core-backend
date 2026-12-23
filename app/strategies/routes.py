@@ -3,8 +3,8 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import func, select
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -95,8 +95,13 @@ async def analyse_strategies(
         # Serialize account-budget reads and reservation writes on PostgreSQL.
         # The transaction lock is held until approvals are persisted and committed.
         if session.get_bind().dialect.name == "postgresql":
-            lock_key = f"argentai-risk:{request.environment}:{request.risk_policy.account_currency.upper()}"
-            session.execute(select(func.pg_advisory_xact_lock(func.hashtext(lock_key))))
+            lock_key = (
+                f"argentai-risk:{request.environment}:"
+                f"{request.risk_policy.account_currency.upper()}"
+            )
+            session.execute(
+                select(func.pg_advisory_xact_lock(func.hashtext(lock_key)))
+            )
 
         account_state, ledger_issues = build_account_risk_state(
             session,
