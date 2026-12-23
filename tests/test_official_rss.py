@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.news.official_rss import OfficialRssNewsProvider, RssFeed
+from app.news.official_rss import OfficialRssNewsProvider
 
 
 RSS = """<?xml version="1.0"?>
