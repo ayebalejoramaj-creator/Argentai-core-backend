@@ -81,8 +81,10 @@ class TradeCreateRequest(BaseModel):
             raise ValueError("A closed journal trade requires exit_price.")
         if self.realized_pnl is not None and self.pnl_currency is None:
             raise ValueError("pnl_currency is required when realized_pnl is supplied.")
-        if self.pnl_currency is not None and not self.pnl_currency.isalpha():
-            raise ValueError("pnl_currency must be a 3-letter currency code.")
+        if self.pnl_currency is not None and not (
+            self.pnl_currency.isascii() and self.pnl_currency.isalpha()
+        ):
+            raise ValueError("pnl_currency must contain three ASCII letters.")
         return self
 
 
