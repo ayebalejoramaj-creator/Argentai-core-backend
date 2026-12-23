@@ -9,7 +9,6 @@ from app.risk.manager import (
     CentralRiskManager,
     RiskPolicy,
     RiskRejection,
-    RiskWarning,
 )
 from app.strategies.contracts import (
     EvidenceReference,
@@ -146,16 +145,16 @@ def test_stale_evidence_blocks_proposal(policy):
     assert RiskRejection.STALE_EVIDENCE in result.rejection_reasons
 
 
-def test_reward_risk_below_policy_is_warning_not_hard_block(policy):
+def test_reward_risk_below_policy_is_hard_rejection(policy):
     result = CentralRiskManager(policy).assess(
         make_signal(target="1.1050"),
         AccountRiskState(),
         risk_per_unit=Decimal("25"),
     )
 
-    assert result.eligible_for_human_review is True
-    assert result.rejection_reasons == ()
-    assert RiskWarning.BELOW_MINIMUM_REWARD_RISK in result.warnings
+    assert result.eligible_for_human_review is False
+    assert RiskRejection.INSUFFICIENT_REWARD_RISK in result.rejection_reasons
+    assert result.reward_risk_ratio == Decimal("1")
 
 
 def test_missing_risk_per_unit_fails_closed(policy):
