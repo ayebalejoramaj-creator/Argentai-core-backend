@@ -20,6 +20,7 @@ from app.market_data.bootstrap import (
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
 from app.news.bootstrap import create_news_ingestion_service
+from app.news.news_routes import router as news_router
 from app.news.routes import router as economic_events_router
 from app.strategies.routes import router as strategies_router
 
@@ -60,6 +61,7 @@ app = FastAPI(
 )
 
 app.include_router(economic_events_router)
+app.include_router(news_router)
 app.include_router(approvals_router)
 app.include_router(auth_router)
 app.include_router(strategies_router)
