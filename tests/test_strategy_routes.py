@@ -133,6 +133,7 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert all(item["market_regime_reason"] for item in payload["evaluations"])
     assert payload["account_state_source"] == "PERSISTENT_JOURNAL_LEDGER"
     assert payload["request_account_state_ignored"] is True
+    assert payload["pending_proposals_reserved"] == 0
     assert payload["account_state"]["daily_loss"] == "0"
     assert payload["account_state"]["weekly_loss"] == "0"
     assert payload["account_state"]["open_trades"] == 0
