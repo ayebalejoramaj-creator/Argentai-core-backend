@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 import app.db.models  # noqa: F401
-from app.db.base import Base
 from app.approvals.models import ApprovalRecord
+from app.db.base import Base
 from app.journal.models import Trade
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import RiskPolicy
