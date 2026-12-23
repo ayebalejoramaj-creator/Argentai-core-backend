@@ -61,6 +61,45 @@ def make_context(count: int, rising: bool = True) -> StrategyMarketContext:
     )
 
 
+def make_crossover_context(final_close: Decimal) -> StrategyMarketContext:
+    now = datetime.now(UTC)
+    candles = []
+    for index in range(22):
+        close = final_close if index == 21 else Decimal("100")
+        candles.append(
+            MarketCandle(
+                instrument="EURUSD",
+                timeframe="1h",
+                timestamp=now - timedelta(hours=22 - index),
+                open=close,
+                high=close + Decimal("0.5"),
+                low=close - Decimal("0.5"),
+                close=close,
+                source_reference=f"crossover-candle-{index}",
+                provider_name="test-provider",
+            )
+        )
+
+    evidence = IntelligenceEvidence(
+        evidence_type=EvidenceType.MARKET_CANDLE,
+        source="test-provider",
+        source_reference="verified-crossover-candles",
+        observed_at=now,
+        published_at=now,
+        status=EvidenceStatus.VERIFIED,
+        content="Verified test market candle batch.",
+        instruments=("EURUSD",),
+        received_at=now,
+    )
+    return StrategyMarketContext(
+        instrument="EURUSD",
+        timeframe="1h",
+        candles=tuple(candles),
+        quotes=(),
+        evidence=(evidence,),
+    )
+
+
 def test_short_term_strategy_returns_no_trade_without_enough_candles():
     result = ShortTermEmaCrossoverStrategy().generate(make_context(10))
 
@@ -72,6 +111,28 @@ def test_short_term_strategy_does_not_force_a_trade_without_a_crossover():
     result = ShortTermEmaCrossoverStrategy().generate(make_context(30))
 
     assert result.decision == SignalDecision.NO_TRADE
+
+
+def test_short_term_strategy_detects_a_fresh_bullish_crossover():
+    result = ShortTermEmaCrossoverStrategy().generate(
+        make_crossover_context(Decimal("110"))
+    )
+
+    assert result.decision == SignalDecision.BUY
+    assert "crossed above" in result.rationale
+    assert result.proposed_stop_loss < result.proposed_entry
+    assert result.proposed_take_profit > result.proposed_entry
+
+
+def test_short_term_strategy_detects_a_fresh_bearish_crossover():
+    result = ShortTermEmaCrossoverStrategy().generate(
+        make_crossover_context(Decimal("90"))
+    )
+
+    assert result.decision == SignalDecision.SELL
+    assert "crossed below" in result.rationale
+    assert result.proposed_stop_loss > result.proposed_entry
+    assert result.proposed_take_profit < result.proposed_entry
 
 
 def test_intraday_strategy_confirms_a_rising_trend():
@@ -121,7 +182,6 @@ def test_initial_engines_use_distinct_names_and_horizons():
         StrategyHorizon.INTRADAY,
         StrategyHorizon.LONG_TERM,
     }
-
 
 
 def test_default_strategy_set_registers_all_three_horizons():
