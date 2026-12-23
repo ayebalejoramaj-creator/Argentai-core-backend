@@ -66,6 +66,7 @@ class StrategyCoordinator:
             raise ValueError("Timeframe cannot be blank.")
 
         evaluations: list[StrategyEvaluation] = []
+        current_account_state = account_state
 
         for instrument in instruments:
             instrument_candles = tuple(
@@ -104,9 +105,19 @@ class StrategyCoordinator:
                             risk_per_unit = None
                     assessment = self._risk_manager.assess(
                         signal,
-                        account_state,
+                        current_account_state,
                         risk_per_unit,
                     )
+                    if assessment.eligible_for_human_review:
+                        current_account_state = current_account_state.model_copy(
+                            update={
+                                "pending_proposals": current_account_state.pending_proposals + 1,
+                                "open_risk_reserved": (
+                                    current_account_state.open_risk_reserved
+                                    + assessment.risk_budget
+                                ),
+                            }
+                        )
                     evaluations.append(
                         StrategyEvaluation(
                             strategy_name=engine.strategy_name,
