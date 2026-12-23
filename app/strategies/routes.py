@@ -8,7 +8,6 @@ from starlette import status
 
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.risk.manager import AccountRiskState, RiskPolicy
-from app.strategies.coordinator import RiskPerUnitResolver
 from app.strategies.service import StrategyAnalysisService
 
 router = APIRouter(prefix="/api/v1/strategies", tags=["Strategies"])
