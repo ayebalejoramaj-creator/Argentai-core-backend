@@ -185,6 +185,10 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
             if cls._local_name(child.tag) != "link":
                 continue
 
+            relation = child.attrib.get("rel", "alternate").lower()
+            if relation != "alternate":
+                continue
+
             href = child.attrib.get("href")
             value = href or "".join(child.itertext()).strip()
             if value.startswith(("https://", "http://")):
