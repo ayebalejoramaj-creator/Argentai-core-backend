@@ -111,6 +111,7 @@ def test_journal_trade_record_and_events_do_not_execute_orders():
                 "position_size": "1000",
                 "planned_risk_amount": "3",
                 "realized_pnl": "4",
+                "pnl_currency": "USD",
                 "result_r": "1.333333",
                 "approval_status": "APPROVED",
                 "opened_at": "2027-01-02T09:00:00Z",
