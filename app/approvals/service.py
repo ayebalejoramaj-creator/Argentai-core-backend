@@ -50,8 +50,10 @@ def create_review_request(
         raise ValueError("NO_TRADE signals cannot be submitted for review.")
     if not risk_assessment.eligible_for_human_review:
         raise ValueError("A proposal that failed risk checks cannot be submitted.")
-    if risk_assessment.position_size_units is None:
-        raise ValueError("A calculated position size is required for review.")
+    if risk_assessment.position_size_units is None or risk_assessment.position_size_units <= 0:
+        raise ValueError("A positive calculated position size is required for review.")
+    if risk_assessment.risk_budget <= 0:
+        raise ValueError("A positive risk reservation is required for review.")
 
     decision = TradeDecision(
         instrument=signal.instrument,
