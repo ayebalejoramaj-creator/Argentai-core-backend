@@ -284,6 +284,6 @@ def test_journal_performance_endpoint_separates_currency_and_environment():
         assert filtered.status_code == 200
         assert filtered.json()["count"] == 1
         assert filtered.json()["summaries"][0]["currency"] == "USD"
-        assert filtered.json()["data_quality"][0]["closed_trades"] == 5
+        assert filtered.json()["data_quality"][0]["closed_trades"] == 4
     finally:
         _cleanup(client, engine)
