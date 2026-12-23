@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.market_data.providers import MarketCandle
-from app.risk.manager import AccountRiskState, RiskRejection, RiskPolicy
+from app.risk.manager import AccountRiskState, RiskPolicy, RiskRejection
 from app.strategies.contracts import SignalDecision
 from app.strategies.service import StrategyAnalysisService
 
