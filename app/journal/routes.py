@@ -60,6 +60,7 @@ class TradeCreateRequest(BaseModel):
     position_size: Decimal | None = Field(default=None, gt=0)
     planned_risk_amount: Decimal | None = Field(default=None, gt=0)
     realized_pnl: Decimal | None = None
+    pnl_currency: str | None = Field(default=None, min_length=3, max_length=3)
     result_r: Decimal | None = None
     approval_status: ApprovalStatus = "NOT_REQUIRED"
     opened_at: datetime | None = None
@@ -78,6 +79,10 @@ class TradeCreateRequest(BaseModel):
                 raise ValueError("closed_at cannot precede opened_at.")
         if self.status == "CLOSED" and self.exit_price is None:
             raise ValueError("A closed journal trade requires exit_price.")
+        if self.realized_pnl is not None and self.pnl_currency is None:
+            raise ValueError("pnl_currency is required when realized_pnl is supplied.")
+        if self.pnl_currency is not None and not self.pnl_currency.isalpha():
+            raise ValueError("pnl_currency must be a 3-letter currency code.")
         return self
 
 
@@ -149,6 +154,7 @@ def _trade_payload(item: Trade) -> dict:
         "side": item.side,
         "status": item.status,
         "approval_status": item.approval_status,
+        "pnl_currency": item.pnl_currency,
         "opened_at": item.opened_at.isoformat() if item.opened_at else None,
         "closed_at": item.closed_at.isoformat() if item.closed_at else None,
         "created_at": item.created_at.isoformat(),
@@ -259,6 +265,7 @@ def create_trade_record(
         position_size=request.position_size,
         planned_risk_amount=request.planned_risk_amount,
         realized_pnl=request.realized_pnl,
+        pnl_currency=(request.pnl_currency.upper() if request.pnl_currency else None),
         result_r=request.result_r,
         approval_status=request.approval_status,
         opened_at=request.opened_at,
