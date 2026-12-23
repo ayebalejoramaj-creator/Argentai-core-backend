@@ -174,3 +174,30 @@ def test_journal_endpoints_require_owner_authentication():
         assert response.status_code == 401
     finally:
         _cleanup(client, engine)
+
+
+def test_journal_requires_currency_for_realized_pnl():
+    client, engine = _client_and_engine()
+    try:
+        response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "CLOSED",
+                "entry_price": "1.08000",
+                "exit_price": "1.08400",
+                "realized_pnl": "4",
+                "opened_at": "2027-01-02T09:00:00Z",
+                "closed_at": "2027-01-02T12:00:00Z",
+            },
+        )
+        assert response.status_code == 422
+        assert "pnl_currency" in response.text
+    finally:
+        _cleanup(client, engine)
