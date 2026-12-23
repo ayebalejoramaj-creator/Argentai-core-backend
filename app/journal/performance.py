@@ -6,7 +6,6 @@ from decimal import Decimal
 
 from app.journal.models import Trade
 
-
 ZERO = Decimal("0")
 
 
