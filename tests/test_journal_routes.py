@@ -229,3 +229,61 @@ def test_journal_requires_currency_for_realized_pnl():
         assert "pnl_currency" in response.text
     finally:
         _cleanup(client, engine)
+
+def test_journal_performance_endpoint_separates_currency_and_environment():
+    client, engine = _client_and_engine()
+    try:
+        base_trade = {
+            "instrument": "EUR/USD",
+            "market": "FOREX",
+            "timeframe": "1h",
+            "strategy_name": "intraday",
+            "strategy_version": "1.0",
+            "side": "LONG",
+            "status": "CLOSED",
+            "entry_price": "1.08000",
+            "exit_price": "1.08400",
+            "opened_at": "2027-01-02T09:00:00Z",
+            "closed_at": "2027-01-02T12:00:00Z",
+        }
+        records = [
+            {**base_trade, "environment": "DEMO", "realized_pnl": "10",
+             "pnl_currency": "USD"},
+            {**base_trade, "environment": "DEMO", "realized_pnl": "-4",
+             "pnl_currency": "USD"},
+            {**base_trade, "environment": "DEMO", "realized_pnl": "20",
+             "pnl_currency": "UGX"},
+            {**base_trade, "environment": "LIVE", "realized_pnl": "100",
+             "pnl_currency": "USD"},
+            {**base_trade, "environment": "DEMO"},
+        ]
+
+        for record in records:
+            response = client.post("/api/v1/journal/trades", json=record)
+            assert response.status_code == 201
+
+        response = client.get("/api/v1/journal/performance")
+        assert response.status_code == 200
+        result = response.json()
+        summaries = {
+            (item["environment"], item["currency"]): item
+            for item in result["summaries"]
+        }
+
+        assert summaries[("DEMO", "USD")]["net_realized_pnl"] == "6"
+        assert summaries[("DEMO", "USD")]["closed_trades"] == 2
+        assert summaries[("DEMO", "UGX")]["net_realized_pnl"] == "20"
+        assert summaries[("LIVE", "USD")]["net_realized_pnl"] == "100"
+        assert result["currency_conversion"] == "NOT_PERFORMED"
+        assert result["data_quality"][0]["excluded_missing_both"] == 1
+
+        filtered = client.get(
+            "/api/v1/journal/performance",
+            params={"environment": "DEMO", "currency": "usd"},
+        )
+        assert filtered.status_code == 200
+        assert filtered.json()["count"] == 1
+        assert filtered.json()["summaries"][0]["currency"] == "USD"
+        assert filtered.json()["data_quality"][0]["closed_trades"] == 5
+    finally:
+        _cleanup(client, engine)
