@@ -1,0 +1,1 @@
+"""Goal-management domain models."""
