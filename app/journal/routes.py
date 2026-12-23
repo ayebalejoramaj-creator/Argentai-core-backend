@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.approvals.models import ApprovalRecord
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 from app.journal.models import Trade, TradeDecision, TradeEvent
@@ -45,6 +46,7 @@ class DecisionCreateRequest(BaseModel):
 
 
 class TradeCreateRequest(BaseModel):
+    approval_id: UUID | None = None
     decision_id: UUID | None = None
     instrument: str = Field(min_length=3, max_length=50)
     market: str = Field(min_length=1, max_length=50)
@@ -255,6 +257,42 @@ def create_trade_record(
         if decision is None:
             raise HTTPException(status_code=404, detail="Linked decision was not found.")
 
+    linked_approval = None
+    if request.approval_id is not None:
+        linked_approval = session.scalar(
+            select(ApprovalRecord)
+            .where(ApprovalRecord.id == request.approval_id)
+            .with_for_update()
+        )
+        if linked_approval is None:
+            raise HTTPException(status_code=404, detail="Linked approval was not found.")
+        action = linked_approval.requested_action or {}
+        expected_side = {"BUY": "LONG", "SELL": "SHORT"}.get(action.get("decision"))
+        try:
+            expected_risk = Decimal(str(action.get("risk_budget")))
+            expected_size = Decimal(str(action.get("position_size_units")))
+        except Exception:
+            raise HTTPException(status_code=409, detail="Approval reservation is incomplete.")
+        if (
+            linked_approval.status != "APPROVED"
+            or linked_approval.trade_id is not None
+            or linked_approval.has_expired
+            or request.approval_status != "APPROVED"
+            or request.status not in ("OPEN", "CLOSED")
+            or linked_approval.decision_id != request.decision_id
+            or action.get("environment") != request.environment
+            or action.get("instrument") != request.instrument.strip().upper()
+            or expected_side != request.side
+            or request.planned_risk_amount != expected_risk
+            or not request.risk_currency
+            or action.get("risk_currency") != request.risk_currency.strip().upper()
+            or request.position_size != expected_size
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Journal trade does not match an unused, approved, unexpired reservation.",
+            )
+
     if request.approval_status == "REJECTED" and request.status in ("OPEN", "CLOSED"):
         raise HTTPException(
             status_code=422,
@@ -287,6 +325,8 @@ def create_trade_record(
     )
     session.add(trade)
     session.flush()
+    if linked_approval is not None:
+        linked_approval.trade_id = trade.id
     session.add(
         TradeEvent(
             trade_id=trade.id,
