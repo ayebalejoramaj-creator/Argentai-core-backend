@@ -117,6 +117,11 @@ class Trade(TimestampMixin, Base):
         Numeric(24, 10),
         nullable=True,
     )
+
+    pnl_currency: Mapped[str | None] = mapped_column(
+        String(3),
+        nullable=True,
+    )
     result_r: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 6),
         nullable=True,
