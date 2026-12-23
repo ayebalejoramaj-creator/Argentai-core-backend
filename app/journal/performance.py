@@ -1,8 +1,8 @@
 """Currency- and environment-aware journal performance calculations."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from decimal import Decimal
-from typing import Iterable
 
 from app.journal.models import Trade
 
