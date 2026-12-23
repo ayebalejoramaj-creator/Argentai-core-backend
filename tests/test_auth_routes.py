@@ -19,6 +19,7 @@ def test_auth_page_renders_only_when_neon_auth_is_configured(monkeypatch):
     assert "Argentai" in response.text
     assert "https://preview-auth.example.test/neondb/auth" in response.text
     assert "createAuthClient" in response.text
+    assert '@neon/auth@0.9.0' in response.text
     assert response.headers["cache-control"] == "no-store"
 
 
