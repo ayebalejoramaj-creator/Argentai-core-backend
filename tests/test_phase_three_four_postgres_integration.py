@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
 from app.intelligence.context import EvidenceType, SourceTrustStatus
@@ -18,8 +18,8 @@ from app.market_data.registry import MarketDataProviderRegistry
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
 from app.news.ingestion import NewsIngestionService
-from app.news.models import EconomicEvent
-from app.news.providers import EconomicEventData, NewsProviderAdapter
+from app.news.models import EconomicEvent, NewsArticle
+from app.news.providers import (\n    EconomicEventData,\n    NewsArticleData,\n    NewsProviderAdapter,\n)
 from app.news.registry import NewsProviderRegistry
 from app.news.service import NewsService
 from app.news.storage import NewsStorageService
@@ -281,4 +281,87 @@ def test_phase_four_calendar_ingestion_persists_revisions_without_duplicates(
     assert records[0].schedule_status == "moved"
     assert records[0].moved_from is not None
     assert records[0].source_confidence == "official"
+    assert records[0].received_at is not None
+
+
+class StubNewsProvider(NewsProviderAdapter):
+    provider_name = "integration_news"
+
+    def __init__(self, article):
+        self.article = article
+
+    async def fetch_news(self, start, end):
+        return [self.article]
+
+    async def fetch_economic_events(self, start, end):
+        return []
+
+
+def test_phase_four_news_ingestion_persists_updates_without_duplicates(
+    db_session,
+):
+    now = datetime.now(UTC)
+    first_article = NewsArticleData(
+        provider="integration_news",
+        external_id="market-news-001",
+        headline="Central bank decision",
+        summary="Initial report.",
+        url="https://example.com/news/001",
+        published_at=now,
+        category="financial_markets",
+        received_at=now,
+    )
+    registry = NewsProviderRegistry()
+    registry.register(StubNewsProvider(first_article))
+    ingestion = NewsIngestionService(registry)
+    service = NewsService(
+        ingestion=ingestion,
+        storage=NewsStorageService(db_session),
+    )
+    start = now - timedelta(hours=1)
+    end = now + timedelta(hours=1)
+
+    first_saved = asyncio.run(
+        service.collect_and_store_news(
+            provider_name="integration_news",
+            start=start,
+            end=end,
+        )
+    )
+    db_session.commit()
+
+    revised_article = NewsArticleData(
+        provider="integration_news",
+        external_id="market-news-001",
+        headline="Central bank decision - updated",
+        summary="Updated report.",
+        url="https://example.com/news/001",
+        published_at=now + timedelta(minutes=1),
+        category="financial_markets",
+        received_at=now + timedelta(minutes=1),
+    )
+    registry.unregister("integration_news")
+    registry.register(StubNewsProvider(revised_article))
+
+    second_saved = asyncio.run(
+        service.collect_and_store_news(
+            provider_name="integration_news",
+            start=start,
+            end=end,
+        )
+    )
+    db_session.commit()
+
+    records = db_session.scalars(
+        select(NewsArticle).where(
+            NewsArticle.provider == "integration_news"
+        )
+    ).all()
+
+    assert first_saved == 1
+    assert second_saved == 1
+    assert len(records) == 1
+    assert records[0].headline == "Central bank decision - updated"
+    assert records[0].summary == "Updated report."
+    assert records[0].source_published_at is not None
     assert records[0].received_at is not None
