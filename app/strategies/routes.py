@@ -3,10 +3,12 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import func, select
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from starlette import status
 
+from app.approvals.service import create_review_request
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 from app.risk.ledger import build_account_risk_state
@@ -55,7 +57,7 @@ async def analyse_strategies(
     session: Session = Depends(get_db),
     owner: AuthenticatedUser = Depends(require_argentai_owner),
 ):
-    """Collect candles and assess proposals against persistent journal risk."""
+    """Assess proposals and reserve eligible risk for human review."""
     ingestion = getattr(http_request.app.state, "market_data_ingestion", None)
     if ingestion is None:
         raise HTTPException(
@@ -90,6 +92,12 @@ async def analyse_strategies(
         ) from exc
 
     try:
+        # Serialize account-budget reads and reservation writes on PostgreSQL.
+        # The transaction lock is held until approvals are persisted and committed.
+        if session.get_bind().dialect.name == "postgresql":
+            lock_key = f"argentai-risk:{request.environment}:{request.risk_policy.account_currency.upper()}"
+            session.execute(select(func.pg_advisory_xact_lock(func.hashtext(lock_key))))
+
         account_state, ledger_issues = build_account_risk_state(
             session,
             environment=request.environment,
@@ -132,7 +140,36 @@ async def analyse_strategies(
             detail=str(exc),
         ) from exc
 
-    evaluations = [_evaluation_payload(item) for item in result.evaluations]
+    approval_ids: dict[int, str] = {}
+    try:
+        for index, item in enumerate(result.evaluations):
+            if (
+                item.signal is not None
+                and item.risk_assessment is not None
+                and item.risk_assessment.eligible_for_human_review
+            ):
+                approval = create_review_request(
+                    session,
+                    signal=item.signal,
+                    risk_assessment=item.risk_assessment,
+                    requested_by=owner.id,
+                    environment=request.environment,
+                    risk_currency=request.risk_policy.account_currency,
+                )
+                approval_ids[index] = str(approval.id)
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Eligible proposals could not be reserved; no review requests were saved.",
+        ) from exc
+
+    evaluations = []
+    for index, item in enumerate(result.evaluations):
+        payload = _evaluation_payload(item)
+        payload["approval_id"] = approval_ids.get(index)
+        evaluations.append(payload)
     return {
         "status": "success",
         "instrument": instrument,
@@ -146,6 +183,7 @@ async def analyse_strategies(
         "ledger_complete": account_state.ledger_complete,
         "ledger_issues": list(ledger_issues),
         "request_account_state_ignored": request.account_state is not None,
+        "pending_proposals_reserved": len(approval_ids),
         "risk_per_unit_source": (
             "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None
