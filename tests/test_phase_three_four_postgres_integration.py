@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
