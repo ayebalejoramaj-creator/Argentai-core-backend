@@ -8,6 +8,7 @@ No instrument defaults or exchange rates are inferred by this module.
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from collections.abc import Callable
 
 from app.strategies.contracts import SignalDecision, StrategySignal
 
@@ -69,7 +70,7 @@ class AccountCurrencyRiskCalculator:
         specifications: tuple[InstrumentSpecification, ...],
         conversion_rates: tuple[CurrencyConversionRate, ...] = (),
         maximum_rate_age: timedelta = timedelta(minutes=15),
-        clock: callable | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         if len(account_currency) != 3:
             raise ValueError("Account currency must be a three-letter code.")
