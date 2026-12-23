@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
-import app.db.models  # noqa: F401
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+import app.db.models  # noqa: F401
 from app.approvals.models import ApprovalRecord
 from app.auth.neon import AuthenticatedUser
 from app.db.base import Base
