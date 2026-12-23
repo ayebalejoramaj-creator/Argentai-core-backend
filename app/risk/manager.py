@@ -61,6 +61,7 @@ class AccountRiskState(BaseModel):
     daily_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     weekly_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     open_trades: int = Field(default=0, ge=0)
+    pending_proposals: int = Field(default=0, ge=0)
     open_risk_reserved: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     ledger_complete: bool = True
 
@@ -114,7 +115,7 @@ class CentralRiskManager:
         if account_state.weekly_loss >= self._policy.weekly_loss_limit:
             reasons.append(RiskRejection.WEEKLY_LOSS_LIMIT)
 
-        if account_state.open_trades >= self._policy.max_open_trades:
+        if (account_state.open_trades + account_state.pending_proposals) >= self._policy.max_open_trades:
             reasons.append(RiskRejection.MAX_OPEN_TRADES)
 
         if any(
