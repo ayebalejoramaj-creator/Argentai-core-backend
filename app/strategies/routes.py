@@ -1,7 +1,6 @@
 """Owner-protected, read-only strategy analysis endpoint."""
 
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
