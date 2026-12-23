@@ -36,9 +36,16 @@ class IncomeGoal(TimestampMixin, Base):
             name="valid_effective_window",
         ),
         CheckConstraint(
-            "(opening_capital IS NULL AND target_rate IS NULL) OR "
-            "(opening_capital > 0 AND target_rate > 0)",
-            name="valid_growth_basis",
+            "(opening_capital IS NULL) = (target_rate IS NULL)",
+            name="paired_growth_basis",
+        ),
+        CheckConstraint(
+            "opening_capital IS NULL OR opening_capital > 0",
+            name="positive_opening_capital",
+        ),
+        CheckConstraint(
+            "target_rate IS NULL OR target_rate > 0",
+            name="positive_target_rate",
         ),
         Index("ix_income_goals_active_period", "is_active", "period"),
         Index("ix_income_goals_created_at", "created_at"),
@@ -115,6 +122,8 @@ class GoalEvaluation(Base):
         CheckConstraint("target_amount > 0", name="positive_target_amount"),
         CheckConstraint("withdrawals >= 0", name="nonnegative_withdrawals"),
         CheckConstraint("deposits >= 0", name="nonnegative_deposits"),
+        CheckConstraint("period_end > period_start", name="valid_period_window"),
+        CheckConstraint("length(currency) = 3", name="three_letter_currency"),
         Index("ix_goal_evaluations_goal_evaluated_at", "goal_id", "evaluated_at"),
     )
 
@@ -132,6 +141,7 @@ class GoalEvaluation(Base):
     period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     opening_capital: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     target_amount: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
     realized_pnl: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     deposits: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     withdrawals: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
