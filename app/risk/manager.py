@@ -130,7 +130,7 @@ class CentralRiskManager:
         reward_risk = reward_distance / stop_distance
 
         if reward_risk < self._policy.minimum_reward_risk:
-            warnings.append(RiskWarning.BELOW_MINIMUM_REWARD_RISK)
+            reasons.append(RiskRejection.INSUFFICIENT_REWARD_RISK)
 
         remaining_daily = self._policy.daily_loss_limit - account_state.daily_loss
         remaining_weekly = self._policy.weekly_loss_limit - account_state.weekly_loss
