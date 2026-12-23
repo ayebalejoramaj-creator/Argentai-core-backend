@@ -88,3 +88,30 @@ Stage 5 begins only after Stage 4 is verified. It should use closed, journaled, 
 
 - 2026-12-23: Initial repository audit captured. Verified current branch/commit, strategy architecture, risk gate, intelligence pipeline, goal/journal foundations, migration chain and latest green CI.
 - 2026-12-23: Verified 2:1 reward-to-risk is now a hard rejection in `app/risk/manager.py`; the outdated warning-only test was corrected. Latest CI: 238 passed; Ruff passed.
+
+
+## Implementation update — 2026-12-23
+
+### Added in this implementation pass
+
+- `app/strategies/market_regime.py`: transparent candle-based classification for TRENDING_UP, TRENDING_DOWN, RANGING, VOLATILE, and UNCERTAIN; inadequate history fails to UNCERTAIN.
+- `app/strategies/core_engines.py`: separate Trend Pullback, Breakout and Retest, and Range Trading engines. The range engine checks for room to support a 2R target; the breakout engine requires a retest rather than chasing the initial break.
+- `app/strategies/defaults.py`: registers the three core methodologies alongside the three existing EMA/SMA supplementary engines (six total).
+- `app/strategies/coordinator.py` and `app/strategies/routes.py`: expose the assessed market regime and reason in each strategy evaluation.
+- Tests added in `tests/test_core_strategies.py` and updated in the strategy service, registry, and route suites.
+
+### Verification
+
+- Run `51417832572`, commit `2eaee31ccfed2cd65552549be1886dbc098bac57`: completed successfully.
+- 246 tests passed; Ruff passed; Alembic migration verification passed.
+- Subsequent market-regime response metadata changes were committed after that run and require their own CI verification. Do not treat those later changes as green until a run for the latest commit completes.
+
+### Remaining Stage 4 work — not yet complete
+
+1. **Yield-objective-aware prioritization:** the strategy analysis path does not yet consume the persisted income goal to prioritize suitable horizons/opportunities. Goals must influence evaluation priorities only, never override risk, evidence, or NO_TRADE.
+2. **Portfolio-level position accounting:** current state enforces the configured open-position count (baseline two), but the analysis request still supplies account state and does not load authoritative open positions, reserve aggregate stop risk, or calculate correlation/exposure. Multiple positions are allowed within the two-position baseline, but portfolio-level risk is not yet ledger-integrated.
+3. **Evidence integration:** the current strategy route collects candles only; it passes no quotes, news or economic events. The assembler marks provider candles unverified, so real endpoint directional proposals fail the central verification gate until a defensible provider-verification policy is integrated. Do not weaken this gate by simply marking all provider data verified.
+4. **Strategy validation:** synthetic rule tests are not profitability evidence. A reproducible backtest with costs/spread/slippage, out-of-sample validation, and strategy/version attribution remains necessary before claiming any strategy has an edge.
+5. **Final end-to-end acceptance:** verify market-regime selection, strategy outputs, sizing, multi-position accounting, evidence gate, approval record, and no-execution guarantees together.
+
+Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until these blockers are addressed or explicitly scoped and accepted.
