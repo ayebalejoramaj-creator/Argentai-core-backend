@@ -5,10 +5,10 @@ commonly one lot, whose contract_size is the number of base-currency units.
 No instrument defaults or exchange rates are inferred by this module.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from collections.abc import Callable
 
 from app.strategies.contracts import SignalDecision, StrategySignal
 
