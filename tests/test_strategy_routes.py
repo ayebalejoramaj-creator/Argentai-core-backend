@@ -2,8 +2,14 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
+import app.db.models  # noqa: F401
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.db.base import Base
+from app.db.session import get_db
 from app.main import app
 from app.market_data.providers import MarketCandle
 
@@ -45,18 +51,67 @@ class FakeIngestion:
         return candles
 
 
+def _install_test_db():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override_get_db():
+        session = factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    return engine
+
+
+def _cleanup(engine):
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+def _analysis_payload():
+    return {
+        "provider_name": "test-provider",
+        "instrument": "EURUSD",
+        "timeframe": "1h",
+        "lookback_hours": 500,
+        "risk_policy": {
+            "account_currency": "USD",
+            "capital": "10000",
+            "risk_per_trade": "25",
+            "daily_loss_limit": "100",
+            "weekly_loss_limit": "300",
+            "max_open_trades": 2,
+            "minimum_reward_risk": "2",
+        },
+        "account_state": {
+            "daily_loss": "99",
+            "weekly_loss": "299",
+            "open_trades": 2,
+            "open_risk_reserved": "99",
+        },
+    }
+
+
 def test_strategy_analysis_endpoint_requires_owner_authentication():
     with TestClient(app) as client:
         response = client.post("/api/v1/strategies/analyse", json={})
-
     assert response.status_code == 401
 
 
-def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypatch):
+def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(monkeypatch):
     monkeypatch.setattr(
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
     )
+    engine = _install_test_db()
     app.dependency_overrides[require_argentai_owner] = (
         lambda: AuthenticatedUser(id="owner-123")
     )
@@ -65,29 +120,10 @@ def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypa
         with TestClient(app) as client:
             response = client.post(
                 "/api/v1/strategies/analyse",
-                json={
-                    "provider_name": "test-provider",
-                    "instrument": "EURUSD",
-                    "timeframe": "1h",
-                    "lookback_hours": 500,
-                    "risk_policy": {
-                        "account_currency": "USD",
-                        "capital": "10000",
-                        "risk_per_trade": "25",
-                        "daily_loss_limit": "100",
-                        "weekly_loss_limit": "300",
-                        "max_open_trades": 2,
-                        "minimum_reward_risk": "2",
-                    },
-                    "account_state": {
-                        "daily_loss": "0",
-                        "weekly_loss": "0",
-                        "open_trades": 0,
-                    },
-                },
+                json=_analysis_payload(),
             )
     finally:
-        app.dependency_overrides.clear()
+        _cleanup(engine)
 
     assert response.status_code == 200
     payload = response.json()
@@ -95,9 +131,12 @@ def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypa
     assert len(payload["evaluations"]) == 6
     assert all(item["market_regime"] for item in payload["evaluations"])
     assert all(item["market_regime_reason"] for item in payload["evaluations"])
-    assert payload["account_state_source"] == (
-        "REQUEST_SUPPLIED_NOT_LEDGER_VERIFIED"
-    )
+    assert payload["account_state_source"] == "PERSISTENT_JOURNAL_LEDGER"
+    assert payload["request_account_state_ignored"] is True
+    assert payload["account_state"]["daily_loss"] == "0"
+    assert payload["account_state"]["weekly_loss"] == "0"
+    assert payload["account_state"]["open_trades"] == 0
+    assert payload["ledger_complete"] is True
     assert payload["risk_per_unit_source"] == "NOT_CONFIGURED"
     assert payload["human_approval_required"] is True
     assert payload["trade_created"] is False
@@ -124,6 +163,7 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
     )
+    engine = _install_test_db()
     app.dependency_overrides[require_argentai_owner] = (
         lambda: AuthenticatedUser(id="owner-123")
     )
@@ -134,23 +174,10 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
         with TestClient(app) as client:
             response = client.post(
                 "/api/v1/strategies/analyse",
-                json={
-                    "provider_name": "test-provider",
-                    "instrument": "EURUSD",
-                    "timeframe": "1h",
-                    "risk_policy": {
-                        "account_currency": "USD",
-                        "capital": "10000",
-                        "risk_per_trade": "25",
-                        "daily_loss_limit": "100",
-                        "weekly_loss_limit": "300",
-                        "max_open_trades": 2,
-                        "minimum_reward_risk": "2",
-                    },
-                },
+                json=_analysis_payload(),
             )
     finally:
-        app.dependency_overrides.clear()
+        _cleanup(engine)
         if previous_resolver is None:
             delattr(app.state, "risk_per_unit_resolver")
         else:
@@ -158,7 +185,9 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["risk_per_unit_source"] == "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
+    assert payload["risk_per_unit_source"] == (
+        "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
+    )
     directional = [
         item for item in payload["evaluations"]
         if item["signal"] and item["signal"]["decision"] != "NO_TRADE"
