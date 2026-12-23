@@ -85,6 +85,7 @@ def build_account_risk_state(
 
     approvals = session.scalars(
         select(ApprovalRecord).where(
+            ApprovalRecord.action_type == "STRATEGY_PROPOSAL_REVIEW",
             ApprovalRecord.status.in_(ACTIVE_APPROVAL_STATUSES),
             ApprovalRecord.trade_id.is_(None),
         )
