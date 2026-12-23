@@ -141,3 +141,33 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - The current ledger snapshot accounts for actual open trades, but it does not yet persistently reserve risk for proposals awaiting human review. Two separate analysis requests could therefore still read the same remaining budget before either proposal becomes an open journal trade.
 - The existing approvals subsystem is the natural lifecycle to extend, but reservation creation, expiry, approval/rejection release, approved-proposal consumption by a journal trade, and transaction-level serialization must be implemented and tested before concurrent proposal allocation can be called safe.
 - Until that lifecycle is complete, the system must not claim that concurrent proposals are protected from double allocation.
+
+
+
+## Implementation update — durable proposal risk reservations (2026-12-23)
+
+### Implemented
+
+- Strategy review requests now persist the proposal's explicit environment, risk currency, risk budget, position size, instrument and direction in the existing approval record. No schema migration was needed; the existing JSON action field, expiry and trade link are reused.
+- The authoritative risk ledger now includes unexpired `PENDING` and `APPROVED` strategy proposals that have not yet been linked to a journal trade.
+- Each active reservation consumes one position slot. Its risk amount is added only when its explicit currency matches the selected account policy currency. Other-currency reservations still count against the position cap but are never converted or added to the selected currency's risk.
+- Rejected and expired proposals release their reservation. An approved proposal keeps its reservation until it expires or is consumed by a matching journal trade.
+- Journal trade creation can consume an approval only once. The route verifies approval status, expiry, environment, instrument, direction, strategy/version, timeframe, entry/stop/target, risk currency, risk budget and position size; it then links `ApprovalRecord.trade_id` to the new trade in the same database transaction.
+- The strategy coordinator now allocates risk sequentially across engines in one analysis batch, updating its local risk snapshot after each eligible proposal rather than giving every engine the same starting budget.
+- PostgreSQL strategy-analysis requests acquire a transaction-scoped advisory lock keyed by environment and account currency. The lock is held through ledger reading, proposal creation and commit, preventing two analysis requests for the same account scope from reserving the same observed budget concurrently.
+- Strategy analysis now creates review requests only for proposals that pass the central risk gate. It still does not create a trade or submit an order.
+
+### Verification
+
+- Reservation accounting tests cover active pending/approved proposals, currency/environment separation, missing reservation metadata and rejection release.
+- Coordinator tests cover sequential risk allocation and pending proposals consuming the open-position cap.
+- Journal route tests cover matching an approved proposal to a trade and preventing a second consumption.
+- CI run [51446533277](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51446533277), commit `61f35b12e06d0dafe81a667f917b0dc525d9971d`: Alembic migration check passed and 257 tests passed; Ruff then identified one import-order issue in the new risk-ledger test, corrected in the subsequent commit.
+- Final verification for the corrected branch head is recorded below once CI completes.
+- No Production deployment, Production database migration, PR merge or broker execution was performed.
+
+### Boundaries / remaining verification
+
+- The advisory-lock implementation is PostgreSQL-specific; SQLite route tests exercise reservation behaviour but do not stress-test simultaneous PostgreSQL requests. A dedicated concurrent PostgreSQL integration test remains desirable before claiming load-tested concurrency.
+- Risk policy limits are still explicitly supplied to the owner-protected analysis request; this change makes proposal reservations durable but does not move risk-policy configuration into a server-managed policy store.
+- Approved reservations expire at the existing review-request expiry. A trade must be linked before that expiry or the reservation is released.
