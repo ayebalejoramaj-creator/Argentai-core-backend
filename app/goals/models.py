@@ -90,7 +90,7 @@ class CapitalMovement(TimestampMixin, Base):
     __tablename__ = "capital_movements"
     __table_args__ = (
         CheckConstraint(
-            "movement_type IN ('DEPOSIT', 'WITHDRAWAL')",
+            "movement_type IN ('DEPOSIT', 'PROFIT_WITHDRAWAL', 'CAPITAL_WITHDRAWAL')",
             name="valid_movement_type",
         ),
         CheckConstraint("amount > 0", name="positive_amount"),
@@ -120,7 +120,14 @@ class GoalEvaluation(Base):
     __table_args__ = (
         CheckConstraint("opening_capital >= 0", name="nonnegative_opening_capital"),
         CheckConstraint("target_amount > 0", name="positive_target_amount"),
-        CheckConstraint("withdrawals >= 0", name="nonnegative_withdrawals"),
+        CheckConstraint(
+            "profit_withdrawals >= 0",
+            name="nonnegative_profit_withdrawals",
+        ),
+        CheckConstraint(
+            "capital_withdrawals >= 0",
+            name="nonnegative_capital_withdrawals",
+        ),
         CheckConstraint("deposits >= 0", name="nonnegative_deposits"),
         CheckConstraint("period_end > period_start", name="valid_period_window"),
         CheckConstraint("length(currency) = 3", name="three_letter_currency"),
@@ -144,7 +151,8 @@ class GoalEvaluation(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     realized_pnl: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     deposits: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
-    withdrawals: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
+    profit_withdrawals: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
+    capital_withdrawals: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     closing_capital: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     target_met: Mapped[bool] = mapped_column(Boolean, nullable=False)
     evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
