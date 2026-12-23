@@ -6,6 +6,14 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from app.approvals.models import ApprovalRecord
+from app.approvals.service import (
+    APPROVED,
+    EXPIRED,
+    PENDING,
+    REJECTED,
+    create_review_request,
+    review_request,
+)
 from app.db.base import Base
 import app.db.models  # noqa: F401
 from app.intelligence.context import EvidenceStatus, EvidenceType
@@ -17,16 +25,6 @@ from app.strategies.contracts import (
     StrategyHorizon,
     StrategySignal,
 )
-
-from app.journal.models import Trade, TradeDecision
-from app.risk.manager import RiskAssessment
-from app.strategies.contracts import (
-    EvidenceReference,
-    SignalDecision,
-    StrategyHorizon,
-    StrategySignal,
-)
-from app.intelligence.context import EvidenceStatus, EvidenceType
 
 
 @pytest.fixture
