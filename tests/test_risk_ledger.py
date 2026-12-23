@@ -7,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.db.models  # noqa: F401
 from app.db.base import Base
+from app.approvals.models import ApprovalRecord
 from app.journal.models import Trade
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import RiskPolicy
@@ -204,3 +205,116 @@ def test_risk_manager_rejects_incomplete_ledger_snapshot():
 
     assert result.eligible_for_human_review is False
     assert RiskRejection.ACCOUNT_LEDGER_INCOMPLETE in result.rejection_reasons
+
+
+
+def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    now = datetime(2026, 12, 24, 12, tzinfo=UTC)
+
+    with Session(engine) as session:
+        session.add_all(
+            [
+                ApprovalRecord(
+                    action_type="STRATEGY_PROPOSAL_REVIEW",
+                    status="PENDING",
+                    requested_action={
+                        "environment": "DEMO",
+                        "risk_currency": "USD",
+                        "risk_budget": "20",
+                    },
+                    request_reason="Pending proposal",
+                    requested_by="ARGENTAI",
+                    expires_at=now + timedelta(minutes=10),
+                ),
+                ApprovalRecord(
+                    action_type="STRATEGY_PROPOSAL_REVIEW",
+                    status="APPROVED",
+                    requested_action={
+                        "environment": "DEMO",
+                        "risk_currency": "UGX",
+                        "risk_budget": "500",
+                    },
+                    request_reason="Other currency",
+                    requested_by="ARGENTAI",
+                    expires_at=now + timedelta(minutes=10),
+                ),
+                ApprovalRecord(
+                    action_type="STRATEGY_PROPOSAL_REVIEW",
+                    status="PENDING",
+                    requested_action={
+                        "environment": "LIVE",
+                        "risk_currency": "USD",
+                        "risk_budget": "90",
+                    },
+                    request_reason="Other environment",
+                    requested_by="ARGENTAI",
+                    expires_at=now + timedelta(minutes=10),
+                ),
+                ApprovalRecord(
+                    action_type="STRATEGY_PROPOSAL_REVIEW",
+                    status="REJECTED",
+                    requested_action={
+                        "environment": "DEMO",
+                        "risk_currency": "USD",
+                        "risk_budget": "70",
+                    },
+                    request_reason="Rejected",
+                    requested_by="ARGENTAI",
+                    expires_at=now + timedelta(minutes=10),
+                ),
+            ]
+        )
+        session.commit()
+
+        state, issues = build_account_risk_state(
+            session,
+            environment="DEMO",
+            policy=_policy(),
+            now=now,
+        )
+
+    engine.dispose()
+    assert state.pending_proposals == 2
+    assert state.open_risk_reserved == Decimal("20")
+    assert state.ledger_complete is True
+    assert issues == ()
+
+
+def test_ledger_fails_closed_for_active_approval_without_reservation_metadata():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    now = datetime(2026, 12, 24, 12, tzinfo=UTC)
+
+    with Session(engine) as session:
+        session.add(
+            ApprovalRecord(
+                action_type="STRATEGY_PROPOSAL_REVIEW",
+                status="PENDING",
+                requested_action={"environment": "DEMO"},
+                request_reason="Incomplete reservation",
+                requested_by="ARGENTAI",
+                expires_at=now + timedelta(minutes=10),
+            )
+        )
+        session.commit()
+        state, issues = build_account_risk_state(
+            session,
+            environment="DEMO",
+            policy=_policy(),
+            now=now,
+        )
+
+    engine.dispose()
+    assert state.pending_proposals == 1
+    assert state.ledger_complete is False
+    assert any("ACTIVE_APPROVAL_MISSING_RISK_RESERVATION" in issue for issue in issues)
