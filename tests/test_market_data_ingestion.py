@@ -115,3 +115,61 @@ def test_ingestion_sorts_validated_candles():
     )
 
     assert [item.timestamp for item in result] == [first, second]
+
+
+def test_ingestion_rejects_candle_for_different_instrument():
+    timestamp = datetime(2026, 12, 22, 10, tzinfo=UTC)
+    candle = make_candle(timestamp)
+    candle = MarketCandle(
+        instrument="GBPUSD",
+        timeframe=candle.timeframe,
+        timestamp=candle.timestamp,
+        open=candle.open,
+        high=candle.high,
+        low=candle.low,
+        close=candle.close,
+    )
+    service = make_service([candle])
+
+    with pytest.raises(
+        MarketDataValidationError,
+        match="different instrument",
+    ):
+        asyncio.run(
+            service.collect_candles(
+                provider_name="test_feed",
+                instrument="EURUSD",
+                timeframe="1h",
+                start=datetime(2026, 12, 22, 9, tzinfo=UTC),
+                end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+            )
+        )
+
+
+def test_ingestion_rejects_candle_for_different_timeframe():
+    timestamp = datetime(2026, 12, 22, 10, tzinfo=UTC)
+    candle = make_candle(timestamp)
+    candle = MarketCandle(
+        instrument=candle.instrument,
+        timeframe="4h",
+        timestamp=candle.timestamp,
+        open=candle.open,
+        high=candle.high,
+        low=candle.low,
+        close=candle.close,
+    )
+    service = make_service([candle])
+
+    with pytest.raises(
+        MarketDataValidationError,
+        match="different timeframe",
+    ):
+        asyncio.run(
+            service.collect_candles(
+                provider_name="test_feed",
+                instrument="EURUSD",
+                timeframe="1h",
+                start=datetime(2026, 12, 22, 9, tzinfo=UTC),
+                end=datetime(2026, 12, 22, 11, tzinfo=UTC),
+            )
+        )
