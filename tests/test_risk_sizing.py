@@ -1,8 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import pytest
-
 from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.risk.sizing import (
     AccountCurrencyRiskCalculator,
@@ -16,6 +14,8 @@ from app.strategies.contracts import (
     StrategyHorizon,
     StrategySignal,
 )
+
+import pytest
 
 
 NOW = datetime(2026, 12, 23, 9, 0, tzinfo=UTC)
