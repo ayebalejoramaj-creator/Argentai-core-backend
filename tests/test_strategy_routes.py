@@ -156,7 +156,7 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["risk_per_unit_source"] == "APP_CONFIGURED_VERIFIED_RESOLVER"
+    assert payload["risk_per_unit_source"] == "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
     directional = [
         item for item in payload["evaluations"]
         if item["signal"] and item["signal"]["decision"] != "NO_TRADE"
