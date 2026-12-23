@@ -77,6 +77,8 @@ def test_create_review_request_persists_proposal_and_pending_request(session):
         signal=make_signal(),
         risk_assessment=make_assessment(),
         requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
     )
 
     decision = session.get(TradeDecision, approval.decision_id)
@@ -97,6 +99,8 @@ def test_ineligible_proposal_cannot_create_review_request(session):
             signal=make_signal(),
             risk_assessment=make_assessment(eligible=False),
             requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
         )
 
     assert session.scalar(select(func.count()).select_from(TradeDecision)) == 0
@@ -109,6 +113,8 @@ def test_human_approval_records_decision_without_creating_trade(session):
         signal=make_signal(),
         risk_assessment=make_assessment(),
         requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
     )
 
     reviewed = review_request(
@@ -131,6 +137,8 @@ def test_rejection_requires_reason(session):
         signal=make_signal(),
         risk_assessment=make_assessment(),
         requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
     )
 
     with pytest.raises(ValueError, match="reason is required"):
@@ -148,6 +156,8 @@ def test_rejection_is_recorded(session):
         signal=make_signal(),
         risk_assessment=make_assessment(),
         requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
     )
 
     reviewed = review_request(
@@ -168,6 +178,8 @@ def test_expired_request_cannot_be_approved(session):
         signal=make_signal(),
         risk_assessment=make_assessment(),
         requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
     )
     approval.expires_at = datetime.now(UTC) - timedelta(seconds=1)
 
@@ -188,6 +200,8 @@ def test_review_request_cannot_be_reviewed_twice(session):
         signal=make_signal(),
         risk_assessment=make_assessment(),
         requested_by="ARGENTAI",
+        environment="DEMO",
+        risk_currency="USD",
     )
     review_request(
         session,
