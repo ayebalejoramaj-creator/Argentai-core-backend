@@ -1,7 +1,7 @@
 """Coordinates independent strategies and applies the central risk gate.
 
-The coordinator does not approve or execute trades. Missing position-risk
-conversion data blocks directional proposals from human-review eligibility.
+The coordinator does not approve or execute trades. Missing or untrusted
+position-risk inputs block directional proposals from human-review eligibility.
 """
 
 from collections.abc import Callable, Sequence
@@ -11,6 +11,7 @@ from decimal import Decimal
 from app.intelligence.context import IntelligenceEvidence
 from app.market_data.providers import MarketCandle, MarketQuote
 from app.risk.manager import AccountRiskState, CentralRiskManager, RiskAssessment
+from app.risk.sizing import RiskPerUnitCalculationError
 from app.strategies.contracts import StrategySignal
 from app.strategies.engine import StrategyEngine, StrategyMarketContext
 
@@ -89,11 +90,14 @@ class StrategyCoordinator:
                 try:
                     signal = engine.generate(context)
                     self._validate_engine_signal(engine, signal, context)
-                    risk_per_unit = (
-                        self._risk_per_unit_resolver(signal)
-                        if self._risk_per_unit_resolver is not None
-                        else None
-                    )
+                    risk_per_unit = None
+                    if self._risk_per_unit_resolver is not None:
+                        try:
+                            risk_per_unit = self._risk_per_unit_resolver(signal)
+                        except RiskPerUnitCalculationError:
+                            # Missing, stale, or unverified sizing facts are
+                            # risk-input failures, not strategy-engine failures.
+                            risk_per_unit = None
                     assessment = self._risk_manager.assess(
                         signal,
                         account_state,
