@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.intelligence.context import EvidenceType, SourceTrustStatus
 from app.intelligence.processor import IntelligenceProcessor
-from app.knowledge.models import KnowledgeDocument, KnowledgeSource
+from app.knowledge.models import KnowledgeDocument
 from app.knowledge.service import KnowledgeService
 from app.market_data.ingestion import MarketDataIngestionService
 from app.market_data.models import MarketDataRecord
