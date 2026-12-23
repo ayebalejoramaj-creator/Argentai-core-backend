@@ -204,3 +204,38 @@ def test_loss_beyond_limit_returns_zero_budget_and_blocks(policy):
     assert result.risk_budget == Decimal("0")
     assert result.position_size_units == Decimal("0E-8")
     assert RiskRejection.DAILY_LOSS_LIMIT in result.rejection_reasons
+
+
+def test_open_position_risk_reservation_reduces_new_position_budget(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(open_trades=1, open_risk_reserved=Decimal("500")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is True
+    assert result.risk_budget == Decimal("1250")
+
+
+def test_open_risk_reservation_caps_position_size_to_remaining_daily_budget(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(open_risk_reserved=Decimal("4000")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is True
+    assert result.risk_budget == Decimal("1000")
+    assert result.position_size_units == Decimal("40.00000000")
+
+
+def test_open_risk_reservation_exhausting_daily_budget_blocks_new_position(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(open_risk_reserved=Decimal("5000")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is False
+    assert result.risk_budget == Decimal("0")
+    assert RiskRejection.RISK_BUDGET_EXCEEDED in result.rejection_reasons
