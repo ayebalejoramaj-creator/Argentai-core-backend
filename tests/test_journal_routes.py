@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -419,7 +420,7 @@ def test_approved_reservation_is_consumed_once_by_matching_journal_trade():
         trade_id = created.json()["trade"]["id"]
 
         with Session(engine) as session:
-            stored = session.get(ApprovalRecord, approval_id)
+            stored = session.get(ApprovalRecord, UUID(approval_id))
             assert str(stored.trade_id) == trade_id
 
         duplicate = client.post("/api/v1/journal/trades", json=payload)
