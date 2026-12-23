@@ -19,7 +19,11 @@ from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
 from app.news.ingestion import NewsIngestionService
 from app.news.models import EconomicEvent, NewsArticle
-from app.news.providers import (\n    EconomicEventData,\n    NewsArticleData,\n    NewsProviderAdapter,\n)
+from app.news.providers import (
+    EconomicEventData,
+    NewsArticleData,
+    NewsProviderAdapter,
+)
 from app.news.registry import NewsProviderRegistry
 from app.news.service import NewsService
 from app.news.storage import NewsStorageService
