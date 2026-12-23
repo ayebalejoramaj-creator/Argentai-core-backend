@@ -49,6 +49,15 @@ class MarketDataIngestionService:
 
         validated: list[MarketCandle] = []
         for candle in candles:
+            if candle.instrument != instrument:
+                raise MarketDataValidationError(
+                    "Provider returned a candle for a different instrument."
+                )
+            if candle.timeframe != timeframe:
+                raise MarketDataValidationError(
+                    "Provider returned a candle for a different timeframe."
+                )
+
             identified = replace(
                 candle,
                 provider_name=actual_provider_name,
@@ -76,6 +85,11 @@ class MarketDataIngestionService:
         quote = await provider.fetch_quote(instrument)
         if quote is None:
             return None
+
+        if quote.instrument != instrument:
+            raise MarketDataValidationError(
+                "Provider returned a quote for a different instrument."
+            )
 
         identified = replace(
             quote,
