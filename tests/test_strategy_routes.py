@@ -93,6 +93,8 @@ def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypa
     payload = response.json()
     assert payload["candles_received"] == 60
     assert len(payload["evaluations"]) == 6
+    assert all(item["market_regime"] for item in payload["evaluations"])
+    assert all(item["market_regime_reason"] for item in payload["evaluations"])
     assert payload["account_state_source"] == (
         "REQUEST_SUPPLIED_NOT_LEDGER_VERIFIED"
     )
