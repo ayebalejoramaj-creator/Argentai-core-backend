@@ -112,6 +112,7 @@ def test_journal_trade_record_and_events_do_not_execute_orders():
                 "take_profit": "1.08600",
                 "position_size": "1000",
                 "planned_risk_amount": "3",
+                "risk_currency": "usd",
                 "realized_pnl": "4",
                 "pnl_currency": "USD",
                 "result_r": "1.333333",
@@ -145,6 +146,61 @@ def test_journal_trade_record_and_events_do_not_execute_orders():
     finally:
         _cleanup(client, engine)
 
+
+
+def test_journal_requires_currency_for_planned_risk():
+    client, engine = _client_and_engine()
+    try:
+        response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "OPEN",
+                "entry_price": "1.08000",
+                "stop_loss": "1.07700",
+                "position_size": "1000",
+                "planned_risk_amount": "3",
+                "opened_at": "2027-01-02T09:00:00Z",
+            },
+        )
+        assert response.status_code == 422
+        assert "risk_currency" in response.text
+    finally:
+        _cleanup(client, engine)
+
+
+def test_journal_normalizes_planned_risk_currency():
+    client, engine = _client_and_engine()
+    try:
+        response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EUR/USD",
+                "market": "FOREX",
+                "timeframe": "1h",
+                "strategy_name": "intraday",
+                "strategy_version": "1.0",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "OPEN",
+                "entry_price": "1.08000",
+                "stop_loss": "1.07700",
+                "position_size": "1000",
+                "planned_risk_amount": "3",
+                "risk_currency": "usd",
+                "opened_at": "2027-01-02T09:00:00Z",
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["trade"]["risk_currency"] == "USD"
+    finally:
+        _cleanup(client, engine)
 
 def test_journal_rejects_closed_trade_without_exit_details():
     client, engine = _client_and_engine()
