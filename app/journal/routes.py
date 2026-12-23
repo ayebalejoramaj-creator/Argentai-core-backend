@@ -60,6 +60,7 @@ class TradeCreateRequest(BaseModel):
     take_profit: Decimal | None = Field(default=None, gt=0)
     position_size: Decimal | None = Field(default=None, gt=0)
     planned_risk_amount: Decimal | None = Field(default=None, gt=0)
+    risk_currency: str | None = Field(default=None, min_length=3, max_length=3)
     realized_pnl: Decimal | None = None
     pnl_currency: str | None = Field(default=None, min_length=3, max_length=3)
     result_r: Decimal | None = None
@@ -82,6 +83,14 @@ class TradeCreateRequest(BaseModel):
             raise ValueError("A closed journal trade requires exit_price.")
         if self.realized_pnl is not None and self.pnl_currency is None:
             raise ValueError("pnl_currency is required when realized_pnl is supplied.")
+        if self.planned_risk_amount is not None and self.risk_currency is None:
+            raise ValueError(
+                "risk_currency is required when planned_risk_amount is supplied."
+            )
+        if self.risk_currency is not None and not (
+            self.risk_currency.isascii() and self.risk_currency.isalpha()
+        ):
+            raise ValueError("risk_currency must contain three ASCII letters.")
         if self.pnl_currency is not None and not (
             self.pnl_currency.isascii() and self.pnl_currency.isalpha()
         ):
@@ -158,6 +167,7 @@ def _trade_payload(item: Trade) -> dict:
         "status": item.status,
         "approval_status": item.approval_status,
         "pnl_currency": item.pnl_currency,
+        "risk_currency": item.risk_currency,
         "opened_at": item.opened_at.isoformat() if item.opened_at else None,
         "closed_at": item.closed_at.isoformat() if item.closed_at else None,
         "created_at": item.created_at.isoformat(),
@@ -267,6 +277,7 @@ def create_trade_record(
         take_profit=request.take_profit,
         position_size=request.position_size,
         planned_risk_amount=request.planned_risk_amount,
+        risk_currency=(request.risk_currency.upper() if request.risk_currency else None),
         realized_pnl=request.realized_pnl,
         pnl_currency=(request.pnl_currency.upper() if request.pnl_currency else None),
         result_r=request.result_r,
