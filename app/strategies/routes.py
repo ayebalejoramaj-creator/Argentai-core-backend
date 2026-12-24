@@ -11,6 +11,7 @@ from starlette import status
 from app.approvals.service import create_review_request
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
+from app.goals.models import IncomeGoal
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
 from app.strategies.service import StrategyAnalysisService
@@ -27,7 +28,6 @@ class StrategyAnalysisRequest(BaseModel):
     lookback_hours: int = Field(default=500, ge=1, le=8760)
     environment: str = Field(default="DEMO", pattern="^(DEMO|LIVE|BACKTEST)$")
     risk_policy: RiskPolicy
-    # Accepted temporarily for client compatibility, but deliberately ignored.
     account_state: AccountRiskState | None = None
 
 
@@ -92,8 +92,6 @@ async def analyse_strategies(
         ) from exc
 
     try:
-        # Serialize account-budget reads and reservation writes on PostgreSQL.
-        # The transaction lock is held until approvals are persisted and committed.
         if session.get_bind().dialect.name == "postgresql":
             lock_key = (
                 f"argentai-risk:{request.environment}:"
@@ -109,11 +107,48 @@ async def analyse_strategies(
             policy=request.risk_policy,
             now=end,
         )
+        matching_goals = session.scalars(
+            select(IncomeGoal).where(
+                IncomeGoal.is_active.is_(True),
+                IncomeGoal.currency == request.risk_policy.account_currency.upper(),
+                IncomeGoal.effective_from <= end,
+                (IncomeGoal.effective_until.is_(None))
+                | (IncomeGoal.effective_until > end),
+            )
+        ).all()
     except Exception as exc:
+        session.rollback()
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The journal risk ledger could not be read; analysis was stopped.",
+            detail="The journal risk ledger or goal context could not be read; analysis was stopped.",
         ) from exc
+
+    # Only a single unambiguous active goal is allowed to influence ordering.
+    active_goal = matching_goals[0] if len(matching_goals) == 1 else None
+    goal_period = active_goal.period if active_goal is not None else None
+    goal_context = (
+        {
+            "id": str(active_goal.id),
+            "period": active_goal.period,
+            "target_amount": str(active_goal.target_amount),
+            "currency": active_goal.currency,
+            "target_rate": (
+                str(active_goal.target_rate)
+                if active_goal.target_rate is not None
+                else None
+            ),
+            "goal_priority_applied": True,
+        }
+        if active_goal is not None
+        else {
+            "goal_priority_applied": False,
+            "reason": (
+                "NO_ACTIVE_GOAL"
+                if not matching_goals
+                else "MULTIPLE_ACTIVE_GOALS_AMBIGUOUS"
+            ),
+        }
+    )
 
     risk_per_unit_resolver = getattr(
         http_request.app.state,
@@ -138,8 +173,10 @@ async def analyse_strategies(
             candles=candles,
             quotes=(),
             account_state=account_state,
+            goal_period=goal_period,
         )
     except ValueError as exc:
+        session.rollback()
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
@@ -183,6 +220,12 @@ async def analyse_strategies(
         "environment": request.environment,
         "candles_received": len(candles),
         "evaluations": evaluations,
+        "goal_context": goal_context,
+        "strategy_horizon_priority": (
+            [item.value for item in horizon_priority_for_goal_period(goal_period)]
+            if goal_period is not None
+            else []
+        ),
         "account_state_source": "PERSISTENT_JOURNAL_LEDGER",
         "account_state": account_state.model_dump(mode="json"),
         "ledger_complete": account_state.ledger_complete,
