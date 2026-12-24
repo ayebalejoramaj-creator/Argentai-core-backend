@@ -189,3 +189,5 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 
 ### Updated boundary
 - Basic two-session PostgreSQL lock contention is now integration-tested. High-concurrency/load testing and a Neon-hosted concurrency run remain separate future validation; do not describe this as a full load test.
+
+- 2026-12-24: Added a two-connection PostgreSQL advisory-lock contention integration test. Run [51601556685](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51601556685), commit `9be0169e859b8fac10f4cc581713185f3160752d`: PostgreSQL 16 service and Alembic verification passed; 261 tests passed including the new concurrent lock test; Ruff passed. This is PostgreSQL CI integration coverage, not a Neon-specific load benchmark.
