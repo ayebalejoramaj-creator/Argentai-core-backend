@@ -11,12 +11,12 @@ from app.intelligence.processor import (
 from app.market_data.providers import MarketCandle, MarketQuote
 from app.news.providers import EconomicEventData, NewsArticleData
 from app.risk.manager import AccountRiskState, CentralRiskManager, RiskPolicy
+from app.strategies.contracts import StrategyHorizon
 from app.strategies.coordinator import (
     RiskPerUnitResolver,
     StrategyCoordinator,
     StrategyEvaluation,
 )
-from app.strategies.contracts import StrategyHorizon
 from app.strategies.defaults import build_initial_strategy_engines
 
 
