@@ -12,7 +12,7 @@ from app.intelligence.context import IntelligenceEvidence
 from app.market_data.providers import MarketCandle, MarketQuote
 from app.risk.manager import AccountRiskState, CentralRiskManager, RiskAssessment
 from app.risk.sizing import RiskPerUnitCalculationError
-from app.strategies.contracts import StrategySignal
+from app.strategies.contracts import StrategyHorizon, StrategySignal
 from app.strategies.engine import StrategyEngine, StrategyMarketContext
 from app.strategies.market_regime import MarketRegime, MarketRegimeDetector
 
@@ -58,12 +58,23 @@ class StrategyCoordinator:
         quotes: Sequence[MarketQuote],
         evidence: Sequence[IntelligenceEvidence],
         account_state: AccountRiskState,
+        horizon_priority: Sequence[StrategyHorizon] | None = None,
     ) -> tuple[StrategyEvaluation, ...]:
-        """Evaluate all engines for each instrument without side effects."""
+        """Evaluate engines in goal-aware order without changing risk policy."""
         if not instruments:
             raise ValueError("At least one instrument must be provided.")
         if not timeframe.strip():
             raise ValueError("Timeframe cannot be blank.")
+
+        engines = self._engines
+        if horizon_priority:
+            rank = {horizon: index for index, horizon in enumerate(horizon_priority)}
+            engines = tuple(
+                sorted(
+                    self._engines,
+                    key=lambda engine: rank.get(engine.horizon, len(rank)),
+                )
+            )
 
         evaluations: list[StrategyEvaluation] = []
         current_account_state = account_state
@@ -91,7 +102,7 @@ class StrategyCoordinator:
                 evidence=instrument_evidence,
             )
 
-            for engine in self._engines:
+            for engine in engines:
                 try:
                     signal = engine.generate(context)
                     self._validate_engine_signal(engine, signal, context)
@@ -100,8 +111,6 @@ class StrategyCoordinator:
                         try:
                             risk_per_unit = self._risk_per_unit_resolver(signal)
                         except RiskPerUnitCalculationError:
-                            # Missing, stale, or unverified sizing facts are
-                            # risk-input failures, not strategy-engine failures.
                             risk_per_unit = None
                     assessment = self._risk_manager.assess(
                         signal,
