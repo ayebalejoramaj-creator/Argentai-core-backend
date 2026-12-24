@@ -214,6 +214,57 @@ def test_capital_ledger_and_evaluation_keep_deposits_separate_from_profit():
         _cleanup(client, engine)
 
 
+
+def test_goal_evaluation_fails_closed_for_incomplete_closed_trade_pnl():
+    client, engine = _client_and_engine()
+    try:
+        goal_response = client.post(
+            "/api/v1/goals",
+            json={
+                "target_amount": "1000",
+                "currency": "UGX",
+                "environment": "DEMO",
+                "period": "MONTHLY",
+                "effective_from": "2027-01-01T00:00:00Z",
+            },
+        )
+        assert goal_response.status_code == 201
+        goal_id = goal_response.json()["goal"]["id"]
+
+        trade_response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EURUSD",
+                "market": "FX",
+                "timeframe": "1h",
+                "strategy_name": "test_strategy",
+                "strategy_version": "1",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "CLOSED",
+                "entry_price": "1.10",
+                "exit_price": "1.11",
+                "position_size": "1",
+                "approval_status": "NOT_REQUIRED",
+                "opened_at": "2027-01-05T10:00:00Z",
+                "closed_at": "2027-01-06T10:00:00Z",
+            },
+        )
+        assert trade_response.status_code == 201
+
+        evaluation = client.post(
+            f"/api/v1/goals/{goal_id}/evaluations",
+            json={
+                "period_start": "2027-01-01T00:00:00Z",
+                "period_end": "2027-02-01T00:00:00Z",
+            },
+        )
+        assert evaluation.status_code == 409
+        assert "incomplete P&L or currency" in evaluation.json()["detail"]
+    finally:
+        _cleanup(client, engine)
+
+
 def test_goal_api_requires_owner_authentication():
     client, engine = _client_and_engine()
     try:
