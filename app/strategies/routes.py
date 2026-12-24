@@ -1,5 +1,6 @@
 """Owner-protected, read-only strategy analysis endpoint."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -13,6 +14,9 @@ from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 from app.goals.models import IncomeGoal
 from app.goals.strategy_priority import horizon_priority_for_goal_period
+from app.intelligence.context import EvidenceStatus, EvidenceType
+from app.intelligence.processor import IntelligenceProcessor
+from app.knowledge.service import KnowledgeService
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
 from app.strategies.service import StrategyAnalysisService
@@ -28,6 +32,8 @@ class StrategyAnalysisRequest(BaseModel):
     timeframe: str = Field(default="1h", min_length=1, max_length=10)
     lookback_hours: int = Field(default=500, ge=1, le=8760)
     environment: str = Field(default="DEMO", pattern="^(DEMO|LIVE|BACKTEST)$")
+    news_provider_name: str = Field(default="official_rss", min_length=1, max_length=100)
+    calendar_provider_name: str = Field(default="showmytrades", min_length=1, max_length=100)
     risk_policy: RiskPolicy
     account_state: AccountRiskState | None = None
 
@@ -78,19 +84,65 @@ async def analyse_strategies(
     end = datetime.now(UTC)
     start = end - timedelta(hours=request.lookback_hours)
 
+    news_ingestion = getattr(http_request.app.state, "news_ingestion", None)
+    if news_ingestion is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="News and economic-event ingestion is unavailable.",
+        )
+
+    news_provider_name = request.news_provider_name.strip().lower()
+    calendar_provider_name = request.calendar_provider_name.strip().lower()
+    available_news_providers = news_ingestion.registry.list_providers()
+    if news_provider_name not in available_news_providers:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The requested news provider is not registered.",
+        )
+    if calendar_provider_name not in available_news_providers:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The requested economic-calendar provider is not registered.",
+        )
+
+    news_start = end - timedelta(hours=min(request.lookback_hours, 168))
+    event_start = end - timedelta(hours=min(request.lookback_hours, 5.5))
+    event_end = end + timedelta(days=7)
+
     try:
-        candles = await ingestion.collect_candles(
-            provider_name=provider_name,
-            instrument=instrument,
-            timeframe=timeframe,
-            start=start,
-            end=end,
+        candles, quote, articles, events = await asyncio.gather(
+            ingestion.collect_candles(
+                provider_name=provider_name,
+                instrument=instrument,
+                timeframe=timeframe,
+                start=start,
+                end=end,
+            ),
+            ingestion.collect_quote(
+                provider_name=provider_name,
+                instrument=instrument,
+            ),
+            news_ingestion.collect_news(
+                provider_name=news_provider_name,
+                start=news_start,
+                end=end,
+            ),
+            news_ingestion.collect_economic_events(
+                provider_name=calendar_provider_name,
+                start=event_start,
+                end=event_end,
+            ),
         )
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Market-data collection failed; no strategy analysis was run.",
+            detail=(
+                "Market, news, quote, or economic-event collection failed; "
+                "no strategy analysis was run."
+            ),
         ) from exc
+
+    quotes = [quote] if quote is not None else []
 
     try:
         if session.get_bind().dialect.name == "postgresql":
@@ -169,15 +221,18 @@ async def analyse_strategies(
     service = StrategyAnalysisService(
         risk_policy=request.risk_policy,
         risk_per_unit_resolver=risk_per_unit_resolver,
+        intelligence_processor=IntelligenceProcessor(
+            knowledge_service=KnowledgeService(session),
+        ),
     )
     try:
         result = service.analyse(
             instruments=(instrument,),
             timeframe=timeframe,
-            articles=(),
-            events=(),
+            articles=articles,
+            events=events,
             candles=candles,
-            quotes=(),
+            quotes=quotes,
             account_state=account_state,
             goal_period=goal_period,
         )
@@ -225,6 +280,22 @@ async def analyse_strategies(
         "provider": provider_name,
         "environment": request.environment,
         "candles_received": len(candles),
+        "quotes_received": len(quotes),
+        "news_provider": news_provider_name,
+        "news_received": len(articles),
+        "calendar_provider": calendar_provider_name,
+        "economic_events_received": len(events),
+        "knowledge_references_received": sum(
+            item.evidence_type == EvidenceType.KNOWLEDGE_REFERENCE
+            for item in result.intelligence.context.evidence
+        ),
+        "evidence_status_counts": {
+            evidence_status.value: sum(
+                item.status == evidence_status
+                for item in result.intelligence.context.evidence
+            )
+            for evidence_status in EvidenceStatus
+        },
         "evaluations": evaluations,
         "goal_context": goal_context,
         "strategy_horizon_priority": (
