@@ -12,6 +12,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.market_data.providers import MarketCandle
+from app.knowledge.service import KnowledgeService
 from app.news.providers import EconomicEventData, NewsArticleData
 
 
@@ -163,6 +164,25 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
         FakeNewsIngestion,
     )
     engine = _install_test_db()
+    knowledge_session = sessionmaker(bind=engine)()
+    knowledge = KnowledgeService(knowledge_session)
+    source = knowledge.create_source(
+        name="Trusted Central Bank",
+        source_type="OFFICIAL",
+        reference="https://example.test/central-bank",
+        trust_status="TRUSTED",
+    )
+    knowledge.create_document(
+        title="Monetary Policy Reference",
+        category="monetary_policy",
+        document_type="reference",
+        content="Verified central-bank policy reference.",
+        source_name=source.name,
+        source_reference=source.reference,
+        verification_status="VERIFIED",
+    )
+    knowledge_session.commit()
+    knowledge_session.close()
     app.dependency_overrides[require_argentai_owner] = (
         lambda: AuthenticatedUser(id="owner-123")
     )
@@ -182,7 +202,8 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert payload["quotes_received"] == 0
     assert payload["news_received"] == 1
     assert payload["economic_events_received"] == 1
-    assert payload["knowledge_references_received"] == 0
+    assert payload["knowledge_references_received"] == 1
+    assert payload["evidence_status_counts"]["verified"] == 1
     assert payload["evidence_status_counts"]["unverified"] == 62
     assert len(payload["evaluations"]) == 6
     assert all(item["market_regime"] for item in payload["evaluations"])
