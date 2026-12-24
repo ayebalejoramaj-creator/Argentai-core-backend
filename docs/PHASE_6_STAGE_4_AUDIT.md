@@ -1,8 +1,8 @@
 # Phase 6 — Stage 4 Repository Audit and Implementation Log
 
-Last audited: 2026-12-23
+Last audited: 2026-12-24
 Branch: `phase-6-goals-journal-v2`
-Audited commit: `4fb547dc2cdc5f4ebe8d75c35993684f574442bb`
+Audited commit: `24c690b31e04b75872091a3148c21a1f4429ff36`
 
 ## Purpose
 
@@ -58,16 +58,27 @@ Stage 4 implements and evaluates Argentai's trading-strategy system. This log re
 9. NO_TRADE is always valid. Argentai proposes; human approval remains mandatory. No automatic execution.
 10. Demo trading is the initial operating mode, not a demo-only product scope. Preserve a future broker/live pathway without enabling live execution.
 
-## Confirmed gaps / limitations to address
+## Current Stage 4 status — reconciled against branch HEAD (2026-12-24)
 
-- The registered engines are currently the three EMA/SMA indicator engines; the three agreed core methodologies are not yet present as dedicated engines.
-- The coordinator currently evaluates every registered engine independently. A market-regime classifier and explicit strategy selection/prioritization layer have not been verified.
-- The strategy-analysis endpoint currently collects candles only and passes empty news, event and quote collections. It cannot yet make a fully integrated multi-source market-climate decision through that endpoint.
-- The 2:1 hard rejection is now implemented in the risk manager and covered by a corrected test. StrategySignal itself does not enforce a configured minimum R:R; the central gate remains the enforcement point.
-- Risk state carries open-position count and an `open_risk_reserved` amount. The central risk gate subtracts reserved open-position risk from remaining daily and weekly budgets. However, the endpoint still labels account state as request-supplied, not ledger-verified; it does not load authoritative open positions or compute instrument correlations/aggregate exposure. Do not claim portfolio-wide controls are complete.
-- The risk manager enforces the configured maximum open count (baseline two) and can account for caller-supplied reserved risk. An authoritative ledger-backed reservation/locking workflow is still needed before multiple proposals can safely be approved concurrently.
-- Existing strategy tests cover basic directional and insufficient-evidence paths but need broader market-regime, false-breakout, retest, range-boundary, stop/target, stale/unverified, and strategy-selection coverage.
-- No backtest results or profitability evidence were established by this audit. Strategies must not be described as profitable without out-of-sample evidence.
+The bullets in the original baseline section below describe the repository at the initial 2026-12-23 audit. They are historical findings, not current claims. Subsequent implementation entries in this log supersede them where marked implemented.
+
+### Verified implemented since baseline
+- The three agreed core methodologies and the three supplementary EMA/SMA engines are registered.
+- Candle-based market-regime classification and regime-aware strategy explanations are present.
+- The analysis endpoint collects candles, quotes, news and economic events; evidence is passed through the intelligence processor.
+- The central 2:1 minimum reward-to-risk rejection remains enforced.
+- Strategy analysis builds risk state from the journal ledger and includes active approval reservations.
+- PostgreSQL advisory transaction locking serializes same-environment/same-currency strategy analysis; two-connection lock contention is covered by PostgreSQL CI integration testing.
+- Strategy evaluation order can be influenced by one unambiguous active goal in the same environment and currency. Goal priority changes ordering only, not risk limits or approval authority.
+
+### Remaining Stage 4 limitations
+- Portfolio correlation and instrument-level aggregate exposure are not yet calculated. The open-position cap and reserved-risk budget are not a substitute for correlation-aware portfolio controls.
+- Risk policy limits are still supplied in the owner-protected analysis request rather than loaded from a server-managed policy store.
+- Evidence from news and economic-event providers is explicitly unverified unless source-trust records establish otherwise. Do not imply that ingestion alone verifies a source.
+- PostgreSQL advisory-lock contention has an integration test, but high-concurrency/load testing and a Neon-hosted concurrency run have not been completed.
+- No backtest or out-of-sample evidence establishes profitability.
+
+Do not reopen already implemented baseline items as new work unless a regression is found. Preserve the remaining limitations as explicit boundaries.
 
 ## Stage 4 implementation sequence
 
@@ -271,3 +282,10 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - No provider evidence was automatically marked VERIFIED or TRUSTED. The central risk gate and human-approval requirement remain unchanged; unverified evidence continues to block directional review eligibility.
 - News and event records fetched during a strategy-analysis request are used in that request's intelligence context; this path does not persist those fetched records. The separate news and economic-event collection endpoints retain their existing persistence behaviour.
 - No new provider trust policy, backtest result, profitability claim, Production deployment, Production migration, PR merge, or broker execution was introduced.
+
+## Branch-head audit reconciliation — 2026-12-24
+
+- Audited branch HEAD: `24c690b31e04b75872091a3148c21a1f4429ff36`.
+- The latest branch-head CI run [51605182535](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51605182535) completed successfully: PostgreSQL migration verification, test suite and Ruff checks all passed. The preceding recorded Stage 4/5 verification runs remain listed in their implementation entries.
+- Phase Six Stage Four remains the active strategy-system audit/editing scope. The Stage Five goal and capital-accounting work is already present in this branch and is recorded below; this reconciliation does not restart it or relabel it as another phase.
+- No merge, Production deployment, Production database migration, or broker execution was performed.
