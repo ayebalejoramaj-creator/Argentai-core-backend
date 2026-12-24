@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from app.goals.strategy_priority import horizon_priority_for_goal_period
 from app.intelligence.processor import (
     IntelligenceProcessingResult,
     IntelligenceProcessor,
@@ -15,6 +16,7 @@ from app.strategies.coordinator import (
     StrategyCoordinator,
     StrategyEvaluation,
 )
+from app.strategies.contracts import StrategyHorizon
 from app.strategies.defaults import build_initial_strategy_engines
 
 
@@ -53,10 +55,16 @@ class StrategyAnalysisService:
         candles: Sequence[MarketCandle],
         quotes: Sequence[MarketQuote],
         account_state: AccountRiskState,
+        goal_period: str | None = None,
+        horizon_priority: Sequence[StrategyHorizon] | None = None,
     ) -> StrategyAnalysisResult:
-        """Process evidence then evaluate strategies against explicit account state."""
+        """Process evidence, then evaluate in optional goal-prioritised order."""
         if not instruments:
             raise ValueError("At least one instrument must be provided.")
+        if goal_period is not None and horizon_priority is not None:
+            raise ValueError("Provide goal_period or horizon_priority, not both.")
+        if goal_period is not None:
+            horizon_priority = horizon_priority_for_goal_period(goal_period)
 
         intelligence = self._processor.process(
             instruments=list(instruments),
@@ -72,6 +80,7 @@ class StrategyAnalysisService:
             quotes=quotes,
             evidence=intelligence.context.evidence,
             account_state=account_state,
+            horizon_priority=horizon_priority,
         )
         return StrategyAnalysisResult(
             intelligence=intelligence,
