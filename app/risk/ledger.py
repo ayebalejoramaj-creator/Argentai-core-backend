@@ -48,6 +48,8 @@ def build_account_risk_state(
     open_count = 0
     pending_count = 0
     reserved_risk = ZERO
+    instrument_open_positions: dict[str, int] = {}
+    instrument_risk_reserved: dict[str, Decimal] = {}
     daily_loss = ZERO
     weekly_loss = ZERO
     incomplete: list[str] = []
@@ -55,6 +57,11 @@ def build_account_risk_state(
     for trade in trades:
         if trade.status == "OPEN":
             open_count += 1
+            instrument = trade.instrument.strip().upper() if trade.instrument else ""
+            if not instrument:
+                incomplete.append(f"OPEN_TRADE_MISSING_INSTRUMENT:{trade.id}")
+            else:
+                instrument_open_positions[instrument] = instrument_open_positions.get(instrument, 0) + 1
             if trade.planned_risk_amount is None or not trade.risk_currency:
                 incomplete.append(f"OPEN_TRADE_MISSING_RISK_CURRENCY_OR_AMOUNT:{trade.id}")
                 continue
@@ -62,7 +69,10 @@ def build_account_risk_state(
                 incomplete.append(f"OPEN_TRADE_INVALID_PLANNED_RISK:{trade.id}")
                 continue
             if trade.risk_currency.upper() == currency:
-                reserved_risk += Decimal(trade.planned_risk_amount)
+                trade_risk = Decimal(trade.planned_risk_amount)
+                reserved_risk += trade_risk
+                if instrument:
+                    instrument_risk_reserved[instrument] = instrument_risk_reserved.get(instrument, ZERO) + trade_risk
             continue
 
         if trade.closed_at is None:
@@ -126,8 +136,15 @@ def build_account_risk_state(
         ):
             incomplete.append(f"ACTIVE_APPROVAL_INVALID_RISK_CURRENCY:{approval.id}")
             continue
+        proposal_instrument = action.get("instrument")
+        if not isinstance(proposal_instrument, str) or not proposal_instrument.strip():
+            incomplete.append(f"ACTIVE_APPROVAL_MISSING_INSTRUMENT:{approval.id}")
+            continue
+        normalized_instrument = proposal_instrument.strip().upper()
+        instrument_open_positions[normalized_instrument] = instrument_open_positions.get(normalized_instrument, 0) + 1
         if proposal_currency.upper() == currency:
             reserved_risk += proposal_risk
+            instrument_risk_reserved[normalized_instrument] = instrument_risk_reserved.get(normalized_instrument, ZERO) + proposal_risk
 
     state = AccountRiskState(
         daily_loss=daily_loss,
@@ -135,6 +152,8 @@ def build_account_risk_state(
         open_trades=open_count,
         pending_proposals=pending_count,
         open_risk_reserved=reserved_risk,
+        instrument_open_positions=instrument_open_positions,
+        instrument_risk_reserved=instrument_risk_reserved,
         ledger_complete=not incomplete,
     )
     return state, tuple(incomplete)
