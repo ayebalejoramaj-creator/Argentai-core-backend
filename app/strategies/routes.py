@@ -121,7 +121,10 @@ async def analyse_strategies(
         session.rollback()
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The journal risk ledger or goal context could not be read; analysis was stopped.",
+            detail=(
+                "The journal risk ledger or goal context could not be read; "
+                "analysis was stopped."
+            ),
         ) from exc
 
     # Only a single unambiguous active goal is allowed to influence ordering.
