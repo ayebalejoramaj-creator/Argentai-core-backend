@@ -90,15 +90,33 @@ def _validate_calendar_window(period: str, start: datetime, end: datetime) -> No
     start_utc = _as_utc(start)
     end_utc = _as_utc(end)
     if start_utc.time() != datetime.min.time():
-        raise HTTPException(status_code=422, detail="Goal periods must start at 00:00 UTC.")
+        raise HTTPException(
+            status_code=422,
+            detail="Goal periods must start at 00:00 UTC.",
+        )
     if period == "WEEKLY" and start_utc.weekday() != 0:
-        raise HTTPException(status_code=422, detail="WEEKLY goal periods must start on Monday UTC.")
+        raise HTTPException(
+            status_code=422,
+            detail="WEEKLY goal periods must start on Monday UTC.",
+        )
     if period == "MONTHLY" and start_utc.day != 1:
-        raise HTTPException(status_code=422, detail="MONTHLY goal periods must start on day 1 UTC.")
+        raise HTTPException(
+            status_code=422,
+            detail="MONTHLY goal periods must start on day 1 UTC.",
+        )
     if period == "YEARLY" and (start_utc.month, start_utc.day) != (1, 1):
-        raise HTTPException(status_code=422, detail="YEARLY goal periods must start on January 1 UTC.")
+        raise HTTPException(
+            status_code=422,
+            detail="YEARLY goal periods must start on January 1 UTC.",
+        )
     if end_utc != _calendar_period_end(period, start_utc):
-        raise HTTPException(status_code=422, detail=f"{period} goal evaluations must cover exactly one UTC calendar period.")
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"{period} goal evaluations must cover exactly one UTC "
+                "calendar period."
+            ),
+        )
 
 
 def _stored_utc(value: datetime | None) -> datetime | None:
@@ -108,6 +126,7 @@ def _stored_utc(value: datetime | None) -> datetime | None:
     if value.tzinfo is None or value.utcoffset() is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)
+
 
 def _goal_payload(goal: IncomeGoal) -> dict:
     return {
@@ -125,9 +144,9 @@ def _goal_payload(goal: IncomeGoal) -> dict:
         "currency": goal.currency,
         "environment": goal.environment,
         "period": goal.period,
-        "effective_from": goal.effective_from.isoformat(),
+        "effective_from": _stored_utc(goal.effective_from).isoformat(),
         "effective_until": (
-            goal.effective_until.isoformat() if goal.effective_until else None
+            _stored_utc(goal.effective_until).isoformat() if goal.effective_until else None
         ),
         "is_active": goal.is_active,
         "created_at": goal.created_at.isoformat(),
@@ -141,7 +160,7 @@ def _movement_payload(movement: CapitalMovement) -> dict:
         "amount": str(movement.amount),
         "currency": movement.currency,
         "environment": movement.environment,
-        "occurred_at": movement.occurred_at.isoformat(),
+        "occurred_at": _stored_utc(movement.occurred_at).isoformat(),
         "reference": movement.reference,
         "notes": movement.notes,
         "created_by": movement.created_by,
@@ -152,8 +171,8 @@ def _evaluation_payload(item: GoalEvaluation) -> dict:
     return {
         "id": str(item.id),
         "goal_id": str(item.goal_id),
-        "period_start": item.period_start.isoformat(),
-        "period_end": item.period_end.isoformat(),
+        "period_start": _stored_utc(item.period_start).isoformat(),
+        "period_end": _stored_utc(item.period_end).isoformat(),
         "opening_capital": str(item.opening_capital),
         "target_amount": str(item.target_amount),
         "currency": item.currency,
@@ -164,7 +183,7 @@ def _evaluation_payload(item: GoalEvaluation) -> dict:
         "capital_withdrawals": str(item.capital_withdrawals),
         "closing_capital": str(item.closing_capital),
         "target_met": item.target_met,
-        "evaluated_at": item.evaluated_at.isoformat(),
+        "evaluated_at": _stored_utc(item.evaluated_at).isoformat(),
         "evaluated_by": item.evaluated_by,
         "realized_pnl_source": "CLOSED_JOURNAL_TRADES",
     }
@@ -321,6 +340,10 @@ def list_capital_movements(
         _require_aware(period_start, "period_start")
     if period_end is not None:
         _require_aware(period_end, "period_end")
+    if period_start is not None:
+        period_start = _as_utc(period_start)
+    if period_end is not None:
+        period_end = _as_utc(period_end)
     if period_start is not None and period_end is not None and period_end <= period_start:
         raise HTTPException(status_code=422, detail="period_end must follow period_start.")
 
