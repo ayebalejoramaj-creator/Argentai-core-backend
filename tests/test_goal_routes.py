@@ -257,6 +257,7 @@ def test_goal_evaluation_fails_closed_for_incomplete_closed_trade_pnl():
             json={
                 "period_start": "2027-01-01T00:00:00Z",
                 "period_end": "2027-02-01T00:00:00Z",
+                "opening_capital": "5000",
             },
         )
         assert evaluation.status_code == 409
