@@ -73,6 +73,7 @@ def test_goal_api_rejects_incomplete_growth_basis():
             json={
                 "opening_capital": "500000",
                 "currency": "UGX",
+                "environment": "DEMO",
                 "period": "MONTHLY",
                 "effective_from": "2027-01-01T00:00:00Z",
             },
@@ -92,6 +93,7 @@ def test_capital_ledger_and_evaluation_keep_deposits_separate_from_profit():
                 "opening_capital": "500000",
                 "target_rate": "0.25",
                 "currency": "UGX",
+                "environment": "DEMO",
                 "period": "MONTHLY",
                 "effective_from": "2027-01-01T00:00:00Z",
             },
