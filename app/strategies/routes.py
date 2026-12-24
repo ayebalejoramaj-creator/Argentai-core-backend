@@ -19,6 +19,7 @@ from app.intelligence.processor import IntelligenceProcessor
 from app.knowledge.service import KnowledgeService
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
+from app.risk.portfolio_advisories import build_portfolio_correlation_advisory
 from app.strategies.service import StrategyAnalysisService
 
 router = APIRouter(prefix="/api/v1/strategies", tags=["Strategies"])
@@ -54,6 +55,17 @@ def _evaluation_payload(item) -> dict:
             else None
         ),
         "error": item.error,
+    }
+
+
+def _unavailable_correlation_advisory(reason: str) -> dict:
+    return {
+        "status": "UNAVAILABLE",
+        "reason": reason,
+        "minimum_aligned_returns": 30,
+        "comparisons": [],
+        "history_quality": [],
+        "advisory_only": True,
     }
 
 
@@ -180,6 +192,29 @@ async def analyse_strategies(
             ),
         ) from exc
 
+    # Correlation is a read-only advisory. A savepoint keeps an unavailable
+    # history query from disturbing the authoritative risk-ledger transaction.
+    open_instruments = [
+        name
+        for name, count in account_state.instrument_open_positions.items()
+        if count > 0
+    ]
+    try:
+        with session.begin_nested():
+            portfolio_correlation_advisory = build_portfolio_correlation_advisory(
+                session,
+                candidate_instrument=instrument,
+                open_instruments=open_instruments,
+                provider_name=provider_name,
+                timeframe=timeframe,
+                start=start,
+                end=end,
+            )
+    except Exception:
+        portfolio_correlation_advisory = _unavailable_correlation_advisory(
+            "PERSISTED_HISTORY_LOOKUP_FAILED"
+        )
+
     # Only a single unambiguous active goal is allowed to influence ordering.
     active_goal = matching_goals[0] if len(matching_goals) == 1 else None
     goal_period = active_goal.period if active_goal is not None else None
@@ -264,6 +299,7 @@ async def analyse_strategies(
                     requested_by=owner.id,
                     environment=request.environment,
                     risk_currency=request.risk_policy.account_currency,
+                    portfolio_correlation_advisory=portfolio_correlation_advisory,
                 )
                 approval_ids[index] = str(approval.id)
         session.commit()
@@ -278,6 +314,7 @@ async def analyse_strategies(
     for index, item in enumerate(result.evaluations):
         payload = _evaluation_payload(item)
         payload["approval_id"] = approval_ids.get(index)
+        payload["portfolio_correlation_advisory"] = portfolio_correlation_advisory
         evaluations.append(payload)
     return {
         "status": "success",
@@ -303,6 +340,7 @@ async def analyse_strategies(
             for evidence_status in EvidenceStatus
         },
         "evaluations": evaluations,
+        "portfolio_correlation_advisory": portfolio_correlation_advisory,
         "goal_context": goal_context,
         "strategy_horizon_priority": (
             [item.value for item in horizon_priority_for_goal_period(goal_period)]
