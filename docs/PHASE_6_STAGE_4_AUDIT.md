@@ -303,9 +303,34 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 ### Verification status
 - Added/updated ledger tests for open journal positions, mixed risk currencies, active proposal reservations, and incomplete proposal metadata.
 - Code commits: `64caeae5`, `b7a5593c`, `aae3553c`.
-- CI has not yet run against the latest code commit. Do not treat this increment as CI-verified until the branch's PostgreSQL migration, pytest and Ruff workflow completes successfully.
+- CI run [51605806383](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51605806383), formatting-fix commit `d240f90d585c762ce57326b0d56384edcac722a3`: PostgreSQL migration verification passed, **269 tests passed**, and Ruff passed.
 
 ### Remaining work
 - Define and approve explicit concentration limits before instrument exposure can become a rejection rule.
 - Add aligned historical-return collection and a statistically defined correlation methodology before claiming portfolio correlation controls.
 - Continue to preserve the global currency-scoped stop-risk budget and the two-position cap.
+
+
+## Implementation update — synchronized return-correlation calculator (2026-12-24)
+
+### Repository findings
+- Market candles are persisted in `market_data_records` with provider, instrument, timeframe, observation timestamp, received timestamp, OHLC values, and source reference.
+- The protected `/api/v1/market-data/collect` endpoint can collect and persist one instrument/timeframe at a time. Its current request lookback is limited to 168 hours.
+- The strategy-analysis route collects candles for the requested instrument for the current analysis but does not persist those fetched candles. Portfolio correlation therefore cannot yet be treated as an integrated, continuously available risk control.
+- Existing data collection and strategy-analysis paths do not provide a common synchronized multi-instrument return series. No correlation threshold or minimum-sample policy is defined in the repository.
+
+### Implemented
+- Added `app/risk/correlation.py` as a pure measurement utility for pairwise Pearson correlation of synchronized log returns.
+- Requires one explicit provider and timeframe; refuses mixed-source or mixed-timeframe input.
+- Uses only exact adjacent fixed-duration intervals. Missing candle intervals are skipped rather than bridged, preventing an artificial multi-period return from being treated as a single-period return.
+- Requires the caller to supply `minimum_observations`; no sample-size policy or correlation rejection threshold is invented.
+- Reports insufficient aligned observations and zero-variance series as unavailable correlation values, not as zero correlation.
+- Supports fixed intervals from 1 minute through 1 week. Monthly intervals are deliberately unsupported because month lengths vary.
+- Added unit tests for positive and inverse correlation, missing intervals, mixed provider rejection, zero variance, unsupported timeframe, and explicit sample-size requirements.
+
+### Boundaries
+- The calculator is not yet connected to the journal's open-instrument inventory, persisted market-data queries, strategy analysis, or the central risk gate.
+- It is a measurement foundation only. No concentration threshold, correlation cluster limit, portfolio rejection, or safety claim is implemented.
+- Before integration, the system still needs a supported multi-instrument history collection/read path, a defined observation/sample policy, freshness and provenance rules, and an explicitly approved correlation/concentration policy.
+- No database migration, Production deployment, Production database change, PR merge, or broker execution was performed.
+- The new calculator and tests are awaiting their own CI run; do not describe this increment as verified until that workflow succeeds.
