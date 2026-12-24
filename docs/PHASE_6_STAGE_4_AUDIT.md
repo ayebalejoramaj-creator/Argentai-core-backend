@@ -191,3 +191,27 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - Basic two-session PostgreSQL lock contention is now integration-tested. High-concurrency/load testing and a Neon-hosted concurrency run remain separate future validation; do not describe this as a full load test.
 
 - 2026-12-24: Added a two-connection PostgreSQL advisory-lock contention integration test. Run [51601556685](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51601556685), commit `9be0169e859b8fac10f4cc581713185f3160752d`: PostgreSQL 16 service and Alembic verification passed; 261 tests passed including the new concurrent lock test; Ruff passed. This is PostgreSQL CI integration coverage, not a Neon-specific load benchmark.
+
+
+## Implementation update — goal-aware strategy horizon priority (2026-12-24)
+
+### Repository findings
+- Income goals were persisted and evaluated independently, but strategy analysis did not read an active goal.
+- Strategy engines already declare SHORT_TERM, INTRADAY, or LONG_TERM horizons.
+- StrategyCoordinator already allocates risk sequentially, so evaluation order also determines which eligible proposal is assessed first when risk budget is constrained.
+
+### Implemented
+- Added `app/goals/strategy_priority.py` with an explicit, tested horizon-order mapping for DAILY, WEEKLY, MONTHLY, and YEARLY goals.
+- Strategy analysis now reads active goals matching the account currency and current effective window.
+- Only one unambiguous active matching goal may influence strategy ordering. No matching goal or multiple matching goals preserves the existing default order.
+- Goal context and the applied horizon order are included in the analysis response.
+- The goal changes evaluation/allocation order only. It does not change risk policy, sizing, minimum reward-to-risk, evidence validation, human approval, or execution authority.
+
+### Tests and verification
+- Added tests for every supported goal-period mapping, invalid goal periods, constrained-budget ordering, and route-level goal selection.
+- CI for the latest code commit `375686b1febdcf0034bd2ce3373c30ff1d1993fc` is running: [GitHub Actions run 51602114901](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51602114901).
+- Do not mark this implementation complete until migration verification, all tests, and Ruff pass.
+
+### Design boundary
+- Goal progress is not calculated from trades because the existing goal evaluation flow uses owner-reported P&L snapshots and journal P&L is not yet safely aggregated into a single verified goal ledger.
+- No profitability or goal-achievement inference is made from the prioritisation mapping.
