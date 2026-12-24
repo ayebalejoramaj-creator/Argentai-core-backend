@@ -1,13 +1,51 @@
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
 
 from app.goals.strategy_priority import horizon_priority_for_goal_period
+from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.risk.manager import AccountRiskState, CentralRiskManager, RiskPolicy
-from app.strategies.contracts import StrategyHorizon
+from app.strategies.contracts import (
+    EvidenceReference,
+    SignalDecision,
+    StrategyHorizon,
+    StrategySignal,
+)
 from app.strategies.coordinator import StrategyCoordinator
+from app.strategies.engine import StrategyMarketContext
 
-from tests.test_strategy_coordinator import StubEngine
+
+class PriorityTestEngine:
+    strategy_version = "1.0.0"
+
+    def __init__(self, name, horizon):
+        self.strategy_name = name
+        self.horizon = horizon
+
+    def generate(self, context: StrategyMarketContext) -> StrategySignal:
+        evidence = EvidenceReference(
+            evidence_type=EvidenceType.MARKET_CANDLE,
+            source="test_provider",
+            observed_at=datetime.now(UTC),
+            verification_status=EvidenceStatus.VERIFIED,
+            is_fresh=True,
+            quality_score=Decimal("0.95"),
+        )
+        return StrategySignal(
+            instrument=context.instrument,
+            timeframe=context.timeframe,
+            horizon=self.horizon,
+            strategy_name=self.strategy_name,
+            strategy_version=self.strategy_version,
+            decision=SignalDecision.BUY,
+            rationale="Priority ordering test only.",
+            confidence=Decimal("0.8"),
+            proposed_entry=Decimal("1.1000"),
+            proposed_stop_loss=Decimal("1.0950"),
+            proposed_take_profit=Decimal("1.1100"),
+            evidence=(evidence,),
+        )
 
 
 @pytest.mark.parametrize(
@@ -57,14 +95,8 @@ def test_unknown_goal_period_is_rejected():
 
 
 def test_goal_priority_changes_allocation_order_not_risk_limits():
-    short_term = StubEngine()
-    short_term.strategy_name = "short_term"
-    short_term.horizon = StrategyHorizon.SHORT_TERM
-
-    intraday = StubEngine()
-    intraday.strategy_name = "intraday"
-    intraday.horizon = StrategyHorizon.INTRADAY
-
+    short_term = PriorityTestEngine("short_term", StrategyHorizon.SHORT_TERM)
+    intraday = PriorityTestEngine("intraday", StrategyHorizon.INTRADAY)
     policy = RiskPolicy(
         account_currency="UGX",
         capital=Decimal("500000"),
