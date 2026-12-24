@@ -28,6 +28,10 @@ class IncomeGoal(TimestampMixin, Base):
         CheckConstraint("target_amount > 0", name="positive_target_amount"),
         CheckConstraint("length(currency) = 3", name="three_letter_currency"),
         CheckConstraint(
+            "environment IS NULL OR environment IN ('DEMO', 'LIVE', 'BACKTEST')",
+            name="valid_environment",
+        ),
+        CheckConstraint(
             "period IN ('DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY')",
             name="valid_period",
         ),
@@ -71,6 +75,7 @@ class IncomeGoal(TimestampMixin, Base):
         nullable=True,
     )
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    environment: Mapped[str | None] = mapped_column(String(20), nullable=True)
     period: Mapped[str] = mapped_column(String(10), nullable=False)
     effective_from: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -97,6 +102,7 @@ class CapitalMovement(TimestampMixin, Base):
         CheckConstraint("length(currency) = 3", name="three_letter_currency"),
         Index("ix_capital_movements_occurred_at", "occurred_at"),
         Index("ix_capital_movements_currency_occurred_at", "currency", "occurred_at"),
+        Index("ix_capital_movements_environment_currency_time", "environment", "currency", "occurred_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -107,6 +113,7 @@ class CapitalMovement(TimestampMixin, Base):
     movement_type: Mapped[str] = mapped_column(String(20), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    environment: Mapped[str | None] = mapped_column(String(20), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_by: Mapped[str] = mapped_column(String(100), nullable=False)
     reference: Mapped[str | None] = mapped_column(String(150), nullable=True)
@@ -131,6 +138,10 @@ class GoalEvaluation(Base):
         CheckConstraint("deposits >= 0", name="nonnegative_deposits"),
         CheckConstraint("period_end > period_start", name="valid_period_window"),
         CheckConstraint("length(currency) = 3", name="three_letter_currency"),
+        CheckConstraint(
+            "environment IS NULL OR environment IN ('DEMO', 'LIVE', 'BACKTEST')",
+            name="valid_environment",
+        ),
         Index("ix_goal_evaluations_goal_evaluated_at", "goal_id", "evaluated_at"),
     )
 
@@ -149,6 +160,7 @@ class GoalEvaluation(Base):
     opening_capital: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     target_amount: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    environment: Mapped[str | None] = mapped_column(String(20), nullable=True)
     realized_pnl: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     deposits: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
     profit_withdrawals: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
