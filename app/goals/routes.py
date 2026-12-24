@@ -372,7 +372,12 @@ def create_goal_evaluation(
                     "goal evaluation was stopped."
                 ),
             )
-        if not (request.period_start <= trade.closed_at < request.period_end):
+        closed_at = trade.closed_at
+        if closed_at.tzinfo is None or closed_at.utcoffset() is None:
+            # SQLite drops timezone metadata on round-trip; journal timestamps
+            # are accepted only with an explicit timezone at the API boundary.
+            closed_at = closed_at.replace(tzinfo=UTC)
+        if not (request.period_start <= closed_at < request.period_end):
             continue
         if trade.realized_pnl is None or not trade.pnl_currency:
             raise HTTPException(
