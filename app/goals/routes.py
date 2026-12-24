@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/v1/goals", tags=["Goals and Capital"])
 
 GoalPeriod = Literal["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]
 MovementType = Literal["DEPOSIT", "PROFIT_WITHDRAWAL", "CAPITAL_WITHDRAWAL"]
+EnvironmentType = Literal["DEMO", "LIVE", "BACKTEST"]
 
 
 class GoalCreateRequest(BaseModel):
