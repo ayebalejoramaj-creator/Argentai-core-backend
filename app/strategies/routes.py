@@ -242,6 +242,12 @@ async def analyse_strategies(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Intelligence evidence could not be assembled; analysis was stopped.",
+        ) from exc
 
     approval_ids: dict[int, str] = {}
     try:
