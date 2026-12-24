@@ -12,6 +12,7 @@ from app.approvals.service import create_review_request
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 from app.goals.models import IncomeGoal
+from app.goals.strategy_priority import horizon_priority_for_goal_period
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
 from app.strategies.service import StrategyAnalysisService
