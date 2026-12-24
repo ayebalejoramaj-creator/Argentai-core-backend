@@ -27,6 +27,9 @@ def create_review_request(
     signal: StrategySignal,
     risk_assessment: RiskAssessment,
     requested_by: str,
+    environment: str,
+    risk_currency: str,
+    portfolio_correlation_advisory: dict | None = None,
     expires_in: timedelta = timedelta(minutes=15),
 ) -> ApprovalRecord:
     """Save an eligible proposal and create a time-limited review request."""
@@ -35,12 +38,23 @@ def create_review_request(
         raise ValueError("A valid requester identity is required.")
     if expires_in <= timedelta(0):
         raise ValueError("Review-request expiry must be in the future.")
+    if environment not in {"DEMO", "LIVE", "BACKTEST"}:
+        raise ValueError("A valid proposal environment is required.")
+    normalized_currency = risk_currency.strip().upper()
+    if (
+        len(normalized_currency) != 3
+        or not normalized_currency.isascii()
+        or not normalized_currency.isalpha()
+    ):
+        raise ValueError("A valid risk reservation currency is required.")
     if signal.decision == SignalDecision.NO_TRADE:
         raise ValueError("NO_TRADE signals cannot be submitted for review.")
     if not risk_assessment.eligible_for_human_review:
         raise ValueError("A proposal that failed risk checks cannot be submitted.")
-    if risk_assessment.position_size_units is None:
-        raise ValueError("A calculated position size is required for review.")
+    if risk_assessment.position_size_units is None or risk_assessment.position_size_units <= 0:
+        raise ValueError("A positive calculated position size is required for review.")
+    if risk_assessment.risk_budget <= 0:
+        raise ValueError("A positive risk reservation is required for review.")
 
     decision = TradeDecision(
         instrument=signal.instrument,
@@ -67,24 +81,32 @@ def create_review_request(
     session.add(decision)
     session.flush()
 
+    requested_action = {
+        "action": "REVIEW_PROPOSAL_ONLY",
+        "instrument": signal.instrument,
+        "decision": signal.decision.value,
+        "environment": environment,
+        "risk_currency": normalized_currency,
+        "position_size_units": str(risk_assessment.position_size_units),
+        "risk_budget": str(risk_assessment.risk_budget),
+        "reward_risk_ratio": (
+            str(risk_assessment.reward_risk_ratio)
+            if risk_assessment.reward_risk_ratio is not None
+            else None
+        ),
+        "warnings": [warning.value for warning in risk_assessment.warnings],
+        "execution_enabled": False,
+    }
+    if portfolio_correlation_advisory is not None:
+        requested_action["portfolio_correlation_advisory"] = (
+            portfolio_correlation_advisory
+        )
+
     approval = ApprovalRecord(
         decision_id=decision.id,
         action_type="STRATEGY_PROPOSAL_REVIEW",
         status=PENDING,
-        requested_action={
-            "action": "REVIEW_PROPOSAL_ONLY",
-            "instrument": signal.instrument,
-            "decision": signal.decision.value,
-            "position_size_units": str(risk_assessment.position_size_units),
-            "risk_budget": str(risk_assessment.risk_budget),
-            "reward_risk_ratio": (
-                str(risk_assessment.reward_risk_ratio)
-                if risk_assessment.reward_risk_ratio is not None
-                else None
-            ),
-            "warnings": [warning.value for warning in risk_assessment.warnings],
-            "execution_enabled": False,
-        },
+        requested_action=requested_action,
         request_reason=signal.rationale,
         requested_by=requester,
         expires_at=datetime.now(UTC) + expires_in,

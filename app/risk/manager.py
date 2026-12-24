@@ -19,6 +19,7 @@ class RiskWarning(StrEnum):
 class RiskRejection(StrEnum):
     NO_TRADE = "NO_TRADE"
     INVALID_RISK_INPUT = "INVALID_RISK_INPUT"
+    ACCOUNT_LEDGER_INCOMPLETE = "ACCOUNT_LEDGER_INCOMPLETE"
     DAILY_LOSS_LIMIT = "DAILY_LOSS_LIMIT"
     WEEKLY_LOSS_LIMIT = "WEEKLY_LOSS_LIMIT"
     MAX_OPEN_TRADES = "MAX_OPEN_TRADES"
@@ -53,13 +54,18 @@ class RiskPolicy(BaseModel):
 
 
 class AccountRiskState(BaseModel):
-    """Losses are positive amounts, sourced from the authoritative account ledger."""
+    """Losses and reservations sourced from the account's authoritative ledger."""
 
     model_config = ConfigDict(frozen=True)
 
     daily_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     weekly_loss: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     open_trades: int = Field(default=0, ge=0)
+    pending_proposals: int = Field(default=0, ge=0)
+    open_risk_reserved: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
+    instrument_open_positions: dict[str, int] = Field(default_factory=dict)
+    instrument_risk_reserved: dict[str, Decimal] = Field(default_factory=dict)
+    ledger_complete: bool = True
 
 
 class RiskAssessment(BaseModel):
@@ -99,6 +105,9 @@ class CentralRiskManager:
                 risk_budget=Decimal("0"),
             )
 
+        if not account_state.ledger_complete:
+            reasons.append(RiskRejection.ACCOUNT_LEDGER_INCOMPLETE)
+
         if risk_per_unit is None or risk_per_unit <= 0:
             reasons.append(RiskRejection.INVALID_RISK_INPUT)
 
@@ -108,7 +117,9 @@ class CentralRiskManager:
         if account_state.weekly_loss >= self._policy.weekly_loss_limit:
             reasons.append(RiskRejection.WEEKLY_LOSS_LIMIT)
 
-        if account_state.open_trades >= self._policy.max_open_trades:
+        if (
+            account_state.open_trades + account_state.pending_proposals
+        ) >= self._policy.max_open_trades:
             reasons.append(RiskRejection.MAX_OPEN_TRADES)
 
         if any(
@@ -130,10 +141,18 @@ class CentralRiskManager:
         reward_risk = reward_distance / stop_distance
 
         if reward_risk < self._policy.minimum_reward_risk:
-            warnings.append(RiskWarning.BELOW_MINIMUM_REWARD_RISK)
+            reasons.append(RiskRejection.INSUFFICIENT_REWARD_RISK)
 
-        remaining_daily = self._policy.daily_loss_limit - account_state.daily_loss
-        remaining_weekly = self._policy.weekly_loss_limit - account_state.weekly_loss
+        remaining_daily = (
+            self._policy.daily_loss_limit
+            - account_state.daily_loss
+            - account_state.open_risk_reserved
+        )
+        remaining_weekly = (
+            self._policy.weekly_loss_limit
+            - account_state.weekly_loss
+            - account_state.open_risk_reserved
+        )
         risk_budget = max(
             min(
                 self._policy.risk_per_trade,
@@ -142,6 +161,9 @@ class CentralRiskManager:
             ),
             Decimal("0"),
         )
+
+        if risk_budget <= 0:
+            reasons.append(RiskRejection.RISK_BUDGET_EXCEEDED)
 
         position_size: Decimal | None = None
         if risk_per_unit is not None and risk_per_unit > 0:

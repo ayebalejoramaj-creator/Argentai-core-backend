@@ -1,5 +1,10 @@
-"""Default strategy set used by Argentai's strategy coordinator."""
+"""Configured core trading methodologies and supplementary indicators."""
 
+from app.strategies.core_engines import (
+    BreakoutRetestStrategy,
+    RangeTradingStrategy,
+    TrendPullbackStrategy,
+)
 from app.strategies.engine import StrategyEngine
 from app.strategies.initial_engines import (
     IntradayEmaTrendStrategy,
@@ -9,8 +14,11 @@ from app.strategies.initial_engines import (
 
 
 def build_initial_strategy_engines() -> tuple[StrategyEngine, ...]:
-    """Return a fresh instance of each configured initial strategy."""
+    """Return the core methodologies plus supplementary EMA/SMA engines."""
     return (
+        TrendPullbackStrategy(),
+        BreakoutRetestStrategy(),
+        RangeTradingStrategy(),
         ShortTermEmaCrossoverStrategy(),
         IntradayEmaTrendStrategy(),
         LongTermSmaTrendStrategy(),

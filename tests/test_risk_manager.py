@@ -9,7 +9,6 @@ from app.risk.manager import (
     CentralRiskManager,
     RiskPolicy,
     RiskRejection,
-    RiskWarning,
 )
 from app.strategies.contracts import (
     EvidenceReference,
@@ -146,16 +145,16 @@ def test_stale_evidence_blocks_proposal(policy):
     assert RiskRejection.STALE_EVIDENCE in result.rejection_reasons
 
 
-def test_reward_risk_below_policy_is_warning_not_hard_block(policy):
+def test_reward_risk_below_policy_is_hard_rejection(policy):
     result = CentralRiskManager(policy).assess(
         make_signal(target="1.1050"),
         AccountRiskState(),
         risk_per_unit=Decimal("25"),
     )
 
-    assert result.eligible_for_human_review is True
-    assert result.rejection_reasons == ()
-    assert RiskWarning.BELOW_MINIMUM_REWARD_RISK in result.warnings
+    assert result.eligible_for_human_review is False
+    assert RiskRejection.INSUFFICIENT_REWARD_RISK in result.rejection_reasons
+    assert result.reward_risk_ratio == Decimal("1")
 
 
 def test_missing_risk_per_unit_fails_closed(policy):
@@ -205,3 +204,38 @@ def test_loss_beyond_limit_returns_zero_budget_and_blocks(policy):
     assert result.risk_budget == Decimal("0")
     assert result.position_size_units == Decimal("0E-8")
     assert RiskRejection.DAILY_LOSS_LIMIT in result.rejection_reasons
+
+
+def test_open_position_risk_reservation_reduces_new_position_budget(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(open_trades=1, open_risk_reserved=Decimal("500")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is True
+    assert result.risk_budget == Decimal("1250")
+
+
+def test_open_risk_reservation_caps_position_size_to_remaining_daily_budget(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(open_risk_reserved=Decimal("4000")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is True
+    assert result.risk_budget == Decimal("1000")
+    assert result.position_size_units == Decimal("40.00000000")
+
+
+def test_open_risk_reservation_exhausting_daily_budget_blocks_new_position(policy):
+    result = CentralRiskManager(policy).assess(
+        make_signal(),
+        AccountRiskState(open_risk_reserved=Decimal("5000")),
+        risk_per_unit=Decimal("25"),
+    )
+
+    assert result.eligible_for_human_review is False
+    assert result.risk_budget == Decimal("0")
+    assert RiskRejection.RISK_BUDGET_EXCEEDED in result.rejection_reasons

@@ -2,10 +2,18 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
+import app.db.models  # noqa: F401
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.db.base import Base
+from app.db.session import get_db
+from app.knowledge.service import KnowledgeService
 from app.main import app
 from app.market_data.providers import MarketCandle
+from app.news.providers import EconomicEventData, NewsArticleData
 
 
 class FakeRegistry:
@@ -15,6 +23,9 @@ class FakeRegistry:
 
 class FakeIngestion:
     registry = FakeRegistry()
+
+    async def collect_quote(self, *, provider_name, instrument):
+        return None
 
     async def collect_candles(
         self,
@@ -45,18 +56,132 @@ class FakeIngestion:
         return candles
 
 
+class FakeNewsRegistry:
+    def list_providers(self):
+        return ["official_rss", "showmytrades"]
+
+
+class FakeNewsIngestion:
+    registry = FakeNewsRegistry()
+
+    async def collect_news(self, *, provider_name, start, end):
+        now = datetime.now(UTC)
+        return [
+            NewsArticleData(
+                provider=provider_name,
+                external_id="route-news-1",
+                headline="Central bank policy statement",
+                summary="Official statement summary.",
+                url="https://example.test/policy",
+                published_at=now,
+                category="central_bank",
+                received_at=now,
+            )
+        ]
+
+    async def collect_economic_events(self, *, provider_name, start, end):
+        now = datetime.now(UTC)
+        return [
+            EconomicEventData(
+                provider=provider_name,
+                external_id="route-event-1",
+                event_name="Inflation release",
+                country_code="US",
+                currency="USD",
+                scheduled_at=now,
+                actual_value="3.1",
+                forecast_value="3.0",
+                impact_level="high",
+                source_url="https://example.test/calendar",
+                received_at=now,
+            )
+        ]
+
+
+def _install_test_db():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override_get_db():
+        session = factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    return engine
+
+
+def _cleanup(engine):
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+def _analysis_payload():
+    return {
+        "provider_name": "test-provider",
+        "instrument": "EURUSD",
+        "timeframe": "1h",
+        "lookback_hours": 500,
+        "risk_policy": {
+            "account_currency": "USD",
+            "capital": "10000",
+            "risk_per_trade": "25",
+            "daily_loss_limit": "100",
+            "weekly_loss_limit": "300",
+            "max_open_trades": 2,
+            "minimum_reward_risk": "2",
+        },
+        "account_state": {
+            "daily_loss": "99",
+            "weekly_loss": "299",
+            "open_trades": 2,
+            "open_risk_reserved": "99",
+        },
+    }
+
+
 def test_strategy_analysis_endpoint_requires_owner_authentication():
     with TestClient(app) as client:
         response = client.post("/api/v1/strategies/analyse", json={})
-
     assert response.status_code == 401
 
 
-def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypatch):
+def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(monkeypatch):
     monkeypatch.setattr(
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
     )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
+    )
+    engine = _install_test_db()
+    knowledge_session = sessionmaker(bind=engine)()
+    knowledge = KnowledgeService(knowledge_session)
+    source = knowledge.create_source(
+        name="Trusted Central Bank",
+        source_type="OFFICIAL",
+        reference="https://example.test/central-bank",
+        trust_status="TRUSTED",
+    )
+    knowledge.create_document(
+        title="Monetary Policy Reference",
+        category="monetary_policy",
+        document_type="reference",
+        content="Verified central-bank policy reference.",
+        source_name=source.name,
+        source_reference=source.reference,
+        verification_status="VERIFIED",
+    )
+    knowledge_session.commit()
+    knowledge_session.close()
     app.dependency_overrides[require_argentai_owner] = (
         lambda: AuthenticatedUser(id="owner-123")
     )
@@ -65,37 +190,30 @@ def test_strategy_analysis_endpoint_returns_proposals_without_execution(monkeypa
         with TestClient(app) as client:
             response = client.post(
                 "/api/v1/strategies/analyse",
-                json={
-                    "provider_name": "test-provider",
-                    "instrument": "EURUSD",
-                    "timeframe": "1h",
-                    "lookback_hours": 500,
-                    "risk_policy": {
-                        "account_currency": "USD",
-                        "capital": "10000",
-                        "risk_per_trade": "25",
-                        "daily_loss_limit": "100",
-                        "weekly_loss_limit": "300",
-                        "max_open_trades": 2,
-                        "minimum_reward_risk": "2",
-                    },
-                    "account_state": {
-                        "daily_loss": "0",
-                        "weekly_loss": "0",
-                        "open_trades": 0,
-                    },
-                },
+                json=_analysis_payload(),
             )
     finally:
-        app.dependency_overrides.clear()
+        _cleanup(engine)
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["candles_received"] == 60
-    assert len(payload["evaluations"]) == 3
-    assert payload["account_state_source"] == (
-        "REQUEST_SUPPLIED_NOT_LEDGER_VERIFIED"
-    )
+    assert payload["quotes_received"] == 0
+    assert payload["news_received"] == 1
+    assert payload["economic_events_received"] == 1
+    assert payload["knowledge_references_received"] == 1
+    assert payload["evidence_status_counts"]["verified"] == 1
+    assert payload["evidence_status_counts"]["unverified"] == 62
+    assert len(payload["evaluations"]) == 6
+    assert all(item["market_regime"] for item in payload["evaluations"])
+    assert all(item["market_regime_reason"] for item in payload["evaluations"])
+    assert payload["account_state_source"] == "PERSISTENT_JOURNAL_LEDGER"
+    assert payload["request_account_state_ignored"] is True
+    assert payload["pending_proposals_reserved"] == 0
+    assert payload["account_state"]["daily_loss"] == "0"
+    assert payload["account_state"]["weekly_loss"] == "0"
+    assert payload["account_state"]["open_trades"] == 0
+    assert payload["ledger_complete"] is True
     assert payload["risk_per_unit_source"] == "NOT_CONFIGURED"
     assert payload["human_approval_required"] is True
     assert payload["trade_created"] is False
@@ -122,6 +240,11 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
     )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
+    )
+    engine = _install_test_db()
     app.dependency_overrides[require_argentai_owner] = (
         lambda: AuthenticatedUser(id="owner-123")
     )
@@ -132,23 +255,10 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
         with TestClient(app) as client:
             response = client.post(
                 "/api/v1/strategies/analyse",
-                json={
-                    "provider_name": "test-provider",
-                    "instrument": "EURUSD",
-                    "timeframe": "1h",
-                    "risk_policy": {
-                        "account_currency": "USD",
-                        "capital": "10000",
-                        "risk_per_trade": "25",
-                        "daily_loss_limit": "100",
-                        "weekly_loss_limit": "300",
-                        "max_open_trades": 2,
-                        "minimum_reward_risk": "2",
-                    },
-                },
+                json=_analysis_payload(),
             )
     finally:
-        app.dependency_overrides.clear()
+        _cleanup(engine)
         if previous_resolver is None:
             delattr(app.state, "risk_per_unit_resolver")
         else:
@@ -156,7 +266,9 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["risk_per_unit_source"] == "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
+    assert payload["risk_per_unit_source"] == (
+        "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
+    )
     directional = [
         item for item in payload["evaluations"]
         if item["signal"] and item["signal"]["decision"] != "NO_TRADE"
@@ -173,3 +285,58 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
     assert payload["trade_created"] is False
     assert payload["order_submitted"] is False
     assert payload["execution_enabled"] is False
+
+
+def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_market_data_ingestion_service",
+        FakeIngestion,
+    )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
+    )
+    engine = _install_test_db()
+    app.dependency_overrides[require_argentai_owner] = (
+        lambda: AuthenticatedUser(id="owner-123")
+    )
+
+    try:
+        with TestClient(app) as client:
+            goal_response = client.post(
+                "/api/v1/goals",
+                json={
+                    "target_amount": "1000",
+                    "currency": "USD",
+                    "environment": "DEMO",
+                    "period": "MONTHLY",
+                    "effective_from": "2026-01-01T00:00:00Z",
+                },
+            )
+            assert goal_response.status_code == 201
+
+            response = client.post(
+                "/api/v1/strategies/analyse",
+                json=_analysis_payload(),
+            )
+    finally:
+        _cleanup(engine)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["goal_context"]["goal_priority_applied"] is True
+    assert payload["goal_context"]["period"] == "MONTHLY"
+    assert payload["goal_context"]["currency"] == "USD"
+    assert payload["strategy_horizon_priority"] == [
+        "INTRADAY",
+        "LONG_TERM",
+        "SHORT_TERM",
+    ]
+    assert payload["evaluations"][0]["strategy_name"] in {
+        "core_breakout_retest",
+        "core_range_trading",
+        "intraday_ema_20_50",
+    }
+    assert payload["human_approval_required"] is True
+    assert payload["trade_created"] is False
+    assert payload["order_submitted"] is False
