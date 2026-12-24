@@ -334,3 +334,10 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - Before integration, the system still needs a supported multi-instrument history collection/read path, a defined observation/sample policy, freshness and provenance rules, and an explicitly approved correlation/concentration policy.
 - No database migration, Production deployment, Production database change, PR merge, or broker execution was performed.
 - The new calculator and tests are awaiting their own CI run; do not describe this increment as verified until that workflow succeeds.
+
+
+### Correlation calculator CI correction — 2026-12-24
+
+- Initial correlation-calculator CI run [51606108284](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51606108284) completed with migration verification passed and 274 tests passed, 1 failed. The only failure was an exact-equality assertion for inverse correlation: Decimal rounding produced -0.9999999999999999999999999996 rather than exactly -1.
+- Corrected the test to assert a tight Decimal tolerance around -1; production calculation logic was not changed.
+- Correction commit: `f934d70bfee217614eaa8b82fe96c3b9449f4e59`. Awaiting a fresh CI run; correlation calculator is not yet marked CI-verified.
