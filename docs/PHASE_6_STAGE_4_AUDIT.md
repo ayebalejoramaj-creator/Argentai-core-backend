@@ -242,3 +242,32 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 ### Boundaries
 - This creates environment-separated goal accounting, but does not establish broker statement reconciliation or independently verify owner-entered capital movements.
 - Historical goals, capital movements, and evaluation snapshots remain unassigned until their environment can be established from reliable evidence; they are not silently reclassified.
+
+
+## Implementation update — strategy analysis evidence integration (2026-12-24)
+
+### Repository findings
+- The strategy-analysis route previously collected candles only and passed empty article, event, and quote collections to the intelligence processor.
+- The application already registered public news and economic-calendar providers in `app.main` lifespan state.
+- The intelligence assembler already supported news, economic events, candles, quotes, and stored knowledge references, with provenance and freshness metadata.
+- Market, news, and economic-event evidence is deliberately assembled as UNVERIFIED. No provider-level trust/verification policy exists that would justify promoting those sources.
+- The central risk gate rejects directional proposals when their signal evidence is unverified or stale.
+
+### Implemented
+- Strategy analysis now collects candles and an optional live quote from the selected market-data provider, news from the selected registered news provider, and economic events from the selected registered calendar provider.
+- Default providers are `official_rss` for news and `showmytrades` for the calendar; both remain selectable from the registered provider list.
+- Collection runs concurrently. If any requested collection path errors, analysis stops with a gateway error before strategy evaluation or review-request reservation.
+- Strategy analysis now loads stored knowledge documents and source trust metadata through `KnowledgeService` and the existing intelligence assembler.
+- The response reports candle, quote, news, event, and knowledge counts, plus evidence verification-status counts.
+- Added route tests with fake providers and a stored VERIFIED knowledge document from a TRUSTED source. The test confirms news and events enter the intelligence context, while incoming candle/news/event records remain unverified.
+- Intelligence assembly failures now fail closed and do not continue to proposal creation.
+
+### Verification
+- CI run [51605182535](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51605182535), code commit `24c690b31e04b75872091a3148c21a1f4429ff36`: PostgreSQL migration verification passed; **269 tests passed** (one existing Starlette/httpx deprecation warning); Ruff passed.
+- The test suite verifies that the route includes stored knowledge, news, and calendar data without changing the unverified status of the new provider evidence.
+
+### Boundaries
+- This change assembles and exposes additional evidence; it does not make the strategy engines interpret headlines or event outcomes as directional signals.
+- No provider evidence was automatically marked VERIFIED or TRUSTED. The central risk gate and human-approval requirement remain unchanged; unverified evidence continues to block directional review eligibility.
+- News and event records fetched during a strategy-analysis request are used in that request's intelligence context; this path does not persist those fetched records. The separate news and economic-event collection endpoints retain their existing persistence behaviour.
+- No new provider trust policy, backtest result, profitability claim, Production deployment, Production migration, PR merge, or broker execution was introduced.
