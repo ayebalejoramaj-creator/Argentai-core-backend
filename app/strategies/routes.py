@@ -112,6 +112,7 @@ async def analyse_strategies(
             select(IncomeGoal).where(
                 IncomeGoal.is_active.is_(True),
                 IncomeGoal.currency == request.risk_policy.account_currency.upper(),
+                IncomeGoal.environment == request.environment,
                 IncomeGoal.effective_from <= end,
                 (IncomeGoal.effective_until.is_(None))
                 | (IncomeGoal.effective_until > end),
@@ -136,6 +137,7 @@ async def analyse_strategies(
             "period": active_goal.period,
             "target_amount": str(active_goal.target_amount),
             "currency": active_goal.currency,
+            "environment": active_goal.environment,
             "target_rate": (
                 str(active_goal.target_rate)
                 if active_goal.target_rate is not None
