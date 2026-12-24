@@ -343,7 +343,10 @@ def create_goal_evaluation(
     if goal.environment is None:
         raise HTTPException(
             status_code=409,
-            detail="This legacy goal has no verified environment; create a scoped goal before evaluating it.",
+            detail=(
+                "This legacy goal has no verified environment; create a scoped "
+                "goal before evaluating it."
+            ),
         )
 
     movements = session.scalars(
