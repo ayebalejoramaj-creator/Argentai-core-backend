@@ -72,7 +72,7 @@ The bullets in the original baseline section below describe the repository at th
 - Strategy evaluation order can be influenced by one unambiguous active goal in the same environment and currency. Goal priority changes ordering only, not risk limits or approval authority.
 
 ### Remaining Stage 4 limitations
-- Portfolio correlation and instrument-level aggregate exposure are not yet calculated. The open-position cap and reserved-risk budget are not a substitute for correlation-aware portfolio controls.
+- Statistical portfolio correlation is not yet calculated. The latest implementation adds journal-backed instrument-level position and risk aggregation as an exposure inventory, but it does not yet enforce an instrument concentration threshold or infer correlation.
 - Risk policy limits are still supplied in the owner-protected analysis request rather than loaded from a server-managed policy store.
 - Evidence from news and economic-event providers is explicitly unverified unless source-trust records establish otherwise. Do not imply that ingestion alone verifies a source.
 - PostgreSQL advisory-lock contention has an integration test, but high-concurrency/load testing and a Neon-hosted concurrency run have not been completed.
@@ -289,3 +289,23 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - The latest branch-head CI run [51605182535](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51605182535) completed successfully: PostgreSQL migration verification, test suite and Ruff checks all passed. The preceding recorded Stage 4/5 verification runs remain listed in their implementation entries.
 - Phase Six Stage Four remains the active strategy-system audit/editing scope. The Stage Five goal and capital-accounting work is already present in this branch and is recorded below; this reconciliation does not restart it or relabel it as another phase.
 - No merge, Production deployment, Production database migration, or broker execution was performed.
+
+
+## Implementation update — instrument-level exposure inventory (2026-12-24)
+
+### Implemented
+- `AccountRiskState` now exposes per-instrument open-position counts and risk reservations.
+- The authoritative ledger aggregates open journal positions and unconsumed active proposal reservations by normalized instrument.
+- Risk amounts are added to an instrument's reserved-risk total only when their explicit risk currency matches the selected account policy currency. Positions and proposals in other currencies still appear in instrument position counts, but their risk values are not converted or combined.
+- An active proposal missing an instrument identifier makes the ledger incomplete; the system does not guess its instrument.
+- No new database schema or migration was required. The inventory is diagnostic/accounting data only; no unapproved concentration threshold has been invented and no statistical correlation is claimed.
+
+### Verification status
+- Added/updated ledger tests for open journal positions, mixed risk currencies, active proposal reservations, and incomplete proposal metadata.
+- Code commits: `64caeae5`, `b7a5593c`, `aae3553c`.
+- CI has not yet run against the latest code commit. Do not treat this increment as CI-verified until the branch's PostgreSQL migration, pytest and Ruff workflow completes successfully.
+
+### Remaining work
+- Define and approve explicit concentration limits before instrument exposure can become a rejection rule.
+- Add aligned historical-return collection and a statistically defined correlation methodology before claiming portfolio correlation controls.
+- Continue to preserve the global currency-scoped stop-risk budget and the two-position cap.
