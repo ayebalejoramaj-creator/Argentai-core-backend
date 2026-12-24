@@ -216,3 +216,29 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 ### Design boundary
 - Goal progress is not calculated from trades because the existing goal evaluation flow uses owner-reported P&L snapshots and journal P&L is not yet safely aggregated into a single verified goal ledger.
 - No profitability or goal-achievement inference is made from the prioritisation mapping.
+
+
+## Implementation update — environment-isolated, journal-backed goal accounting (2026-12-24)
+
+### Repository findings
+- Income goals and capital movements previously had no environment field.
+- Goal evaluations accepted owner-entered realised P&L, even though the trade journal already persisted realised P&L and its explicit currency.
+- Strategy horizon prioritisation matched active goals by currency only, which could allow a goal from another environment to influence analysis ordering.
+
+### Implemented
+- Added Alembic revision `f2a7c9d1e5b3` to add an environment field to income goals, capital movements, and goal-evaluation snapshots, plus a scoped capital-movement index.
+- New goal and capital-movement writes require an explicit `DEMO`, `LIVE`, or `BACKTEST` environment. Capital-movement reads also require an environment filter.
+- Historical rows are left with `environment = NULL`; no unsupported assumption or backfill assigns them to DEMO. Legacy goals without an environment cannot be evaluated or used to prioritize strategies.
+- Goal revisions must preserve environment as well as currency and period.
+- New goal evaluations no longer accept owner-reported P&L. Realised P&L is summed from closed journal trades in the same environment and evaluation window, and only trades whose explicit P&L currency matches the goal currency contribute. No currency conversion is performed.
+- Closed trades with missing closure timestamps, or in-period trades with missing P&L/currency, stop evaluation with a conflict instead of silently understating or overstating results.
+- Deposits and withdrawals are included only when environment and currency match the goal. Strategy horizon prioritisation now selects goals from the same environment as the analysis request.
+- Tests verify that LIVE trades/deposits do not affect a DEMO evaluation and that incomplete journal P&L fails closed.
+
+### Verification
+- CI run [51604543957](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51604543957), code commit `7af46bc29b9df775448ef01b421c89ddf31eb632`: PostgreSQL migration verification passed; **269 tests passed** (one existing Starlette/httpx deprecation warning); Ruff passed.
+- PostgreSQL was the ephemeral CI service. No Neon data, Production database, deployment, PR merge, or broker execution was changed or performed.
+
+### Boundaries
+- This creates environment-separated goal accounting, but does not establish broker statement reconciliation or independently verify owner-entered capital movements.
+- Historical goals, capital movements, and evaluation snapshots remain unassigned until their environment can be established from reliable evidence; they are not silently reclassified.
