@@ -171,3 +171,21 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - The advisory-lock implementation is PostgreSQL-specific; SQLite route tests exercise reservation behaviour but do not stress-test simultaneous PostgreSQL requests. A dedicated concurrent PostgreSQL integration test remains desirable before claiming load-tested concurrency.
 - Risk policy limits are still explicitly supplied to the owner-protected analysis request; this change makes proposal reservations durable but does not move risk-policy configuration into a server-managed policy store.
 - Approved reservations expire at the existing review-request expiry. A trade must be linked before that expiry or the reservation is released.
+
+
+
+## Implementation update — PostgreSQL risk-lock concurrency verification (2026-12-24)
+
+### Added
+- Added `tests/test_postgres_risk_lock_concurrency.py`, a PostgreSQL-only integration test using two independent SQLAlchemy connections and transactions.
+- The test holds the first transaction's environment/currency advisory lock open while the second transaction attempts the same lock, then verifies the second acquisition timestamp is not earlier than the first transaction's completion timestamp.
+- The test skips when `DATABASE_URL` is not PostgreSQL, so SQLite-only test runs do not create a false concurrency pass.
+
+### Verification
+- CI run [51601556685](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51601556685), commit `9be0169e859b8fac10f4cc581713185f3160752d`: PostgreSQL 16 service initialized; Alembic migration verification passed; **261 tests passed** (one existing Starlette/httpx deprecation warning); Ruff passed.
+- The new concurrency test ran and passed against the CI PostgreSQL 16 service.
+- This verifies advisory transaction-lock serialization on PostgreSQL in CI. It is not a Neon-specific load/stress benchmark; the attempted direct Neon tool calls did not establish two independent concurrent backend sessions and are not counted as evidence.
+- No Neon preview data was changed, no Production database migration or deployment occurred, and no PR merge or broker execution occurred.
+
+### Updated boundary
+- Basic two-session PostgreSQL lock contention is now integration-tested. High-concurrency/load testing and a Neon-hosted concurrency run remain separate future validation; do not describe this as a full load test.
