@@ -358,3 +358,20 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 ### Verification boundary
 - The history-loader code and tests are committed as `c5ee4f0c321586fa5bc683b0aa9475624e380c7b` and `8bd911d913e93cde8f418e6ab8e52fde19a3dfdf`. CI run [51611989237](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51611989237) is required to verify the final branch head; do not mark this loader CI-verified until that run passes.
 - The loader is not yet integrated with the journal instrument inventory, correlation calculator, strategy analysis or central risk gate. No schema migration, concentration limit, minimum sample policy, freshness policy, Production change, PR merge or broker execution was introduced.
+
+
+## Implementation update — persisted portfolio correlation reporting (2026-12-24)
+
+### Implemented
+- Added `app/risk/portfolio_correlation.py` to compose the read-only multi-instrument candle-history loader with the existing pairwise log-return correlation calculator.
+- The caller must explicitly supply instruments, provider, timeframe, start/end window, `minimum_observations`, and an aware `as_of` timestamp.
+- The report includes each requested instrument's candle count, first/latest observation timestamps, latest receipt timestamp, and elapsed observation/receipt ages.
+- Empty instrument histories are reported explicitly. Pair results retain the calculator's aligned-return counts and statuses.
+- Freshness is descriptive only: no stale/fresh threshold, sample policy default, trust promotion, concentration limit, portfolio rejection, strategy-coordinator integration, or central risk-gate behavior was introduced.
+- Added focused unit tests and a PostgreSQL integration test that persists two instruments through `MarketDataStorageService`, reads them through the history loader, and verifies the resulting pairwise correlation and history ages.
+
+### Verification status
+- Implementation commits: `61d0b2b4`, `eb936073`, `aba474cb`, and import cleanup `7e019901`.
+- Latest branch head: `7e0199017dd268220d2b652e3900bda2d62f7799`.
+- CI for this new increment is pending. The most recent green run [51612439557](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51612439557) verifies the preceding RSS test-window correction, not these new correlation-report files.
+- No schema migration, Production database change, deployment, PR merge, or broker execution was performed.
