@@ -205,3 +205,53 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
     assert payload["trade_created"] is False
     assert payload["order_submitted"] is False
     assert payload["execution_enabled"] is False
+
+
+def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_market_data_ingestion_service",
+        FakeIngestion,
+    )
+    engine = _install_test_db()
+    app.dependency_overrides[require_argentai_owner] = (
+        lambda: AuthenticatedUser(id="owner-123")
+    )
+
+    try:
+        with TestClient(app) as client:
+            goal_response = client.post(
+                "/api/v1/goals",
+                json={
+                    "target_amount": "1000",
+                    "currency": "USD",
+                    "period": "MONTHLY",
+                    "effective_from": "2026-01-01T00:00:00Z",
+                },
+            )
+            assert goal_response.status_code == 201
+
+            response = client.post(
+                "/api/v1/strategies/analyse",
+                json=_analysis_payload(),
+            )
+    finally:
+        _cleanup(engine)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["goal_context"]["goal_priority_applied"] is True
+    assert payload["goal_context"]["period"] == "MONTHLY"
+    assert payload["goal_context"]["currency"] == "USD"
+    assert payload["strategy_horizon_priority"] == [
+        "INTRADAY",
+        "LONG_TERM",
+        "SHORT_TERM",
+    ]
+    assert payload["evaluations"][0]["strategy_name"] in {
+        "core_breakout_retest",
+        "core_range_trading",
+        "intraday_ema_20_50",
+    }
+    assert payload["human_approval_required"] is True
+    assert payload["trade_created"] is False
+    assert payload["order_submitted"] is False
