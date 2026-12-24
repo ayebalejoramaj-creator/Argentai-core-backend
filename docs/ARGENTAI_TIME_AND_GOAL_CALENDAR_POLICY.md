@@ -5,7 +5,7 @@
 
 ## System-wide rule
 
-Argentai uses UTC as its canonical timestamp reference across information, market data, journal, risk, goals, and evaluation workflows. All incoming timestamps must carry an explicit UTC offset or timezone and are normalized to UTC before persistence or comparison.
+Argentai's canonical timestamp reference across information, market data, journal, risk, goals, and evaluation workflows is UTC. Each subsystem must require explicit timezone information at its input boundary and normalize timestamps to UTC before persistence or comparison. Phase Six applies this rule to goal and capital-ledger timestamps; remaining subsystems adopt it as they are reviewed.
 
 Provider-supplied source timestamps and timezone/provenance metadata should be retained where available. Date-only economic events must remain date-only with their source timezone or session context; they must not be assigned an invented time.
 
