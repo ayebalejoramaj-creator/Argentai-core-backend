@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -272,5 +273,118 @@ def test_goal_api_requires_owner_authentication():
         app.dependency_overrides.pop(require_argentai_owner)
         response = client.get("/api/v1/goals")
         assert response.status_code == 401
+    finally:
+        _cleanup(client, engine)
+
+
+@pytest.mark.parametrize(
+    ("period", "period_start", "period_end"),
+    [
+        ("DAILY", "2027-01-01T12:00:00Z", "2027-01-02T12:00:00Z"),
+        ("WEEKLY", "2027-01-05T00:00:00Z", "2027-01-12T00:00:00Z"),
+        ("MONTHLY", "2027-01-02T00:00:00Z", "2027-02-02T00:00:00Z"),
+        ("YEARLY", "2027-01-02T00:00:00Z", "2028-01-02T00:00:00Z"),
+    ],
+)
+def test_goal_evaluation_rejects_non_calendar_utc_windows(
+    period,
+    period_start,
+    period_end,
+):
+    client, engine = _client_and_engine()
+    try:
+        goal_response = client.post(
+            "/api/v1/goals",
+            json={
+                "target_amount": "1000",
+                "currency": "UGX",
+                "environment": "DEMO",
+                "period": period,
+                "effective_from": "2027-01-01T00:00:00Z",
+            },
+        )
+        assert goal_response.status_code == 201
+        goal_id = goal_response.json()["goal"]["id"]
+
+        response = client.post(
+            f"/api/v1/goals/{goal_id}/evaluations",
+            json={
+                "period_start": period_start,
+                "period_end": period_end,
+                "opening_capital": "5000",
+            },
+        )
+        assert response.status_code == 422
+    finally:
+        _cleanup(client, engine)
+
+
+def test_goal_evaluation_normalizes_equivalent_timezone_offsets_to_utc():
+    client, engine = _client_and_engine()
+    try:
+        goal_response = client.post(
+            "/api/v1/goals",
+            json={
+                "target_amount": "1000",
+                "currency": "UGX",
+                "environment": "DEMO",
+                "period": "MONTHLY",
+                "effective_from": "2027-01-01T00:00:00Z",
+            },
+        )
+        assert goal_response.status_code == 201
+        goal_id = goal_response.json()["goal"]["id"]
+
+        response = client.post(
+            f"/api/v1/goals/{goal_id}/evaluations",
+            json={
+                "period_start": "2026-12-31T21:00:00-03:00",
+                "period_end": "2027-02-01T00:00:00Z",
+                "opening_capital": "5000",
+            },
+        )
+        assert response.status_code == 201
+        evaluation = response.json()["evaluation"]
+        assert evaluation["period_start"] == "2027-01-01T00:00:00+00:00"
+        assert evaluation["period_end"] == "2027-02-01T00:00:00+00:00"
+    finally:
+        _cleanup(client, engine)
+
+
+def test_goal_evaluation_requires_complete_period_inside_goal_effective_window():
+    client, engine = _client_and_engine()
+    try:
+        goal_response = client.post(
+            "/api/v1/goals",
+            json={
+                "target_amount": "1000",
+                "currency": "UGX",
+                "environment": "DEMO",
+                "period": "MONTHLY",
+                "effective_from": "2027-01-15T00:00:00Z",
+            },
+        )
+        assert goal_response.status_code == 201
+        goal_id = goal_response.json()["goal"]["id"]
+
+        partial = client.post(
+            f"/api/v1/goals/{goal_id}/evaluations",
+            json={
+                "period_start": "2027-01-01T00:00:00Z",
+                "period_end": "2027-02-01T00:00:00Z",
+                "opening_capital": "5000",
+            },
+        )
+        assert partial.status_code == 409
+
+        complete = client.post(
+            f"/api/v1/goals/{goal_id}/evaluations",
+            json={
+                "period_start": "2027-02-01T00:00:00Z",
+                "period_end": "2027-03-01T00:00:00Z",
+                "opening_capital": "5000",
+            },
+        )
+        assert complete.status_code == 201
     finally:
         _cleanup(client, engine)
