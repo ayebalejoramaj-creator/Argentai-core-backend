@@ -100,9 +100,18 @@ class CapitalMovement(TimestampMixin, Base):
         ),
         CheckConstraint("amount > 0", name="positive_amount"),
         CheckConstraint("length(currency) = 3", name="three_letter_currency"),
+        CheckConstraint(
+            "environment IS NULL OR environment IN ('DEMO', 'LIVE', 'BACKTEST')",
+            name="valid_environment",
+        ),
         Index("ix_capital_movements_occurred_at", "occurred_at"),
         Index("ix_capital_movements_currency_occurred_at", "currency", "occurred_at"),
-        Index("ix_capital_movements_environment_currency_time", "environment", "currency", "occurred_at"),
+        Index(
+            "ix_capital_movements_environment_currency_time",
+            "environment",
+            "currency",
+            "occurred_at",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
