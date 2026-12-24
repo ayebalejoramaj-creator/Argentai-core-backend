@@ -5,7 +5,7 @@ environment, currency, and evaluation window. Unknown legacy environments
 remain unassigned and cannot be included.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -65,6 +65,69 @@ def _require_aware(value: datetime, field_name: str) -> None:
         )
 
 
+def _as_utc(value: datetime) -> datetime:
+    """Normalize an aware timestamp to Argentai's canonical UTC timeline."""
+    return value.astimezone(UTC)
+
+
+def _calendar_period_end(period: str, start: datetime) -> datetime:
+    """Return the exclusive UTC end for a calendar-aligned goal period."""
+    if period == "DAILY":
+        return start + timedelta(days=1)
+    if period == "WEEKLY":
+        return start + timedelta(days=7)
+    if period == "MONTHLY":
+        if start.month == 12:
+            return start.replace(year=start.year + 1, month=1)
+        return start.replace(month=start.month + 1)
+    if period == "YEARLY":
+        return start.replace(year=start.year + 1)
+    raise HTTPException(status_code=422, detail="Unsupported goal period.")
+
+
+def _validate_calendar_window(period: str, start: datetime, end: datetime) -> None:
+    """Require a half-open calendar window aligned to UTC boundaries."""
+    start_utc = _as_utc(start)
+    end_utc = _as_utc(end)
+    if start_utc.time() != datetime.min.time():
+        raise HTTPException(
+            status_code=422,
+            detail="Goal periods must start at 00:00 UTC.",
+        )
+    if period == "WEEKLY" and start_utc.weekday() != 0:
+        raise HTTPException(
+            status_code=422,
+            detail="WEEKLY goal periods must start on Monday UTC.",
+        )
+    if period == "MONTHLY" and start_utc.day != 1:
+        raise HTTPException(
+            status_code=422,
+            detail="MONTHLY goal periods must start on day 1 UTC.",
+        )
+    if period == "YEARLY" and (start_utc.month, start_utc.day) != (1, 1):
+        raise HTTPException(
+            status_code=422,
+            detail="YEARLY goal periods must start on January 1 UTC.",
+        )
+    if end_utc != _calendar_period_end(period, start_utc):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"{period} goal evaluations must cover exactly one UTC "
+                "calendar period."
+            ),
+        )
+
+
+def _stored_utc(value: datetime | None) -> datetime | None:
+    """Normalize database timestamps, including SQLite's naive round-trips."""
+    if value is None:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
 def _goal_payload(goal: IncomeGoal) -> dict:
     return {
         "id": str(goal.id),
@@ -81,9 +144,9 @@ def _goal_payload(goal: IncomeGoal) -> dict:
         "currency": goal.currency,
         "environment": goal.environment,
         "period": goal.period,
-        "effective_from": goal.effective_from.isoformat(),
+        "effective_from": _stored_utc(goal.effective_from).isoformat(),
         "effective_until": (
-            goal.effective_until.isoformat() if goal.effective_until else None
+            _stored_utc(goal.effective_until).isoformat() if goal.effective_until else None
         ),
         "is_active": goal.is_active,
         "created_at": goal.created_at.isoformat(),
@@ -97,7 +160,7 @@ def _movement_payload(movement: CapitalMovement) -> dict:
         "amount": str(movement.amount),
         "currency": movement.currency,
         "environment": movement.environment,
-        "occurred_at": movement.occurred_at.isoformat(),
+        "occurred_at": _stored_utc(movement.occurred_at).isoformat(),
         "reference": movement.reference,
         "notes": movement.notes,
         "created_by": movement.created_by,
@@ -108,8 +171,8 @@ def _evaluation_payload(item: GoalEvaluation) -> dict:
     return {
         "id": str(item.id),
         "goal_id": str(item.goal_id),
-        "period_start": item.period_start.isoformat(),
-        "period_end": item.period_end.isoformat(),
+        "period_start": _stored_utc(item.period_start).isoformat(),
+        "period_end": _stored_utc(item.period_end).isoformat(),
         "opening_capital": str(item.opening_capital),
         "target_amount": str(item.target_amount),
         "currency": item.currency,
@@ -120,7 +183,7 @@ def _evaluation_payload(item: GoalEvaluation) -> dict:
         "capital_withdrawals": str(item.capital_withdrawals),
         "closing_capital": str(item.closing_capital),
         "target_met": item.target_met,
-        "evaluated_at": item.evaluated_at.isoformat(),
+        "evaluated_at": _stored_utc(item.evaluated_at).isoformat(),
         "evaluated_by": item.evaluated_by,
         "realized_pnl_source": "CLOSED_JOURNAL_TRADES",
     }
@@ -134,6 +197,7 @@ def create_goal(
 ):
     """Create a goal; revisions supersede rather than overwrite history."""
     _require_aware(request.effective_from, "effective_from")
+    effective_from = _as_utc(request.effective_from)
     currency = request.currency.strip().upper()
     if len(currency) != 3 or not currency.isalpha():
         raise HTTPException(status_code=422, detail="Currency must be a 3-letter code.")
@@ -187,13 +251,14 @@ def create_goal(
                     "environment, and period."
                 ),
             )
-        if request.effective_from <= previous.effective_from:
+        previous_effective_from = _stored_utc(previous.effective_from)
+        if effective_from <= previous_effective_from:
             raise HTTPException(
                 status_code=422,
                 detail="A revised goal must start after the previous goal's effective_from.",
             )
         previous.is_active = False
-        previous.effective_until = request.effective_from
+        previous.effective_until = effective_from
 
     goal = IncomeGoal(
         supersedes_goal_id=request.supersedes_goal_id,
@@ -203,7 +268,7 @@ def create_goal(
         currency=currency,
         environment=request.environment,
         period=request.period,
-        effective_from=request.effective_from,
+        effective_from=effective_from,
         is_active=True,
         created_by=owner.id,
     )
@@ -249,7 +314,7 @@ def create_capital_movement(
         amount=request.amount,
         currency=currency,
         environment=request.environment,
-        occurred_at=request.occurred_at,
+        occurred_at=_as_utc(request.occurred_at),
         created_by=owner.id,
         reference=request.reference,
         notes=request.notes,
@@ -275,6 +340,10 @@ def list_capital_movements(
         _require_aware(period_start, "period_start")
     if period_end is not None:
         _require_aware(period_end, "period_end")
+    if period_start is not None:
+        period_start = _as_utc(period_start)
+    if period_end is not None:
+        period_end = _as_utc(period_end)
     if period_start is not None and period_end is not None and period_end <= period_start:
         raise HTTPException(status_code=422, detail="period_end must follow period_start.")
 
@@ -316,11 +385,25 @@ def create_goal_evaluation(
     if goal is None:
         raise HTTPException(status_code=404, detail="Goal was not found.")
 
+    period_start = _as_utc(request.period_start)
+    period_end = _as_utc(request.period_end)
+    _validate_calendar_window(goal.period, period_start, period_end)
+
+    effective_from = _stored_utc(goal.effective_from)
+    effective_until = _stored_utc(goal.effective_until)
+    if period_start < effective_from or (
+        effective_until is not None and period_end > effective_until
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="The complete evaluation period must fall within the goal's effective window.",
+        )
+
     existing = session.scalar(
         select(GoalEvaluation).where(
             GoalEvaluation.goal_id == goal_id,
-            GoalEvaluation.period_start == request.period_start,
-            GoalEvaluation.period_end == request.period_end,
+            GoalEvaluation.period_start == period_start,
+            GoalEvaluation.period_end == period_end,
         )
     )
     if existing is not None:
@@ -353,8 +436,8 @@ def create_goal_evaluation(
         select(CapitalMovement).where(
             CapitalMovement.environment == goal.environment,
             CapitalMovement.currency == goal.currency,
-            CapitalMovement.occurred_at >= request.period_start,
-            CapitalMovement.occurred_at < request.period_end,
+            CapitalMovement.occurred_at >= period_start,
+            CapitalMovement.occurred_at < period_end,
         )
     ).all()
 
@@ -375,12 +458,8 @@ def create_goal_evaluation(
                     "goal evaluation was stopped."
                 ),
             )
-        closed_at = trade.closed_at
-        if closed_at.tzinfo is None or closed_at.utcoffset() is None:
-            # SQLite drops timezone metadata on round-trip; journal timestamps
-            # are accepted only with an explicit timezone at the API boundary.
-            closed_at = closed_at.replace(tzinfo=UTC)
-        if not (request.period_start <= closed_at < request.period_end):
+        closed_at = _stored_utc(trade.closed_at)
+        if not (period_start <= closed_at < period_end):
             continue
         if trade.realized_pnl is None or not trade.pnl_currency:
             raise HTTPException(
@@ -408,16 +487,16 @@ def create_goal_evaluation(
             deposits=totals["DEPOSIT"],
             profit_withdrawals=totals["PROFIT_WITHDRAWAL"],
             capital_withdrawals=totals["CAPITAL_WITHDRAWAL"],
-            period_start=request.period_start,
-            period_end=request.period_end,
+            period_start=period_start,
+            period_end=period_end,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     evaluation = GoalEvaluation(
         goal_id=goal.id,
-        period_start=request.period_start,
-        period_end=request.period_end,
+        period_start=period_start,
+        period_end=period_end,
         opening_capital=result.opening_capital,
         target_amount=result.target_amount,
         currency=goal.currency,
