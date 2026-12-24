@@ -1,7 +1,8 @@
-"""Owner-protected goal and capital-ledger endpoints.
+"""Owner-protected, environment-isolated goal and capital-ledger endpoints.
 
-Evaluations accept explicitly owner-reported realized P&L. Trade P&L is not
-automatically aggregated because the current Trade model has no P&L currency.
+Goal evaluations derive realised P&L from closed journal trades in the same
+environment, currency, and evaluation window. Unknown legacy environments
+remain unassigned and cannot be included.
 """
 
 from datetime import UTC, datetime
@@ -18,6 +19,7 @@ from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 from app.goals.models import CapitalMovement, GoalEvaluation, IncomeGoal
 from app.goals.service import calculate_target_amount, evaluate_goal
+from app.journal.models import Trade
 
 router = APIRouter(prefix="/api/v1/goals", tags=["Goals and Capital"])
 
@@ -30,6 +32,7 @@ class GoalCreateRequest(BaseModel):
     opening_capital: Decimal | None = Field(default=None, gt=0)
     target_rate: Decimal | None = Field(default=None, gt=0, le=10)
     currency: str = Field(default="UGX", min_length=3, max_length=3)
+    environment: EnvironmentType
     period: GoalPeriod = "MONTHLY"
     effective_from: datetime
     supersedes_goal_id: UUID | None = None
@@ -39,6 +42,7 @@ class CapitalMovementCreateRequest(BaseModel):
     movement_type: MovementType
     amount: Decimal = Field(gt=0)
     currency: str = Field(default="UGX", min_length=3, max_length=3)
+    environment: EnvironmentType
     occurred_at: datetime
     reference: str | None = Field(default=None, max_length=150)
     notes: str | None = Field(default=None, max_length=2000)
@@ -47,7 +51,6 @@ class CapitalMovementCreateRequest(BaseModel):
 class GoalEvaluationCreateRequest(BaseModel):
     period_start: datetime
     period_end: datetime
-    realized_pnl: Decimal
     opening_capital: Decimal | None = Field(default=None, ge=0)
 
 
@@ -73,6 +76,7 @@ def _goal_payload(goal: IncomeGoal) -> dict:
             str(goal.target_rate) if goal.target_rate is not None else None
         ),
         "currency": goal.currency,
+        "environment": goal.environment,
         "period": goal.period,
         "effective_from": goal.effective_from.isoformat(),
         "effective_until": (
@@ -89,6 +93,7 @@ def _movement_payload(movement: CapitalMovement) -> dict:
         "movement_type": movement.movement_type,
         "amount": str(movement.amount),
         "currency": movement.currency,
+        "environment": movement.environment,
         "occurred_at": movement.occurred_at.isoformat(),
         "reference": movement.reference,
         "notes": movement.notes,
@@ -105,6 +110,7 @@ def _evaluation_payload(item: GoalEvaluation) -> dict:
         "opening_capital": str(item.opening_capital),
         "target_amount": str(item.target_amount),
         "currency": item.currency,
+        "environment": item.environment,
         "realized_pnl": str(item.realized_pnl),
         "deposits": str(item.deposits),
         "profit_withdrawals": str(item.profit_withdrawals),
@@ -113,7 +119,7 @@ def _evaluation_payload(item: GoalEvaluation) -> dict:
         "target_met": item.target_met,
         "evaluated_at": item.evaluated_at.isoformat(),
         "evaluated_by": item.evaluated_by,
-        "realized_pnl_source": "OWNER_REPORTED_NOT_TRADE_AGGREGATED",
+        "realized_pnl_source": "CLOSED_JOURNAL_TRADES",
     }
 
 
@@ -185,6 +191,7 @@ def create_goal(
         opening_capital=request.opening_capital,
         target_rate=request.target_rate,
         currency=currency,
+        environment=request.environment,
         period=request.period,
         effective_from=request.effective_from,
         is_active=True,
@@ -231,6 +238,7 @@ def create_capital_movement(
         movement_type=request.movement_type,
         amount=request.amount,
         currency=currency,
+        environment=request.environment,
         occurred_at=request.occurred_at,
         created_by=owner.id,
         reference=request.reference,
@@ -244,6 +252,7 @@ def create_capital_movement(
 
 @router.get("/capital-movements")
 def list_capital_movements(
+    environment: EnvironmentType,
     currency: str = Query(default="UGX", min_length=3, max_length=3),
     period_start: datetime | None = None,
     period_end: datetime | None = None,
@@ -261,7 +270,10 @@ def list_capital_movements(
 
     statement = (
         select(CapitalMovement)
-        .where(CapitalMovement.currency == currency.strip().upper())
+        .where(
+            CapitalMovement.environment == environment,
+            CapitalMovement.currency == currency.strip().upper(),
+        )
         .order_by(CapitalMovement.occurred_at.desc())
         .limit(limit)
     )
@@ -284,7 +296,7 @@ def create_goal_evaluation(
     session: Session = Depends(get_db),
     owner: AuthenticatedUser = Depends(require_argentai_owner),
 ):
-    """Snapshot a goal using owner-reported P&L and ledger movements."""
+    """Snapshot a goal from same-environment closed trades and capital movements."""
     _require_aware(request.period_start, "period_start")
     _require_aware(request.period_end, "period_end")
     if request.period_end <= request.period_start:
@@ -318,13 +330,42 @@ def create_goal_evaluation(
             detail="opening_capital is required for goals without a growth basis.",
         )
 
+    if goal.environment is None:
+        raise HTTPException(
+            status_code=409,
+            detail="This legacy goal has no verified environment; create a scoped goal before evaluating it.",
+        )
+
     movements = session.scalars(
         select(CapitalMovement).where(
+            CapitalMovement.environment == goal.environment,
             CapitalMovement.currency == goal.currency,
             CapitalMovement.occurred_at >= request.period_start,
             CapitalMovement.occurred_at < request.period_end,
         )
     ).all()
+
+    closed_trades = session.scalars(
+        select(Trade).where(
+            Trade.environment == goal.environment,
+            Trade.status == "CLOSED",
+            Trade.closed_at >= request.period_start,
+            Trade.closed_at < request.period_end,
+        )
+    ).all()
+
+    realized_pnl = Decimal("0")
+    for trade in closed_trades:
+        if trade.realized_pnl is None or not trade.pnl_currency:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "A closed trade in this environment and period has incomplete "
+                    "P&L or currency data; goal evaluation was stopped."
+                ),
+            )
+        if trade.pnl_currency.upper() == goal.currency:
+            realized_pnl += Decimal(trade.realized_pnl)
     totals = {
         "DEPOSIT": Decimal("0"),
         "PROFIT_WITHDRAWAL": Decimal("0"),
@@ -337,7 +378,7 @@ def create_goal_evaluation(
         result = evaluate_goal(
             opening_capital=opening_capital,
             target_amount=goal.target_amount,
-            realized_pnl=request.realized_pnl,
+            realized_pnl=realized_pnl,
             deposits=totals["DEPOSIT"],
             profit_withdrawals=totals["PROFIT_WITHDRAWAL"],
             capital_withdrawals=totals["CAPITAL_WITHDRAWAL"],
@@ -354,6 +395,7 @@ def create_goal_evaluation(
         opening_capital=result.opening_capital,
         target_amount=result.target_amount,
         currency=goal.currency,
+        environment=goal.environment,
         realized_pnl=result.realized_pnl,
         deposits=result.deposits,
         profit_withdrawals=result.profit_withdrawals,
