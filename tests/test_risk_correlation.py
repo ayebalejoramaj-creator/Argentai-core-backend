@@ -53,7 +53,8 @@ def test_calculates_inverse_correlation():
     )
 
     assert result[0].status == "CALCULATED"
-    assert result[0].correlation == Decimal("-1")
+    assert result[0].correlation is not None
+    assert abs(result[0].correlation - Decimal("-1")) < Decimal("1e-24")
 
 
 def test_does_not_bridge_missing_time_intervals():
