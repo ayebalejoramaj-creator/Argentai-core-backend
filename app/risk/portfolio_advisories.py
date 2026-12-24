@@ -54,6 +54,8 @@ def build_portfolio_correlation_advisory(
     )
     comparisons = []
     for result in report.correlations:
+        if candidate not in {result.instrument_a, result.instrument_b}:
+            continue
         advisory = assess_correlation_advisory(result)
         comparisons.append(
             {
