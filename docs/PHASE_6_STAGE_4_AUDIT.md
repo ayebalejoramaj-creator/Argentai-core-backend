@@ -341,3 +341,20 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - Initial correlation-calculator CI run [51606108284](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51606108284) completed with migration verification passed and 274 tests passed, 1 failed. The only failure was an exact-equality assertion for inverse correlation: Decimal rounding produced -0.9999999999999999999999999996 rather than exactly -1.
 - Corrected the test to assert a tight Decimal tolerance around -1; production calculation logic was not changed.
 - Correction commit: `f934d70bfee217614eaa8b82fe96c3b9449f4e59`. Awaiting a fresh CI run; correlation calculator is not yet marked CI-verified.
+
+
+## Implementation update — persisted multi-instrument candle history (2026-12-24)
+
+### CI correction and correlation calculator verification
+- The corrected correlation test was verified by CI run [51606317329](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51606317329): PostgreSQL 16 service initialized, Alembic migration verification passed, **275 tests passed**, and Ruff passed. One existing Starlette/httpx deprecation warning remains non-blocking.
+- This supersedes the earlier statement that the correlation calculator was awaiting CI. The calculator and its unit tests are CI-verified; it remains a measurement-only utility, not a risk gate.
+
+### Implemented
+- Added `app/market_data/history.py` with a read-only `load_candles_by_instrument` query for multiple instruments over one explicit provider, timeframe and aware time window.
+- The loader returns each requested instrument (including empty histories) with candles ordered by observation time and preserves provider identity, OHLC, volume, receipt time and source reference.
+- It rejects blank/duplicate normalized instruments, invalid time windows and persisted candles with incomplete OHLC. It does not collect missing data, bridge gaps, infer trust, or determine sample/freshness eligibility.
+- Added unit tests for normalized multi-instrument retrieval, provider/timeframe metadata, empty input, invalid arguments and incomplete stored candles.
+
+### Verification boundary
+- The history-loader code and tests are committed as `c5ee4f0c321586fa5bc683b0aa9475624e380c7b` and `8bd911d913e93cde8f418e6ab8e52fde19a3dfdf`. CI run [51611989237](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51611989237) is required to verify the final branch head; do not mark this loader CI-verified until that run passes.
+- The loader is not yet integrated with the journal instrument inventory, correlation calculator, strategy analysis or central risk gate. No schema migration, concentration limit, minimum sample policy, freshness policy, Production change, PR merge or broker execution was introduced.
