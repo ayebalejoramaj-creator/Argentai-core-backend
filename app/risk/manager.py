@@ -63,6 +63,8 @@ class AccountRiskState(BaseModel):
     open_trades: int = Field(default=0, ge=0)
     pending_proposals: int = Field(default=0, ge=0)
     open_risk_reserved: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
+    instrument_open_positions: dict[str, int] = Field(default_factory=dict)
+    instrument_risk_reserved: dict[str, Decimal] = Field(default_factory=dict)
     ledger_complete: bool = True
 
 
