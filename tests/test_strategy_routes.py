@@ -224,6 +224,7 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
                 json={
                     "target_amount": "1000",
                     "currency": "USD",
+                    "environment": "DEMO",
                     "period": "MONTHLY",
                     "effective_from": "2026-01-01T00:00:00Z",
                 },
