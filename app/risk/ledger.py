@@ -61,7 +61,9 @@ def build_account_risk_state(
             if not instrument:
                 incomplete.append(f"OPEN_TRADE_MISSING_INSTRUMENT:{trade.id}")
             else:
-                instrument_open_positions[instrument] = instrument_open_positions.get(instrument, 0) + 1
+                instrument_open_positions[instrument] = (
+                    instrument_open_positions.get(instrument, 0) + 1
+                )
             if trade.planned_risk_amount is None or not trade.risk_currency:
                 incomplete.append(f"OPEN_TRADE_MISSING_RISK_CURRENCY_OR_AMOUNT:{trade.id}")
                 continue
@@ -72,7 +74,9 @@ def build_account_risk_state(
                 trade_risk = Decimal(trade.planned_risk_amount)
                 reserved_risk += trade_risk
                 if instrument:
-                    instrument_risk_reserved[instrument] = instrument_risk_reserved.get(instrument, ZERO) + trade_risk
+                    instrument_risk_reserved[instrument] = (
+                        instrument_risk_reserved.get(instrument, ZERO) + trade_risk
+                    )
             continue
 
         if trade.closed_at is None:
@@ -141,10 +145,14 @@ def build_account_risk_state(
             incomplete.append(f"ACTIVE_APPROVAL_MISSING_INSTRUMENT:{approval.id}")
             continue
         normalized_instrument = proposal_instrument.strip().upper()
-        instrument_open_positions[normalized_instrument] = instrument_open_positions.get(normalized_instrument, 0) + 1
+        instrument_open_positions[normalized_instrument] = (
+            instrument_open_positions.get(normalized_instrument, 0) + 1
+        )
         if proposal_currency.upper() == currency:
             reserved_risk += proposal_risk
-            instrument_risk_reserved[normalized_instrument] = instrument_risk_reserved.get(normalized_instrument, ZERO) + proposal_risk
+            instrument_risk_reserved[normalized_instrument] = (
+                instrument_risk_reserved.get(normalized_instrument, ZERO) + proposal_risk
+            )
 
     state = AccountRiskState(
         daily_loss=daily_loss,
