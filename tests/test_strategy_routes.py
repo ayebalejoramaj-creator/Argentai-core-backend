@@ -11,8 +11,8 @@ from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.market_data.providers import MarketCandle
 from app.knowledge.service import KnowledgeService
+from app.market_data.providers import MarketCandle
 from app.news.providers import EconomicEventData, NewsArticleData
 
 
@@ -54,7 +54,6 @@ class FakeIngestion:
                 )
             )
         return candles
-
 
 
 class FakeNewsRegistry:
