@@ -375,3 +375,14 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 - Latest branch head: `7e0199017dd268220d2b652e3900bda2d62f7799`.
 - CI for this new increment is pending. The most recent green run [51612439557](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51612439557) verifies the preceding RSS test-window correction, not these new correlation-report files.
 - No schema migration, Production database change, deployment, PR merge, or broker execution was performed.
+
+
+## CI verification correction — persisted portfolio correlation reporting (2026-12-24)
+
+- This entry supersedes the earlier “Verification status” paragraph in the persisted portfolio-correlation reporting implementation update, which said CI was pending.
+- The latest branch-head commit is `059bb6acdd4f136415d722e5b7a5179642482c43`.
+- GitHub Actions run [51612853986](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51612853986) completed successfully on that exact commit.
+- PostgreSQL 16 service initialization and `alembic upgrade head` passed; pytest collected **289 tests and all 289 passed** (one existing Starlette/httpx deprecation warning); `ruff check .` passed.
+- The persisted history loader, portfolio correlation report, unit tests, and PostgreSQL integration test are therefore CI-verified on the current branch head.
+- This remains a measurement/reporting foundation only. No correlation/freshness/concentration policy threshold, central risk-gate integration, schema migration, Production database change, deployment, PR merge, or broker execution was introduced.
+- PR #5 remains open and draft. No merge was performed.
