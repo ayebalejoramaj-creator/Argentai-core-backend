@@ -209,8 +209,9 @@ Stage 4 is therefore **in progress**, not complete. Stage 5 must not begin until
 
 ### Tests and verification
 - Added tests for every supported goal-period mapping, invalid goal periods, constrained-budget ordering, and route-level goal selection.
-- CI for the latest code commit `375686b1febdcf0034bd2ce3373c30ff1d1993fc` is running: [GitHub Actions run 51602114901](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51602114901).
-- Do not mark this implementation complete until migration verification, all tests, and Ruff pass.
+- Initial CI runs exposed a missing route import and two Ruff issues; these were corrected in subsequent commits.
+- Final code verification: [GitHub Actions run 51603117782](https://github.com/ayebalejoramaj-creator/Argentai-core-backend/actions/runs/51603117782), code commit `3b502c453fb7be7527178f4c22d7dbfb3be3ec38`: PostgreSQL migration verification passed, the full test suite passed (**268 tests passed**, one non-blocking deprecation warning), and Ruff passed.
+- The CI job completed successfully, including PostgreSQL service initialization, migration verification, tests, and code-style checks.
 
 ### Design boundary
 - Goal progress is not calculated from trades because the existing goal evaluation flow uses owner-reported P&L snapshots and journal P&L is not yet safely aggregated into a single verified goal ledger.
