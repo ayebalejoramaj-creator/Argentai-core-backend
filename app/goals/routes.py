@@ -11,7 +11,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -50,6 +50,8 @@ class CapitalMovementCreateRequest(BaseModel):
 
 
 class GoalEvaluationCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     period_start: datetime
     period_end: datetime
     opening_capital: Decimal | None = Field(default=None, ge=0)
@@ -173,10 +175,17 @@ def create_goal(
             raise HTTPException(status_code=404, detail="Goal to supersede was not found.")
         if not previous.is_active:
             raise HTTPException(status_code=409, detail="Only an active goal can be superseded.")
-        if previous.currency != currency or previous.period != request.period:
+        if (
+            previous.currency != currency
+            or previous.period != request.period
+            or previous.environment != request.environment
+        ):
             raise HTTPException(
                 status_code=409,
-                detail="A revised goal must keep the previous goal's currency and period.",
+                detail=(
+                    "A revised goal must keep the previous goal's currency, "
+                    "environment, and period."
+                ),
             )
         if request.effective_from <= previous.effective_from:
             raise HTTPException(
@@ -350,13 +359,21 @@ def create_goal_evaluation(
         select(Trade).where(
             Trade.environment == goal.environment,
             Trade.status == "CLOSED",
-            Trade.closed_at >= request.period_start,
-            Trade.closed_at < request.period_end,
         )
     ).all()
 
     realized_pnl = Decimal("0")
     for trade in closed_trades:
+        if trade.closed_at is None:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "A closed trade in this environment has no closing timestamp; "
+                    "goal evaluation was stopped."
+                ),
+            )
+        if not (request.period_start <= trade.closed_at < request.period_end):
+            continue
         if trade.realized_pnl is None or not trade.pnl_currency:
             raise HTTPException(
                 status_code=409,
