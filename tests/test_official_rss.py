@@ -94,7 +94,6 @@ def test_official_feed_definitions_are_https_and_have_supported_categories():
         assert feed.category == "central_bank"
 
 
-
 class FakeResponse:
     def __init__(self, content):
         self.text = content
@@ -121,13 +120,12 @@ def test_fetch_news_requests_all_official_feeds(monkeypatch):
         "app.news.official_rss.httpx.AsyncClient",
         lambda **kwargs: FakeAsyncClient(),
     )
-    now = datetime.now(UTC)
     provider = OfficialRssNewsProvider()
 
     articles = asyncio.run(
         provider.fetch_news(
-            start=now - timedelta(days=2),
-            end=now + timedelta(minutes=1),
+            start=datetime(2026, 12, 22, 14, 0, tzinfo=UTC),
+            end=datetime(2026, 12, 22, 17, 0, tzinfo=UTC),
         )
     )
 
