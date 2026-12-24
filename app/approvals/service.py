@@ -29,6 +29,7 @@ def create_review_request(
     requested_by: str,
     environment: str,
     risk_currency: str,
+    portfolio_correlation_advisory: dict | None = None,
     expires_in: timedelta = timedelta(minutes=15),
 ) -> ApprovalRecord:
     """Save an eligible proposal and create a time-limited review request."""
@@ -80,26 +81,32 @@ def create_review_request(
     session.add(decision)
     session.flush()
 
+    requested_action = {
+        "action": "REVIEW_PROPOSAL_ONLY",
+        "instrument": signal.instrument,
+        "decision": signal.decision.value,
+        "environment": environment,
+        "risk_currency": normalized_currency,
+        "position_size_units": str(risk_assessment.position_size_units),
+        "risk_budget": str(risk_assessment.risk_budget),
+        "reward_risk_ratio": (
+            str(risk_assessment.reward_risk_ratio)
+            if risk_assessment.reward_risk_ratio is not None
+            else None
+        ),
+        "warnings": [warning.value for warning in risk_assessment.warnings],
+        "execution_enabled": False,
+    }
+    if portfolio_correlation_advisory is not None:
+        requested_action["portfolio_correlation_advisory"] = (
+            portfolio_correlation_advisory
+        )
+
     approval = ApprovalRecord(
         decision_id=decision.id,
         action_type="STRATEGY_PROPOSAL_REVIEW",
         status=PENDING,
-        requested_action={
-            "action": "REVIEW_PROPOSAL_ONLY",
-            "instrument": signal.instrument,
-            "decision": signal.decision.value,
-            "environment": environment,
-            "risk_currency": normalized_currency,
-            "position_size_units": str(risk_assessment.position_size_units),
-            "risk_budget": str(risk_assessment.risk_budget),
-            "reward_risk_ratio": (
-                str(risk_assessment.reward_risk_ratio)
-                if risk_assessment.reward_risk_ratio is not None
-                else None
-            ),
-            "warnings": [warning.value for warning in risk_assessment.warnings],
-            "execution_enabled": False,
-        },
+        requested_action=requested_action,
         request_reason=signal.rationale,
         requested_by=requester,
         expires_at=datetime.now(UTC) + expires_in,
