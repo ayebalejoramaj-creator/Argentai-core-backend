@@ -49,6 +49,7 @@ def test_goal_api_creates_growth_goal_and_calculates_monetary_target():
                 "opening_capital": "500000",
                 "target_rate": "0.25",
                 "currency": "UGX",
+                "environment": "DEMO",
                 "period": "MONTHLY",
                 "effective_from": "2027-01-01T00:00:00Z",
             },
@@ -104,6 +105,7 @@ def test_capital_ledger_and_evaluation_keep_deposits_separate_from_profit():
                 "movement_type": "DEPOSIT",
                 "amount": "20000",
                 "currency": "UGX",
+                "environment": "DEMO",
                 "occurred_at": "2027-01-10T12:00:00Z",
                 "reference": "initial top-up",
             },
@@ -121,12 +123,69 @@ def test_capital_ledger_and_evaluation_keep_deposits_separate_from_profit():
         )
         assert withdrawal_response.status_code == 201
 
+        trade_response = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EURUSD",
+                "market": "FX",
+                "timeframe": "1h",
+                "strategy_name": "test_strategy",
+                "strategy_version": "1",
+                "environment": "DEMO",
+                "side": "LONG",
+                "status": "CLOSED",
+                "entry_price": "1.10",
+                "exit_price": "1.12",
+                "position_size": "1",
+                "realized_pnl": "130000",
+                "pnl_currency": "UGX",
+                "approval_status": "NOT_REQUIRED",
+                "opened_at": "2027-01-05T10:00:00Z",
+                "closed_at": "2027-01-06T10:00:00Z",
+            },
+        )
+        assert trade_response.status_code == 201
+
+        # Other-environment results and deposits must not enter this goal.
+        live_trade = client.post(
+            "/api/v1/journal/trades",
+            json={
+                "instrument": "EURUSD",
+                "market": "FX",
+                "timeframe": "1h",
+                "strategy_name": "test_strategy",
+                "strategy_version": "1",
+                "environment": "LIVE",
+                "side": "LONG",
+                "status": "CLOSED",
+                "entry_price": "1.10",
+                "exit_price": "1.20",
+                "position_size": "1",
+                "realized_pnl": "999999",
+                "pnl_currency": "UGX",
+                "approval_status": "NOT_REQUIRED",
+                "opened_at": "2027-01-05T10:00:00Z",
+                "closed_at": "2027-01-06T10:00:00Z",
+            },
+        )
+        assert live_trade.status_code == 201
+        live_deposit = client.post(
+            "/api/v1/goals/capital-movements",
+            json={
+                "movement_type": "DEPOSIT",
+                "amount": "900000",
+                "currency": "UGX",
+                "environment": "LIVE",
+                "occurred_at": "2027-01-10T12:00:00Z",
+            },
+        )
+        assert live_deposit.status_code == 201
+
         evaluation_response = client.post(
             f"/api/v1/goals/{goal_id}/evaluations",
             json={
                 "period_start": "2027-01-01T00:00:00Z",
                 "period_end": "2027-02-01T00:00:00Z",
-                "realized_pnl": "130000",
             },
         )
         assert evaluation_response.status_code == 201
@@ -136,14 +195,15 @@ def test_capital_ledger_and_evaluation_keep_deposits_separate_from_profit():
         assert evaluation["profit_withdrawals"] == "30000.00000000"
         assert evaluation["capital_withdrawals"] == "0E-8"
         assert evaluation["closing_capital"] == "620000.00000000"
-        assert evaluation["realized_pnl_source"] == "OWNER_REPORTED_NOT_TRADE_AGGREGATED"
+        assert evaluation["realized_pnl_source"] == "CLOSED_JOURNAL_TRADES"
+        assert evaluation["realized_pnl"] == "130000.00000000"
+        assert evaluation["environment"] == "DEMO"
 
         duplicate = client.post(
             f"/api/v1/goals/{goal_id}/evaluations",
             json={
                 "period_start": "2027-01-01T00:00:00Z",
                 "period_end": "2027-02-01T00:00:00Z",
-                "realized_pnl": "130000",
             },
         )
         assert duplicate.status_code == 409
