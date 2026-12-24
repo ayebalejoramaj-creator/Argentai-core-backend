@@ -7,11 +7,10 @@ from sqlalchemy.orm import Session
 import app.db.models  # noqa: F401
 from app.approvals.service import create_review_request
 from app.db.base import Base
+from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.risk.manager import RiskAssessment
 from app.strategies.contracts import (
     EvidenceReference,
-    EvidenceStatus,
-    EvidenceType,
     SignalDecision,
     StrategyHorizon,
     StrategySignal,
