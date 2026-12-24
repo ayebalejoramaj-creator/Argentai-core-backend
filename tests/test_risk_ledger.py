@@ -100,6 +100,8 @@ def test_ledger_separates_currency_and_environment_and_counts_open_positions():
     assert state.weekly_loss == Decimal("20")
     assert state.open_trades == 2
     assert state.open_risk_reserved == Decimal("15")
+    assert state.instrument_open_positions == {"EUR/USD": 2}
+    assert state.instrument_risk_reserved == {"EUR/USD": Decimal("15")}
     assert state.ledger_complete is True
     assert issues == ()
 
@@ -227,6 +229,7 @@ def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
                         "environment": "DEMO",
                         "risk_currency": "USD",
                         "risk_budget": "20",
+                        "instrument": "EUR/USD",
                     },
                     request_reason="Pending proposal",
                     requested_by="ARGENTAI",
@@ -239,6 +242,7 @@ def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
                         "environment": "DEMO",
                         "risk_currency": "UGX",
                         "risk_budget": "500",
+                        "instrument": "GBP/USD",
                     },
                     request_reason="Other currency",
                     requested_by="ARGENTAI",
@@ -251,6 +255,7 @@ def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
                         "environment": "LIVE",
                         "risk_currency": "USD",
                         "risk_budget": "90",
+                        "instrument": "USD/JPY",
                     },
                     request_reason="Other environment",
                     requested_by="ARGENTAI",
@@ -263,6 +268,7 @@ def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
                         "environment": "DEMO",
                         "risk_currency": "USD",
                         "risk_budget": "70",
+                        "instrument": "EUR/USD",
                     },
                     request_reason="Rejected",
                     requested_by="ARGENTAI",
@@ -282,6 +288,8 @@ def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
     engine.dispose()
     assert state.pending_proposals == 2
     assert state.open_risk_reserved == Decimal("20")
+    assert state.instrument_open_positions == {"EUR/USD": 1, "GBP/USD": 1}
+    assert state.instrument_risk_reserved == {"EUR/USD": Decimal("20")}
     assert state.ledger_complete is True
     assert issues == ()
 
@@ -300,7 +308,7 @@ def test_ledger_fails_closed_for_active_approval_without_reservation_metadata():
             ApprovalRecord(
                 action_type="STRATEGY_PROPOSAL_REVIEW",
                 status="PENDING",
-                requested_action={"environment": "DEMO"},
+                requested_action={"environment": "DEMO", "instrument": "EUR/USD"},
                 request_reason="Incomplete reservation",
                 requested_by="ARGENTAI",
                 expires_at=now + timedelta(minutes=10),
