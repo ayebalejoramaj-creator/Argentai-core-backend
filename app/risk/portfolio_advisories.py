@@ -1,6 +1,7 @@
 """Build serializable, advisory-only correlation context for a proposal."""
 
 from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from app.risk.correlation_warnings import (
@@ -40,6 +41,7 @@ def build_portfolio_correlation_advisory(
             "minimum_aligned_returns": MINIMUM_ALIGNED_RETURNS,
             "comparisons": [],
             "history_quality": [],
+            "advisory_only": True,
         }
 
     report = calculate_persisted_pairwise_correlations(
