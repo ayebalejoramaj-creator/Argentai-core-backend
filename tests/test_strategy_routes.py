@@ -12,6 +12,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.market_data.providers import MarketCandle
+from app.news.providers import EconomicEventData, NewsArticleData
 
 
 class FakeRegistry:
@@ -21,6 +22,9 @@ class FakeRegistry:
 
 class FakeIngestion:
     registry = FakeRegistry()
+
+    async def collect_quote(self, *, provider_name, instrument):
+        return None
 
     async def collect_candles(
         self,
@@ -49,6 +53,49 @@ class FakeIngestion:
                 )
             )
         return candles
+
+
+
+class FakeNewsRegistry:
+    def list_providers(self):
+        return ["official_rss", "showmytrades"]
+
+
+class FakeNewsIngestion:
+    registry = FakeNewsRegistry()
+
+    async def collect_news(self, *, provider_name, start, end):
+        now = datetime.now(UTC)
+        return [
+            NewsArticleData(
+                provider=provider_name,
+                external_id="route-news-1",
+                headline="Central bank policy statement",
+                summary="Official statement summary.",
+                url="https://example.test/policy",
+                published_at=now,
+                category="central_bank",
+                received_at=now,
+            )
+        ]
+
+    async def collect_economic_events(self, *, provider_name, start, end):
+        now = datetime.now(UTC)
+        return [
+            EconomicEventData(
+                provider=provider_name,
+                external_id="route-event-1",
+                event_name="Inflation release",
+                country_code="US",
+                currency="USD",
+                scheduled_at=now,
+                actual_value="3.1",
+                forecast_value="3.0",
+                impact_level="high",
+                source_url="https://example.test/calendar",
+                received_at=now,
+            )
+        ]
 
 
 def _install_test_db():
@@ -111,6 +158,10 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
     )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
+    )
     engine = _install_test_db()
     app.dependency_overrides[require_argentai_owner] = (
         lambda: AuthenticatedUser(id="owner-123")
@@ -128,6 +179,11 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert response.status_code == 200
     payload = response.json()
     assert payload["candles_received"] == 60
+    assert payload["quotes_received"] == 0
+    assert payload["news_received"] == 1
+    assert payload["economic_events_received"] == 1
+    assert payload["knowledge_references_received"] == 0
+    assert payload["evidence_status_counts"]["unverified"] == 62
     assert len(payload["evaluations"]) == 6
     assert all(item["market_regime"] for item in payload["evaluations"])
     assert all(item["market_regime_reason"] for item in payload["evaluations"])
@@ -163,6 +219,10 @@ def test_strategy_analysis_endpoint_uses_configured_risk_resolver(monkeypatch):
     monkeypatch.setattr(
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
+    )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
     )
     engine = _install_test_db()
     app.dependency_overrides[require_argentai_owner] = (
@@ -211,6 +271,10 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
     monkeypatch.setattr(
         "app.main.create_market_data_ingestion_service",
         FakeIngestion,
+    )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
     )
     engine = _install_test_db()
     app.dependency_overrides[require_argentai_owner] = (
