@@ -120,6 +120,7 @@ def test_capital_ledger_and_evaluation_keep_deposits_separate_from_profit():
                 "movement_type": "PROFIT_WITHDRAWAL",
                 "amount": "30000",
                 "currency": "UGX",
+                "environment": "DEMO",
                 "occurred_at": "2027-01-20T12:00:00Z",
             },
         )
