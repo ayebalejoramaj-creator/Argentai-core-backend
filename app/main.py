@@ -110,7 +110,7 @@ async def root():
     return {
         "service": "Argentai",
         "status": "online",
-        "mode": "DEMO_ONLY",
+        "mode": "DEMO_FIRST",
         "live_trading_enabled": False,
     }
 
@@ -130,7 +130,7 @@ async def system_status():
     return {
         "name": "Argentai",
         "version": "0.1.0",
-        "mode": "DEMO_ONLY",
+        "mode": "DEMO_FIRST",
         "live_trading_enabled": False,
         "trading_authority": "HUMAN_APPROVAL_REQUIRED",
         "architecture": "MODULAR_MONOLITH",
@@ -145,7 +145,7 @@ async def system_status():
             ),
             "strategies": "implemented_initial_read_only",
             "risk_management": "implemented_initial",
-            "trading_journal": "planned",
+            "trading_journal": "implemented_initial",
             "approvals": "implemented_preview",
             "monitoring": "diagnostics_available",
         },
