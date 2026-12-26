@@ -1,7 +1,9 @@
 """Authenticated Argentai Command Centre workspace page."""
 
-from fastapi.responses import HTMLResponse
+import json
+
 from fastapi import APIRouter
+from fastapi.responses import HTMLResponse
 
 router = APIRouter(tags=["Workspace"])
 
@@ -147,5 +149,5 @@ async def command_centre_page() -> HTMLResponse:
             content="Neon Auth is not configured for this environment.",
             status_code=503,
         )
-    page = _WORKSPACE_PAGE.replace("__AUTH_BASE_URL__", __import__("json").dumps(auth_url))
+    page = _WORKSPACE_PAGE.replace("__AUTH_BASE_URL__", json.dumps(auth_url))
     return HTMLResponse(content=page, headers={"Cache-Control": "no-store"})
