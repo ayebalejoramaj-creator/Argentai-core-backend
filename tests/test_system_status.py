@@ -24,7 +24,7 @@ def test_system_status_keeps_unimplemented_components_planned():
     systems = response.json()["systems"]
 
     assert systems["memory"] == "planned"
-    assert systems["trading_journal"] == "planned"
+    assert systems["trading_journal"] == "implemented_initial"
 
 
 def test_system_status_does_not_imply_live_trading_is_enabled():
@@ -33,6 +33,6 @@ def test_system_status_does_not_imply_live_trading_is_enabled():
 
     payload = response.json()
 
-    assert payload["mode"] == "DEMO_ONLY"
+    assert payload["mode"] == "DEMO_FIRST"
     assert payload["live_trading_enabled"] is False
     assert payload["trading_authority"] == "HUMAN_APPROVAL_REQUIRED"
