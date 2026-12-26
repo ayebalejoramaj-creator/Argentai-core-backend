@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
 from app.auth.routes import router as auth_router
+from app.auth.workspace import router as workspace_router
 from app.core.config import settings
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
@@ -69,6 +70,7 @@ app.include_router(approvals_router)
 app.include_router(goals_router)
 app.include_router(journal_router)
 app.include_router(auth_router)
+app.include_router(workspace_router)
 app.include_router(strategies_router)
 
 
