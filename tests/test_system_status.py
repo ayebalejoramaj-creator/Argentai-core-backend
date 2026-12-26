@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import app
 
 
@@ -33,6 +34,7 @@ def test_system_status_does_not_imply_live_trading_is_enabled():
 
     payload = response.json()
 
-    assert payload["mode"] == "DEMO_FIRST"
+    assert payload["mode"] == settings.trading_mode
+    assert settings.trading_mode == "DEMO_FIRST"
     assert payload["live_trading_enabled"] is False
     assert payload["trading_authority"] == "HUMAN_APPROVAL_REQUIRED"
