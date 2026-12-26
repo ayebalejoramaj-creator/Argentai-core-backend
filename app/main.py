@@ -10,8 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
-from app.core.config import settings
 from app.auth.routes import router as auth_router
+from app.core.config import settings
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
 from app.goals.routes import router as goals_router
