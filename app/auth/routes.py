@@ -210,6 +210,9 @@ _AUTH_PAGE = """<!doctype html>
 
   async function showSignedInUser() {
     const sessionResult = await authClient.getSession();
+    if (sessionResult?.error) {
+      throw new Error(sessionResult.error.message || "Could not restore the Neon Auth session.");
+    }
     const user = sessionResult?.data?.user;
     if (!user) return false;
 
@@ -218,6 +221,9 @@ _AUTH_PAGE = """<!doctype html>
     document.querySelector("#identity").textContent = user.email || user.name || "Authenticated user";
 
     const tokenResult = await authClient.token();
+    if (tokenResult?.error) {
+      throw new Error(tokenResult.error.message || "Neon Auth could not issue an access token.");
+    }
     const token = tokenResult?.data?.token;
     if (!token) throw new Error("Neon Auth did not return an access token.");
 
@@ -239,15 +245,22 @@ _AUTH_PAGE = """<!doctype html>
     const email = document.querySelector("#email").value.trim();
     const password = document.querySelector("#password").value;
     try {
+      let authResult;
       if (mode === "sign-up") {
         const name = document.querySelector("#name").value.trim();
         if (!name) throw new Error("Please enter your name.");
-        await authClient.signUp.email({ email, password, name });
+        authResult = await authClient.signUp.email({ email, password, name });
       } else {
-        await authClient.signIn.email({ email, password });
+        authResult = await authClient.signIn.email({ email, password });
       }
-      await showSignedInUser();
-      showMessage("Authentication successful.", "success");
+      if (authResult?.error) {
+        throw new Error(authResult.error.message || "Neon Auth rejected the request.");
+      }
+      const authenticated = await showSignedInUser();
+      if (!authenticated) {
+        throw new Error("Neon Auth did not establish a session. Please sign in again.");
+      }
+      showMessage("Authentication successful. Argentai verified your identity.", "success");
     } catch (error) {
       const detail = error?.message || "Authentication failed. Please try again.";
       showMessage(detail === "Failed to fetch"
@@ -260,7 +273,10 @@ _AUTH_PAGE = """<!doctype html>
 
   document.querySelector("#sign-out").addEventListener("click", async () => {
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+      if (result?.error) {
+        throw new Error(result.error.message || "Neon Auth could not end the session.");
+      }
       sessionPanel.style.display = "none";
       formPanel.style.display = "block";
       form.reset();
