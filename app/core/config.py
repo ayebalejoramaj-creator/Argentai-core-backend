@@ -79,7 +79,7 @@ class Settings(BaseSettings):
 
     live_trading_enabled: bool = False
     require_human_approval: bool = True
-    trading_mode: str = "DEMO_ONLY"
+    trading_mode: str = "DEMO_FIRST"
 
     @property
     def is_production(self) -> bool:

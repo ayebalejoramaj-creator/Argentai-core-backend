@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
 from app.auth.routes import router as auth_router
+from app.core.config import settings
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
 from app.goals.routes import router as goals_router
@@ -110,7 +111,7 @@ async def root():
     return {
         "service": "Argentai",
         "status": "online",
-        "mode": "DEMO_ONLY",
+        "mode": settings.trading_mode,
         "live_trading_enabled": False,
     }
 
@@ -130,7 +131,7 @@ async def system_status():
     return {
         "name": "Argentai",
         "version": "0.1.0",
-        "mode": "DEMO_ONLY",
+        "mode": settings.trading_mode,
         "live_trading_enabled": False,
         "trading_authority": "HUMAN_APPROVAL_REQUIRED",
         "architecture": "MODULAR_MONOLITH",
@@ -145,7 +146,7 @@ async def system_status():
             ),
             "strategies": "implemented_initial_read_only",
             "risk_management": "implemented_initial",
-            "trading_journal": "planned",
+            "trading_journal": "implemented_initial",
             "approvals": "implemented_preview",
             "monitoring": "diagnostics_available",
         },
