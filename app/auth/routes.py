@@ -260,7 +260,7 @@ _AUTH_PAGE = """<!doctype html>
       if (!authenticated) {
         throw new Error("Neon Auth did not establish a session. Please sign in again.");
       }
-      showMessage("Authentication successful. Argentai verified your identity.", "success");
+      window.location.replace("/workspace");
     } catch (error) {
       const detail = error?.message || "Authentication failed. Please try again.";
       showMessage(detail === "Failed to fetch"
@@ -288,7 +288,8 @@ _AUTH_PAGE = """<!doctype html>
   });
 
   try {
-    await showSignedInUser();
+    const restored = await showSignedInUser();
+    if (restored) window.location.replace("/workspace");
   } catch (error) {
     showMessage(error?.message || "Could not restore the session.");
   }
