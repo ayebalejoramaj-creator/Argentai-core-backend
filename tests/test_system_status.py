@@ -24,7 +24,7 @@ def test_system_status_keeps_unimplemented_components_planned():
 
     systems = response.json()["systems"]
 
-    assert systems["memory"] == "planned"
+    assert systems["memory"] == "assistant_conversations_requires_migration"
     assert systems["trading_journal"] == "implemented_initial"
 
 
