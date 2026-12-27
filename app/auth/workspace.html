@@ -172,7 +172,7 @@ try{
   const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active session");
   const issued=await auth.token();if(issued?.error||!issued?.data?.token)throw new Error("Could not obtain a session token");
   token=issued.data.token;await api("/api/v1/auth/me");feedback("Signed in and verified by Argentai.");
-  await Promise.allSettled([loadStatus(),loadApprovals(),loadJournal(),loadGoals(),loadRates(),loadAssistantReadiness(),loadAssistantHistory(),loadNews()]);
+  await Promise.allSettled([loadStatus(),loadApprovals(),loadJournal(),loadGoals(),loadRates()]);
 }catch(e){location.replace("/auth")}
 $("refresh-approvals").addEventListener("click",loadApprovals);$("refresh-journal").addEventListener("click",loadJournal);$("refresh-status").addEventListener("click",loadStatus);
 
@@ -298,6 +298,7 @@ $("assistant-delete").addEventListener("click",async()=>{
 $("assistant-audio").addEventListener("change",setAssistantAvailability);
 $("assistant-transcribe").addEventListener("click",transcribeAssistantAudio);
 $("news-refresh").addEventListener("click",loadNews);$("chart-load").addEventListener("click",loadAssistantChart);
+Promise.allSettled([loadAssistantReadiness(),loadAssistantHistory(),loadNews()]);
 
 $("signout").addEventListener("click",async()=>{try{const r=await auth.signOut();if(r?.error)throw new Error(r.error.message)}catch(e){feedback("Sign out failed: "+e.message);return}location.replace("/auth")});
 </script>
