@@ -4,8 +4,8 @@ from app.assistant.prompts import SYSTEM_INSTRUCTIONS
 from app.assistant.schemas import AssistantMessage
 from app.core.config import settings
 
-MAX_CONTEXT_CHARACTERS = 24_000
-MAX_EVIDENCE_CONTEXT_CHARACTERS = 10_000
+MAX_CONTEXT_CHARACTERS = 12_000
+MAX_EVIDENCE_CONTEXT_CHARACTERS = 6_000
 MAX_COMPLETION_TOKENS = 1_200
 
 
