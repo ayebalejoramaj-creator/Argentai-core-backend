@@ -13,7 +13,10 @@ RSS = """<?xml version="1.0"?>
     <guid>fed-test-001</guid>
     <pubDate>Tue, 22 Dec 2026 15:00:00 GMT</pubDate>
     <description><![CDATA[<p>Policy <b>announcement</b> summary.</p>]]></description>
-    <media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://images.federalreserve.gov/policy.jpg" />
+    <media:thumbnail
+      xmlns:media="http://search.yahoo.com/mrss/"
+      url="https://images.federalreserve.gov/policy.jpg"
+    />
   </item>
   <item>
     <title>Old release</title>
