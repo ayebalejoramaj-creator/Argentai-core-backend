@@ -86,7 +86,7 @@ def test_evidence_context_explicitly_reports_missing_stored_evidence():
                 session,
                 "Analyze EUR/USD",
             )
-        assert "No stored evidence" in context
+        assert "No stored market, news" in context
     finally:
         engine.dispose()
 
