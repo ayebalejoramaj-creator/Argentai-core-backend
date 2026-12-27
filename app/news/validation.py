@@ -85,6 +85,10 @@ def validate_news_article(
         article.url,
         "News article URL",
     )
+    _validate_optional_url(
+        article.image_url,
+        "News image URL",
+    )
 
     return article
 
