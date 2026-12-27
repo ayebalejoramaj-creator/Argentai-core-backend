@@ -1,0 +1,154 @@
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import app.db.models  # noqa: F401
+from app.assistant.memory_models import AssistantMessage
+from app.assistant.routes import provider
+from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+
+
+@pytest.fixture
+def client_and_engine():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override_get_db():
+        session = factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_argentai_owner] = lambda: AuthenticatedUser(
+        id="owner-test",
+        email="owner@example.test",
+    )
+    with TestClient(app) as client:
+        yield client, factory
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+@pytest.mark.parametrize("provider_reply", ["Hello from Argentai"])
+def test_chat_persists_owner_conversation_and_can_retrieve_it(
+    client_and_engine,
+    monkeypatch,
+    provider_reply,
+):
+    async def fake_complete(messages):
+        assert messages[-1].role == "user"
+        return provider_reply, "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, factory = client_and_engine
+
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "content": "Hello"}]},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["conversation_persisted"] is True
+    conversation_id = payload["conversation_id"]
+    UUID(conversation_id)
+
+    detail = client.get(f"/api/v1/assistant/conversations/{conversation_id}")
+    assert detail.status_code == 200
+    messages = detail.json()["conversation"]["messages"]
+    assert [item["role"] for item in messages] == ["user", "assistant"]
+    assert messages[0]["content"] == "Hello"
+    assert messages[1]["content"] == provider_reply
+
+    with factory() as session:
+        saved = session.scalars(
+            select(AssistantMessage).where(
+                AssistantMessage.conversation_id == UUID(conversation_id)
+            )
+        ).all()
+        assert len(saved) == 2
+
+
+def test_chat_reuses_saved_context_and_delete_removes_conversation(
+    client_and_engine,
+    monkeypatch,
+):
+    received = []
+
+    async def fake_complete(messages):
+        received.append(messages)
+        return "Second answer", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, _ = client_and_engine
+
+    first = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "content": "Remember this context"}]},
+    )
+    conversation_id = first.json()["conversation_id"]
+
+    second = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "conversation_id": conversation_id,
+            "messages": [
+                {"role": "user", "content": "Remember this context"},
+                {"role": "assistant", "content": "First answer"},
+                {"role": "user", "content": "What did I ask you to remember?"},
+            ],
+        },
+    )
+    assert second.status_code == 200
+    assert [item.content for item in received[1]] == [
+        "Remember this context",
+        "First answer",
+        "What did I ask you to remember?",
+    ]
+
+    deleted = client.delete(
+        f"/api/v1/assistant/conversations/{conversation_id}"
+    )
+    assert deleted.status_code == 204
+    missing = client.get(
+        f"/api/v1/assistant/conversations/{conversation_id}"
+    )
+    assert missing.status_code == 404
+
+
+def test_conversation_is_not_visible_to_another_owner(
+    client_and_engine,
+    monkeypatch,
+):
+    async def fake_complete(messages):
+        return "Private answer", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, _ = client_and_engine
+    created = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "content": "Private"}]},
+    )
+    conversation_id = created.json()["conversation_id"]
+
+    app.dependency_overrides[require_argentai_owner] = lambda: AuthenticatedUser(
+        id="different-user",
+        email="other@example.test",
+    )
+    response = client.get(
+        f"/api/v1/assistant/conversations/{conversation_id}"
+    )
+    assert response.status_code == 404
