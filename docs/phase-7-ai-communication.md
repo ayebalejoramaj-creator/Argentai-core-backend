@@ -7,7 +7,9 @@
 - `GET /api/v1/assistant/news`: owner-authenticated retrieval of sourced headlines already stored by the news ingestion subsystem.
 - Communication and trading-safety instructions live in `app/assistant/prompts.py`.
 - All three endpoints require the configured Argentai owner identity. Provider credentials are backend environment variables only; they are never returned to the browser.
-- Conversations, voice recordings, and transcripts are not persisted by these endpoints.
+- Chat messages are persisted in owner-scoped conversation records; voice recordings and transcripts are not persisted.
+- Conversations expire 180 days after their latest activity. The owner can list, retrieve, and permanently delete individual conversations.
+- Every conversation lookup is filtered by the authenticated owner ID; message rows cascade-delete with their parent conversation.
 - These routes do not place trades, alter risk limits, or modify infrastructure.
 
 ## Configuration
