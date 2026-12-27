@@ -4,6 +4,9 @@ from app.assistant.prompts import SYSTEM_INSTRUCTIONS
 from app.assistant.schemas import AssistantMessage
 from app.core.config import settings
 
+MAX_CONTEXT_CHARACTERS = 24_000
+MAX_COMPLETION_TOKENS = 1_200
+
 
 class AssistantProviderUnavailable(RuntimeError):
     """Raised when no external model provider is configured."""
@@ -11,6 +14,21 @@ class AssistantProviderUnavailable(RuntimeError):
 
 class AssistantProviderError(RuntimeError):
     """Raised when the configured model provider cannot complete a request."""
+
+
+def _bounded_messages(messages: list[AssistantMessage]) -> list[AssistantMessage]:
+    """Keep the newest conversation context within a predictable input budget."""
+    remaining = MAX_CONTEXT_CHARACTERS
+    bounded = []
+    for message in reversed(messages):
+        if remaining <= 0:
+            break
+        content = message.content[-remaining:]
+        bounded.append(
+            AssistantMessage(role=message.role, content=content)
+        )
+        remaining -= len(content)
+    return list(reversed(bounded))
 
 
 class OpenAICompatibleProvider:
@@ -32,10 +50,11 @@ class OpenAICompatibleProvider:
                 {"role": "system", "content": SYSTEM_INSTRUCTIONS},
                 *[
                     {"role": message.role, "content": message.content}
-                    for message in messages
+                    for message in _bounded_messages(messages)
                 ],
             ],
             "temperature": 0.4,
+            "max_completion_tokens": MAX_COMPLETION_TOKENS,
         }
 
         try:
