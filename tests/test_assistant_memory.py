@@ -152,3 +152,22 @@ def test_conversation_is_not_visible_to_another_owner(
         f"/api/v1/assistant/conversations/{conversation_id}"
     )
     assert response.status_code == 404
+
+def test_market_question_receives_sourced_database_context(
+    client_and_engine,
+    monkeypatch,
+):
+    captured = {}
+
+    async def fake_complete(messages, evidence_context=None):
+        captured["evidence_context"] = evidence_context
+        return "No current quote is stored.", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, _ = client_and_engine
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "content": "Analyze EUR/USD"}]},
+    )
+    assert response.status_code == 200
+    assert "No stored evidence" in captured["evidence_context"]
