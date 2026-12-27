@@ -1,13 +1,13 @@
-from datetime import UTC, datetime, timedelta
 import re
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.assistant.memory_models import AssistantConversation
 from app.assistant.evidence import build_assistant_evidence_context
+from app.assistant.memory_models import AssistantConversation
 from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
 from app.assistant.provider import (
     AssistantProviderError,
@@ -55,7 +55,7 @@ EVIDENCE_TERMS = {
 
 
 def _requires_evidence(user_text: str) -> bool:
-    if re.search(r"\\b[A-Z]{3}/?[A-Z]{3}\\b", user_text.upper()):
+    if re.search(r"\b[A-Z]{3}/?[A-Z]{3}\b", user_text.upper()):
         return True
     lowered = user_text.casefold()
     return any(term in lowered for term in EVIDENCE_TERMS)
