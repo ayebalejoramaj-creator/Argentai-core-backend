@@ -121,6 +121,7 @@ async def chat(
     context_messages = []
 
     try:
+        _purge_expired_conversations(session, user.id, now)
         if request.conversation_id is None:
             session.execute(select(AssistantConversation.id).limit(1))
             session.execute(select(AssistantMessageRecord.id).limit(1))
@@ -247,6 +248,7 @@ def list_conversations(
     user: AuthenticatedUser = Depends(require_argentai_owner),
 ):
     now = datetime.now(UTC)
+    _purge_expired_conversations(session, user.id, now)
     items = session.scalars(
         select(AssistantConversation)
         .where(
