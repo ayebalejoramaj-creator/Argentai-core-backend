@@ -168,6 +168,7 @@ _AUTH_PAGE = """<!doctype html>
         <p class="intro">Your account is signed in. Argentai is checking your verified identity.</p>
         <div class="identity-panel" id="identity"></div>
         <p class="success" id="backend-check">Checking Argentai identity endpoint…</p>
+        <a class="primary" id="open-workspace" href="/workspace" style="display:block;text-align:center;text-decoration:none;margin:18px 0 12px">Open Command Centre ↗</a>
         <button class="primary" id="sign-out" type="button">Sign out</button>
       </section>
       <p id="message" role="status" aria-live="polite"></p>
