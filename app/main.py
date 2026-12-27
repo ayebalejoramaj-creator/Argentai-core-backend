@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
+from app.assistant.chart_routes import router as assistant_chart_router
 from app.assistant.news_routes import router as assistant_news_router
 from app.assistant.routes import router as assistant_router
 from app.assistant.voice_routes import router as assistant_voice_router
@@ -68,6 +69,7 @@ app = FastAPI(
 
 app.include_router(economic_events_router)
 app.include_router(assistant_router)
+app.include_router(assistant_chart_router)
 app.include_router(assistant_news_router)
 app.include_router(assistant_voice_router)
 app.include_router(news_router)
