@@ -18,6 +18,7 @@ from app.assistant.schemas import (
     AssistantMessage,
 )
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.core.config import settings
 from app.db.session import get_db
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
@@ -25,6 +26,53 @@ provider = OpenAICompatibleProvider()
 CONVERSATION_RETENTION_DAYS = 180
 MODEL_CONTEXT_MESSAGES = 18
 
+
+
+@router.get("/status")
+def assistant_status(
+    user: AuthenticatedUser = Depends(require_argentai_owner),
+):
+    """Expose readiness without revealing provider credentials or configuration."""
+    del user
+    chat_configured = bool(
+        settings.assistant_api_key.strip()
+        and settings.assistant_api_base_url.strip()
+        and settings.assistant_model.strip()
+    )
+    voice_configured = bool(
+        settings.assistant_api_key.strip()
+        and settings.assistant_api_base_url.strip()
+        and settings.assistant_transcription_model.strip()
+    )
+    return {
+        "status": "ready" if chat_configured else "provider_not_configured",
+        "assistant": "Argentai",
+        "chat": {
+            "configured": chat_configured,
+            "provider": "openai_compatible",
+        },
+        "voice_transcription": {
+            "configured": voice_configured,
+            "audio_limit_mb": 15,
+            "audio_persisted": False,
+            "transcript_persisted": False,
+        },
+        "conversation_memory": {
+            "enabled": True,
+            "owner_scoped": True,
+            "retention_days": CONVERSATION_RETENTION_DAYS,
+        },
+        "news": {"available": True, "delivery": "stored_headlines_only"},
+        "charts": {
+            "available": True,
+            "source": "stored_market_observations",
+            "svg_image": True,
+        },
+        "trading": {
+            "execution_enabled": False,
+            "human_approval_required": True,
+        },
+    }
 
 @router.post("/chat", response_model=AssistantChatResponse)
 async def chat(
