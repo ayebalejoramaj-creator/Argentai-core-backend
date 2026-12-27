@@ -27,6 +27,10 @@ from app.news.models import (
 MAX_EVIDENCE_ITEMS = 12
 MAX_EVIDENCE_ITEM_CHARACTERS = 700
 MAX_EVIDENCE_CONTEXT_CHARACTERS = 10_000
+KNOWN_INSTRUMENT_CODES = {
+    "AUD", "BTC", "CAD", "CHF", "CNY", "ETH", "EUR", "GBP",
+    "JPY", "NZD", "USD", "XAG", "XAU",
+}
 
 STATUS_MAP = {
     InformationStatus.UNVERIFIED: EvidenceStatus.UNVERIFIED,
@@ -86,6 +90,8 @@ def _requested_instruments(user_text: str) -> list[str]:
         {
             f"{match[:3]}/{match[-3:]}"
             for match in matches
+            if match[:3] in KNOWN_INSTRUMENT_CODES
+            and match[-3:] in KNOWN_INSTRUMENT_CODES
         }
     )
 
