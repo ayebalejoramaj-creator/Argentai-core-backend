@@ -14,7 +14,7 @@
 - `GET /api/v1/assistant/chart.svg`: creates a lightweight SVG candlestick image from stored OHLC observations. It does not fabricate or fetch prices.
 - Argentai communication and trading-safety instructions live in `app/assistant/prompts.py`.
 - Evidence enrichment reuses Argentai's freshness, quality, relevance, and prioritization services. It does not fetch live data; missing or stale records are identified as such.
-- Provider requests are bounded to 24,000 conversation characters, 10,000 evidence characters, and 1,200 completion tokens.
+- Provider requests are bounded to 12,000 conversation characters, 6,000 evidence characters, and 1,200 completion tokens.
 - All assistant endpoints require the configured Argentai owner identity. Provider credentials remain backend-only.
 - These routes do not place trades, alter risk limits, or change infrastructure.
 
