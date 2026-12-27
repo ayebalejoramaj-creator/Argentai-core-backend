@@ -52,6 +52,7 @@ def latest_news(
                 ),
                 "received_at": article.received_at.isoformat(),
                 "url": article.article_url,
+                "image_url": article.image_url,
             }
             for article in articles
         ],
