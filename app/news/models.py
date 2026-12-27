@@ -62,6 +62,11 @@ class NewsArticle(Base, TimestampMixin):
         nullable=True,
     )
 
+    image_url: Mapped[str | None] = mapped_column(
+        String(2048),
+        nullable=True,
+    )
+
     category: Mapped[NewsCategory] = mapped_column(
         SQLEnum(NewsCategory, name="news_category"),
         nullable=False,
