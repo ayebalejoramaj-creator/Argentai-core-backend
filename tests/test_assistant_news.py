@@ -50,6 +50,7 @@ def test_news_endpoint_filters_and_preserves_source_provenance(news_client):
                     headline="Central bank rate decision",
                     summary="Published decision summary",
                     article_url="https://source.test/rate",
+                    image_url="https://images.source.test/rate.jpg",
                     category=NewsCategory.CENTRAL_BANK,
                     status=InformationStatus.VERIFIED,
                     source_published_at=datetime(2026, 12, 27, tzinfo=UTC),
@@ -79,5 +80,6 @@ def test_news_endpoint_filters_and_preserves_source_provenance(news_client):
     assert headline["source"] == "central-bank-feed"
     assert headline["status"] == "verified"
     assert headline["url"] == "https://source.test/rate"
+    assert headline["image_url"] == "https://images.source.test/rate.jpg"
     assert headline["published_at"] is not None
     assert headline["received_at"] is not None
