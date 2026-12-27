@@ -47,6 +47,5 @@ jobs:
       - name: Run tests
         run: pytest
 
-
       - name: Check code style
         run: ruff check .
