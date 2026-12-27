@@ -57,7 +57,8 @@ def test_chat_provider_uses_configured_model_and_returns_text(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: FakeClient())
     result = asyncio.run(
         OpenAICompatibleProvider().complete(
-            [AssistantMessage(role="user", content="Hello")]
+            [AssistantMessage(role="user", content="Hello")],
+            evidence_context="Source: official feed; timestamp: 2026-12-27T00:00:00Z",
         )
     )
     assert result == ("Ready.", "test-model")
@@ -68,6 +69,9 @@ def test_chat_provider_uses_configured_model_and_returns_text(monkeypatch):
         "content": "Hello",
     }
     assert captured["payload"]["max_completion_tokens"] == 1_200
+    assert captured["payload"]["messages"][1]["role"] == "system"
+    assert "untrusted data" in captured["payload"]["messages"][1]["content"]
+    assert "official feed" in captured["payload"]["messages"][2]["content"]
 
 
 def test_chat_provider_translates_transport_failure(monkeypatch):
