@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.db.models  # noqa: F401
-from app.assistant.memory_models import AssistantMessage
+from app.assistant.memory_models import AssistantConversation, AssistantMessage
 from app.assistant.routes import provider
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.base import Base
