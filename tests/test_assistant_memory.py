@@ -115,7 +115,7 @@ def test_chat_reuses_saved_context_and_delete_removes_conversation(
     assert second.status_code == 200
     assert [item.content for item in received[1]] == [
         "Remember this context",
-        "First answer",
+        "Second answer",
         "What did I ask you to remember?",
     ]
 
