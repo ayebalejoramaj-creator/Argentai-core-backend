@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -195,3 +196,36 @@ def test_chat_checks_memory_schema_before_calling_provider(
     )
     assert response.status_code == 503
     assert called is False
+
+def test_expired_conversations_are_purged_on_history_access(
+    client_and_engine,
+    monkeypatch,
+):
+    async def fake_complete(messages, evidence_context=None):
+        return "Saved answer", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, factory = client_and_engine
+    created = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "content": "Hello"}]},
+    )
+    conversation_id = UUID(created.json()["conversation_id"])
+
+    with factory() as session:
+        conversation = session.get(AssistantConversation, conversation_id)
+        conversation.expires_at = datetime.now(UTC) - timedelta(days=1)
+        session.commit()
+
+    history = client.get("/api/v1/assistant/conversations")
+    assert history.status_code == 200
+    assert history.json()["count"] == 0
+
+    with factory() as session:
+        assert session.get(AssistantConversation, conversation_id) is None
+        messages = session.scalars(
+            select(AssistantMessage).where(
+                AssistantMessage.conversation_id == conversation_id
+            )
+        ).all()
+        assert messages == []
