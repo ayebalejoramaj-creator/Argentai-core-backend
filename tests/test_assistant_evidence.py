@@ -6,7 +6,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.db.models  # noqa: F401
-from app.assistant.evidence import build_assistant_evidence_context
+from app.assistant.evidence import (
+    _requested_instruments,
+    build_assistant_evidence_context,
+)
 from app.db.base import Base
 from app.market_data.models import MarketDataRecord, MarketDataType
 from app.news.models import InformationStatus, NewsArticle, NewsCategory
@@ -86,3 +89,11 @@ def test_evidence_context_explicitly_reports_missing_stored_evidence():
         assert "No stored evidence" in context
     finally:
         engine.dispose()
+
+def test_instrument_detection_ignores_ordinary_six_letter_words():
+    assert _requested_instruments("What is the market signal?") == []
+    assert _requested_instruments("Analyze USD/CNY, EURUSD and XAU/USD") == [
+        "EUR/USD",
+        "USD/CNY",
+        "XAU/USD",
+    ]
