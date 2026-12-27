@@ -23,11 +23,20 @@
 Optional backend environment variables:
 
 - `ARGENTAI_ASSISTANT_API_KEY`
-- `ARGENTAI_ASSISTANT_API_BASE_URL` (defaults to the OpenAI API base URL)
-- `ARGENTAI_ASSISTANT_MODEL`
-- `ARGENTAI_ASSISTANT_TRANSCRIPTION_MODEL` (defaults to `whisper-1`)
+- `ARGENTAI_ASSISTANT_API_BASE_URL` (defaults to Groq's OpenAI-compatible endpoint)
+- `ARGENTAI_ASSISTANT_MODEL` (defaults to `openai/gpt-oss-120b`)
+- `ARGENTAI_ASSISTANT_TRANSCRIPTION_MODEL` (defaults to `whisper-large-v3-turbo`)
 
 Without a key and model, chat and transcription return HTTP 503. No ChatGPT subscription access or free API quota is assumed. No provider credentials have been added, and no paid calls have been made.
+
+
+## Default provider selection
+
+The initial default is **GroqCloud** (a separate provider from xAI's Grok), using its OpenAI-compatible API. The default chat model is `openai/gpt-oss-120b`; voice transcription uses `whisper-large-v3-turbo`. Both are supported by the same provider, so no Claude/Grok agent dependency or extra SDK is needed.
+
+Groq publishes a free plan, but the exact limits for an organization are shown in its console and can change. The current default does not activate an account or make calls: an API key is still required. The configured adapter also caps chat context and output tokens.
+
+**Privacy gate:** Groq states that inference inputs/outputs are not used to train its models, but reliability/abuse logs may retain them for up to 30 days by default. Its Data Controls documentation says all customers can enable Zero Data Retention (ZDR) for inference. Enable ZDR in the provider console before sending private Argentai trading context. Do not put the provider key in the repository or frontend.
 
 ## Remaining integration work
 
