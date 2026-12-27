@@ -2,6 +2,7 @@
 
 ## Implemented on this feature branch
 
+- `GET /api/v1/assistant/status`: owner-only readiness summary without exposing secrets.
 - `POST /api/v1/assistant/chat`: owner-authenticated chat through one configurable OpenAI-compatible provider.
 - `GET /api/v1/assistant/conversations`: list the owner's unexpired conversations.
 - `GET /api/v1/assistant/conversations/{id}`: retrieve one owner's messages.
