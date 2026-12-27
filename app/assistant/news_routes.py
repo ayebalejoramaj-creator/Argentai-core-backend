@@ -1,59 +1,58 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
-from app.db.session import get_session_factory
-from app.news.models import NewsArticle
+from app.db.session import get_db
+from app.news.models import InformationStatus, NewsArticle, NewsCategory
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
 
 
 @router.get("/news")
-async def latest_news(
+def latest_news(
     limit: int = Query(default=20, ge=1, le=50),
+    category: NewsCategory | None = None,
+    status_filter: InformationStatus | None = None,
+    search: str | None = Query(default=None, min_length=2, max_length=100),
+    session: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(require_argentai_owner),
 ):
-    """Return stored, sourced headlines to the authenticated Argentai owner."""
+    """Return filtered, sourced headlines already stored by Argentai."""
     del user
-    try:
-        session = get_session_factory()()
-    except RuntimeError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="News storage is not configured.",
-        ) from exc
+    statement = select(NewsArticle)
+    if category is not None:
+        statement = statement.where(NewsArticle.category == category)
+    if status_filter is not None:
+        statement = statement.where(NewsArticle.status == status_filter)
+    if search:
+        statement = statement.where(NewsArticle.headline.ilike(f"%{search.strip()}%"))
 
-    try:
-        statement = (
-            select(NewsArticle)
-            .order_by(
-                NewsArticle.source_published_at.desc().nullslast(),
-                NewsArticle.received_at.desc(),
-            )
-            .limit(limit)
-        )
-        articles = session.scalars(statement).all()
-        return {
-            "status": "success",
-            "count": len(articles),
-            "headlines": [
-                {
-                    "id": article.id,
-                    "headline": article.headline,
-                    "summary": article.summary,
-                    "source": article.provider,
-                    "category": article.category.value,
-                    "status": article.status.value,
-                    "published_at": (
-                        article.source_published_at.isoformat()
-                        if article.source_published_at
-                        else None
-                    ),
-                    "received_at": article.received_at.isoformat(),
-                    "url": article.article_url,
-                }
-                for article in articles
-            ],
-        }
-    finally:
-        session.close()
+    articles = session.scalars(
+        statement.order_by(
+            NewsArticle.source_published_at.desc().nullslast(),
+            NewsArticle.received_at.desc(),
+        ).limit(limit)
+    ).all()
+    return {
+        "status": "success",
+        "count": len(articles),
+        "headlines": [
+            {
+                "id": article.id,
+                "headline": article.headline,
+                "summary": article.summary,
+                "source": article.provider,
+                "category": article.category.value,
+                "status": article.status.value,
+                "published_at": (
+                    article.source_published_at.isoformat()
+                    if article.source_published_at
+                    else None
+                ),
+                "received_at": article.received_at.isoformat(),
+                "url": article.article_url,
+            }
+            for article in articles
+        ],
+    }
