@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
 from app.assistant.routes import router as assistant_router
+from app.assistant.voice_routes import router as assistant_voice_router
 from app.auth.routes import router as auth_router
 from app.core.config import settings
 from app.db.session import get_session_factory
@@ -66,6 +67,7 @@ app = FastAPI(
 
 app.include_router(economic_events_router)
 app.include_router(assistant_router)
+app.include_router(assistant_voice_router)
 app.include_router(news_router)
 app.include_router(approvals_router)
 app.include_router(goals_router)
