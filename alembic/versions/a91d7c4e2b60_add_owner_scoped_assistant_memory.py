@@ -18,6 +18,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    op.add_column(
+        "news_articles",
+        sa.Column("image_url", sa.String(length=2048), nullable=True),
+    )
     op.create_table(
         "assistant_conversations",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -61,6 +65,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("news_articles", "image_url")
     op.drop_index(
         "ix_assistant_messages_conversation_created",
         table_name="assistant_messages",
