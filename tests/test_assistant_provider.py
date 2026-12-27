@@ -163,11 +163,11 @@ def test_chat_provider_bounds_total_conversation_context(monkeypatch):
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: FakeClient())
     messages = [
-        AssistantMessage(role="user", content="A" * 12_000),
-        AssistantMessage(role="assistant", content="B" * 12_000),
-        AssistantMessage(role="user", content="C" * 12_000),
+        AssistantMessage(role="user", content="A" * 6_000),
+        AssistantMessage(role="assistant", content="B" * 6_000),
+        AssistantMessage(role="user", content="C" * 6_000),
     ]
     asyncio.run(OpenAICompatibleProvider().complete(messages))
     supplied = captured["payload"]["messages"][1:]
-    assert sum(len(item["content"]) for item in supplied) == 24_000
-    assert supplied[-1]["content"] == "C" * 12_000
+    assert sum(len(item["content"]) for item in supplied) == 12_000
+    assert supplied[-1]["content"] == "C" * 6_000
