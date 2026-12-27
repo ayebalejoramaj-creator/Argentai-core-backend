@@ -9,7 +9,7 @@
 - `DELETE /api/v1/assistant/conversations/{id}`: permanently delete the conversation and its messages.
 - Conversations are owner-scoped, use a rolling 180-day access expiry, and supply recent saved messages as context on later turns.
 - `POST /api/v1/assistant/voice/transcribe`: owner-authenticated transcription, capped at 15 MB with an audio MIME allowlist. Audio and transcript are not saved by this endpoint.
-- `GET /api/v1/assistant/news`: owner-authenticated stored headlines with category, verification-status, and headline-search filters. Source and publication/received timestamps are preserved, and verified HTTP(S) image URLs are returned when the source feed provides them.
+- `GET /api/v1/assistant/news`: owner-authenticated stored headlines with category, verification-status, and headline-search filters. Source and publication/received timestamps are preserved, and source-provided HTTP(S) image URLs are returned when the source feed provides them.
 - `GET /api/v1/assistant/chart`: returns stored OHLC observations and per-point provider/timestamp provenance.
 - `GET /api/v1/assistant/chart.svg`: creates a lightweight SVG candlestick image from stored OHLC observations. It does not fabricate or fetch prices.
 - Official RSS/Atom ingestion extracts image URLs from media thumbnails, image enclosures, and image content metadata. URLs are validated as HTTP(S) and stored with the source article.
