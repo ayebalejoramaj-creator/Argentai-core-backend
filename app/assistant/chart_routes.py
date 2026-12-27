@@ -150,7 +150,7 @@ def market_chart_image(
         elements.append(
             (
                 f'<line x1="{left}" y1="{y:.2f}" x2="{width-right}" '
-                'y2="{y:.2f}" stroke="#344155" stroke-width="1"/>'
+                f'y2="{y:.2f}" stroke="#344155" stroke-width="1"/>'
             )
         )
         elements.append(
