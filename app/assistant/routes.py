@@ -63,6 +63,28 @@ def _requires_evidence(user_text: str) -> bool:
 
 
 
+def _purge_expired_conversations(
+    session: Session,
+    owner_user_id: str,
+    now: datetime,
+) -> None:
+    expired = session.scalars(
+        select(AssistantConversation).where(
+            AssistantConversation.owner_user_id == owner_user_id,
+            AssistantConversation.expires_at <= now,
+        )
+    ).all()
+    for conversation in expired:
+        session.execute(
+            delete(AssistantMessageRecord).where(
+                AssistantMessageRecord.conversation_id == conversation.id
+            )
+        )
+        session.delete(conversation)
+    if expired:
+        session.commit()
+
+
 @router.get("/status")
 def assistant_status(
     user: AuthenticatedUser = Depends(require_argentai_owner),
