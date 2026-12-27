@@ -123,32 +123,41 @@ async def chat(
     try:
         if request.conversation_id is None:
             session.execute(select(AssistantConversation.id).limit(1))
+            context_messages = request.messages
         else:
             conversation = session.scalar(
-            select(AssistantConversation).where(
-                AssistantConversation.id == request.conversation_id,
-                AssistantConversation.owner_user_id == user.id,
-                AssistantConversation.expires_at > now,
+                select(AssistantConversation).where(
+                    AssistantConversation.id == request.conversation_id,
+                    AssistantConversation.owner_user_id == user.id,
+                    AssistantConversation.expires_at > now,
+                )
             )
-        )
             if conversation is None:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Conversation was not found or has expired.",
                 )
             stored_messages = session.scalars(
-            select(AssistantMessageRecord)
-            .where(AssistantMessageRecord.conversation_id == conversation.id)
-            .order_by(AssistantMessageRecord.created_at.desc())
-            .limit(MODEL_CONTEXT_MESSAGES)
-        ).all()
-        context_messages = [
-            AssistantMessage(role=item.role, content=item.content)
-            for item in reversed(stored_messages)
-        ]
-        context_messages.append(request.messages[-1])
-    else:
-        context_messages = request.messages
+                select(AssistantMessageRecord)
+                .where(
+                    AssistantMessageRecord.conversation_id == conversation.id
+                )
+                .order_by(AssistantMessageRecord.created_at.desc())
+                .limit(MODEL_CONTEXT_MESSAGES)
+            ).all()
+            context_messages = [
+                AssistantMessage(role=item.role, content=item.content)
+                for item in reversed(stored_messages)
+            ]
+            context_messages.append(request.messages[-1])
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Assistant memory storage is unavailable; "
+                "apply the pending migration."
+            ),
+        ) from exc
 
     evidence_context = None
     if _requires_evidence(request.messages[-1].content):
