@@ -67,6 +67,11 @@ class Settings(BaseSettings):
         validation_alias="ARGENTAI_ASSISTANT_MODEL",
     )
 
+    assistant_transcription_model: str = Field(
+        default="whisper-1",
+        validation_alias="ARGENTAI_ASSISTANT_TRANSCRIPTION_MODEL",
+    )
+
     twelve_data_api_key: str = Field(
         default="",
         validation_alias="TWELVE_DATA_API_KEY",
