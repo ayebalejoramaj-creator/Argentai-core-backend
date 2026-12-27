@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.assistant.provider import AssistantProviderError, AssistantProviderUnavailable
 from app.assistant.voice import transcribe_audio
-from app.auth.neon import AuthenticatedUser, get_current_user
+from app.auth.neon import AuthenticatedUser, require_argentai_owner
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
@@ -28,7 +28,7 @@ class VoiceTranscriptionResponse(BaseModel):
 @router.post("/voice/transcribe", response_model=VoiceTranscriptionResponse)
 async def transcribe_voice_note(
     audio: UploadFile = File(...),
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(require_argentai_owner),
 ) -> VoiceTranscriptionResponse:
     """Transcribe a private voice note; audio and transcript are not stored."""
     del user
