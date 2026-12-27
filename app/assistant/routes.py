@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.assistant.evidence import build_assistant_evidence_context
+from app.assistant.local_agent import ArgentaiLocalAgent
 from app.assistant.memory_models import AssistantConversation
 from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
 from app.assistant.provider import (
@@ -26,6 +27,7 @@ from app.db.session import get_db
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
 provider = OpenAICompatibleProvider()
+local_agent = ArgentaiLocalAgent()
 CONVERSATION_RETENTION_DAYS = 180
 MODEL_CONTEXT_MESSAGES = 18
 EVIDENCE_TERMS = {
@@ -102,11 +104,23 @@ def assistant_status(
         and settings.assistant_transcription_model.strip()
     )
     return {
-        "status": "ready" if chat_configured else "provider_not_configured",
+        "status": "ready",
         "assistant": "Argentai",
         "chat": {
-            "configured": chat_configured,
-            "provider": "openai_compatible",
+            "configured": True,
+            "engine": "local_intelligence_core",
+            "local_ready": True,
+            "external_provider_configured": chat_configured,
+            "external_provider": "openai_compatible" if chat_configured else None,
+            "provider_independent": True,
+            "personality": {
+                "conversation": "casual_witty_cheeky_friendly",
+                "analysis": "serious_precise_evidence_led",
+                "guiding_style": (
+                    "Think like a genius, plan like a strategist, "
+                    "speak like a witty friend, and operate with discipline."
+                ),
+            },
         },
         "voice_transcription": {
             "configured": voice_configured,
@@ -201,11 +215,15 @@ async def chat(
             context_messages,
             evidence_context=evidence_context,
         )
-    except AssistantProviderUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
+        response_provider = "openai_compatible"
+    except AssistantProviderUnavailable:
+        local_reply = local_agent.respond(
+            context_messages,
+            evidence_context=evidence_context,
+        )
+        message = local_reply.message
+        model = local_reply.model
+        response_provider = local_reply.provider
     except AssistantProviderError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -257,7 +275,7 @@ async def chat(
         status="success",
         message=message,
         model=model,
-        provider="openai_compatible",
+        provider=response_provider,
         conversation_id=conversation.id,
         conversation_persisted=True,
     )
