@@ -32,42 +32,43 @@ async def transcribe_voice_note(
 ) -> VoiceTranscriptionResponse:
     """Transcribe a private voice note; audio and transcript are not stored."""
     del user
-    content_type = (audio.content_type or "").lower()
-    if content_type not in ALLOWED_AUDIO_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Unsupported audio format.",
-        )
-
-    content = await audio.read(MAX_AUDIO_BYTES + 1)
-    if not content:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="The uploaded audio file is empty.",
-        )
-    if len(content) > MAX_AUDIO_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Audio files must be 15 MB or smaller.",
-        )
-
     try:
-        transcript = await transcribe_audio(
-            filename=audio.filename or "voice-note",
-            content_type=content_type,
-            content=content,
-        )
-    except AssistantProviderUnavailable as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    except AssistantProviderError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
+        content_type = (audio.content_type or "").lower()
+        if content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail="Unsupported audio format.",
+            )
+
+        content = await audio.read(MAX_AUDIO_BYTES + 1)
+        if not content:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="The uploaded audio file is empty.",
+            )
+        if len(content) > MAX_AUDIO_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Audio files must be 15 MB or smaller.",
+            )
+
+        try:
+            transcript = await transcribe_audio(
+                filename=audio.filename or "voice-note",
+                content_type=content_type,
+                content=content,
+            )
+        except AssistantProviderUnavailable as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(exc),
+            ) from exc
+        except AssistantProviderError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=str(exc),
+            ) from exc
+
+        return VoiceTranscriptionResponse(transcript=transcript)
     finally:
         await audio.close()
-
-    return VoiceTranscriptionResponse(transcript=transcript)
