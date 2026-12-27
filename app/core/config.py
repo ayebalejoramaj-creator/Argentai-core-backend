@@ -52,6 +52,26 @@ class Settings(BaseSettings):
         validation_alias="AWS_DEFAULT_REGION",
     )
 
+    assistant_api_key: str = Field(
+        default="",
+        validation_alias="ARGENTAI_ASSISTANT_API_KEY",
+    )
+
+    assistant_api_base_url: str = Field(
+        default="https://api.groq.com/openai/v1",
+        validation_alias="ARGENTAI_ASSISTANT_API_BASE_URL",
+    )
+
+    assistant_model: str = Field(
+        default="openai/gpt-oss-120b",
+        validation_alias="ARGENTAI_ASSISTANT_MODEL",
+    )
+
+    assistant_transcription_model: str = Field(
+        default="whisper-large-v3-turbo",
+        validation_alias="ARGENTAI_ASSISTANT_TRANSCRIPTION_MODEL",
+    )
+
     twelve_data_api_key: str = Field(
         default="",
         validation_alias="TWELVE_DATA_API_KEY",

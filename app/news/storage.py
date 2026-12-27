@@ -40,6 +40,7 @@ class NewsStorageService:
                 headline=article.headline,
                 summary=article.summary,
                 article_url=article.url,
+                image_url=article.image_url,
                 category=NewsCategory(article.category),
                 source_published_at=article.published_at,
                 received_at=received_at,
@@ -56,6 +57,10 @@ class NewsStorageService:
                     "article_url": func.coalesce(
                         statement.excluded.article_url,
                         NewsArticle.article_url,
+                    ),
+                    "image_url": func.coalesce(
+                        statement.excluded.image_url,
+                        NewsArticle.image_url,
                     ),
                     "category": statement.excluded.category,
                     "source_published_at": func.coalesce(

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html import unescape
+from urllib.parse import urlparse
 from xml.etree import ElementTree
 
 import httpx
@@ -154,6 +155,7 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
                     published_at=published_at,
                     category=feed.category,
                     received_at=received_at,
+                    image_url=cls._child_image_url(item),
                 )
             )
 
@@ -193,6 +195,44 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
             value = href or "".join(child.itertext()).strip()
             if value.startswith(("https://", "http://")):
                 return value
+
+        return None
+
+    @classmethod
+    def _child_image_url(
+        cls,
+        parent: ElementTree.Element,
+    ) -> str | None:
+        for element in parent.iter():
+            name = cls._local_name(element.tag)
+            media_type = element.attrib.get("type", "").lower()
+            medium = element.attrib.get("medium", "").lower()
+            candidate = None
+
+            if name == "thumbnail":
+                candidate = element.attrib.get("url") or element.attrib.get("href")
+            elif name == "content" and (
+                medium == "image" or media_type.startswith("image/")
+            ):
+                candidate = element.attrib.get("url") or element.attrib.get("href")
+            elif name == "enclosure" and media_type.startswith("image/"):
+                candidate = element.attrib.get("url")
+            elif (
+                name == "link"
+                and element.attrib.get("rel", "").lower() == "enclosure"
+                and media_type.startswith("image/")
+            ):
+                candidate = element.attrib.get("href")
+
+            if not candidate:
+                continue
+            parsed = urlparse(candidate.strip())
+            if (
+                parsed.scheme in {"http", "https"}
+                and parsed.netloc
+                and parsed.hostname
+            ):
+                return candidate.strip()
 
         return None
 
