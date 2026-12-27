@@ -54,7 +54,7 @@ async def chat(
             )
         stored_messages = session.scalars(
             select(AssistantMessageRecord)
-            .where(AssistantMessage.conversation_id == conversation.id)
+            .where(AssistantMessageRecord.conversation_id == conversation.id)
             .order_by(AssistantMessage.created_at.desc())
             .limit(MODEL_CONTEXT_MESSAGES)
         ).all()
@@ -179,7 +179,7 @@ def get_conversation(
         raise HTTPException(status_code=404, detail="Conversation was not found.")
     messages = session.scalars(
         select(AssistantMessageRecord)
-        .where(AssistantMessage.conversation_id == item.id)
+        .where(AssistantMessageRecord.conversation_id == item.id)
         .order_by(AssistantMessage.created_at.asc())
     ).all()
     return {
@@ -216,7 +216,7 @@ def delete_conversation(
     if item is None:
         raise HTTPException(status_code=404, detail="Conversation was not found.")
     session.execute(
-        delete(AssistantMessageRecord).where(AssistantMessage.conversation_id == item.id)
+        delete(AssistantMessageRecord).where(AssistantMessageRecord.conversation_id == item.id)
     )
     session.delete(item)
     session.commit()
