@@ -108,10 +108,17 @@ def market_chart_image(
     left, right, top, bottom = 90, 30, 55, 100
     plot_width = width - left - right
     plot_height = height - top - bottom
-    highs = [Decimal(item.high_price) for item in candles if item.high_price is not None]
-    lows = [Decimal(item.low_price) for item in candles if item.low_price is not None]
-    if len(highs) != len(candles) or len(lows) != len(candles):
-        raise HTTPException(status_code=422, detail="Stored candles contain incomplete OHLC data.")
+    required_values = [
+        (item.open_price, item.high_price, item.low_price, item.close_price)
+        for item in candles
+    ]
+    if any(any(value is None for value in values) for values in required_values):
+        raise HTTPException(
+            status_code=422,
+            detail="Stored candles contain incomplete OHLC data.",
+        )
+    highs = [Decimal(item.high_price) for item in candles]
+    lows = [Decimal(item.low_price) for item in candles]
 
     maximum, minimum = max(highs), min(lows)
     span = maximum - minimum
