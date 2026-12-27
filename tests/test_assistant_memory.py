@@ -171,3 +171,27 @@ def test_market_question_receives_sourced_database_context(
     )
     assert response.status_code == 200
     assert "No stored market, news" in captured["evidence_context"]
+
+def test_chat_checks_memory_schema_before_calling_provider(
+    client_and_engine,
+    monkeypatch,
+):
+    called = False
+
+    async def fake_complete(messages, evidence_context=None):
+        nonlocal called
+        called = True
+        return "Should not run", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, factory = client_and_engine
+    engine = factory.kw["bind"]
+    AssistantMessage.__table__.drop(engine)
+    AssistantConversation.__table__.drop(engine)
+
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "content": "Hello"}]},
+    )
+    assert response.status_code == 503
+    assert called is False
