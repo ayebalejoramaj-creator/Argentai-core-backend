@@ -11,7 +11,7 @@ from app.assistant.provider import (
     AssistantProviderUnavailable,
     OpenAICompatibleProvider,
 )
-from app.assistant.schemas import AssistantChatRequest, AssistantChatResponse
+from app.assistant.schemas import AssistantChatRequest, AssistantChatResponse, AssistantMessage
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 
@@ -52,7 +52,7 @@ async def chat(
             .limit(MODEL_CONTEXT_MESSAGES)
         ).all()
         context_messages = [
-            {"role": item.role, "content": item.content}
+            AssistantMessage(role=item.role, content=item.content)
             for item in reversed(stored_messages)
         ]
         context_messages.append(request.messages[-1])
