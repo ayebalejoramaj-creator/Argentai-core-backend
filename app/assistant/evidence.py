@@ -364,10 +364,15 @@ def build_assistant_evidence_context(
             timestamps.append(f"received={record.received_at.isoformat()}")
         reference = record.source_reference or "not provided"
         content = record.content[:MAX_EVIDENCE_ITEM_CHARACTERS]
+        trust_status = (
+            record.source_trust_status.value
+            if record.source_trust_status is not None
+            else "not_assessed"
+        )
         lines.append(
             f"{index}. type={record.evidence_type.value}; "
             f"source={record.source}; status={record.status.value}; "
-            f"quality={quality.quality_score}; "
+            f"trust={trust_status}; quality={quality.quality_score}; "
             f"freshness={'fresh' if item.freshness_score > 0 else 'stale'}; "
             f"{'; '.join(timestamps)}; reference={reference}\n"
             f"{content}"
