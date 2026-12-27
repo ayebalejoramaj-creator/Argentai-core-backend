@@ -39,14 +39,25 @@ Groq publishes a free plan, but the exact limits for an organization are shown i
 
 **Privacy gate:** Groq states that inference inputs/outputs are not used to train its models, but reliability/abuse logs may retain them for up to 30 days by default. Its Data Controls documentation says all customers can enable Zero Data Retention (ZDR) for inference. Enable ZDR in the provider console before sending private Argentai trading context. Do not put the provider key in the repository or frontend.
 
+## Integration status
+
+The companion `feature/command-centre-foundation` branch now contains the authenticated Command Centre integration for:
+
+- Provider readiness gating before chat and voice controls are enabled.
+- Chat requests, persistent conversation IDs, saved-history retrieval, new conversations, and permanent deletion.
+- Voice-note upload using multipart form data; the UI asks the user to review the transcript before sending it.
+- Stored news headlines with source links and source-provided images only.
+- Authenticated SVG candlestick rendering and structured chart provenance (provider, count, latest observation).
+
+The AI PR is stacked on that Command Centre branch so CI evaluates the combined application. The Command Centre remains a draft while approved artwork and visual finishing are outstanding.
+
 ## Remaining integration work
 
-1. Connect Command Centre chat, conversation history, voice upload, news filters, and SVG/JSON chart display to these endpoints.
-2. Add a real notification/delivery mechanism only after choosing a delivery channel and explicit user preferences. The current news endpoint reads existing stored headlines; it does not push alerts.
-3. Extend image extraction to additional news providers when those feeds expose reliable source image metadata. Articles without source images return `image_url: null`; Argentai does not invent images.
-4. Configure and test a provider only after the user chooses a provider and accepts its pricing/privacy terms.
-5. Run the full CI suite and migration checks against the feature branch. The new migration is not applied to Neon.
-6. Keep all trading decisions advisory and subject to the existing human approval gate.
+1. Add a real notification/delivery mechanism only after choosing a delivery channel and explicit user preferences. The current news endpoint reads existing stored headlines; it does not push alerts.
+2. Extend image extraction to additional news providers when those feeds expose reliable source image metadata. Articles without source images return `image_url: null`; Argentai does not invent images.
+3. Configure and test a provider only after the user chooses a provider and accepts its pricing/privacy terms.
+4. Run the full CI suite and migration checks against the stacked feature branch. The new migration is not applied to Neon.
+5. Keep all trading decisions advisory and subject to the existing human approval gate.
 
 ## Deployment policy
 
