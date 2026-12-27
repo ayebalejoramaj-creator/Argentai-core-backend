@@ -41,3 +41,32 @@ Without a key and model, chat and transcription return HTTP 503. No ChatGPT subs
 ## Deployment policy
 
 This is a reviewable feature branch. No production environment variables, Neon schema, production deployment, or live-trading settings are changed. The new migration must be reviewed and explicitly applied through the normal deployment process before persistent memory can run against a deployed database.
+
+## Command Centre API contract
+
+All endpoints below require the authenticated Argentai owner session.
+
+- Read readiness: `GET /api/v1/assistant/status`
+- Send a chat message: `POST /api/v1/assistant/chat`
+
+Example request:
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "Analyze EUR/USD using the latest stored evidence."}
+  ]
+}
+```
+
+The response includes `message`, `model`, `conversation_id`, and `conversation_persisted`. Send the returned conversation ID with the next chat request to continue the same saved conversation.
+
+- Conversation history: `GET /api/v1/assistant/conversations`
+- One conversation: `GET /api/v1/assistant/conversations/{conversation_id}`
+- Delete one conversation: `DELETE /api/v1/assistant/conversations/{conversation_id}`
+- Sourced headlines: `GET /api/v1/assistant/news`
+- Structured market chart: `GET /api/v1/assistant/chart?instrument=EUR/USD&timeframe=1h`
+- Chart image: `GET /api/v1/assistant/chart.svg?instrument=EUR/USD&timeframe=1h`
+- Voice transcription: `POST /api/v1/assistant/voice/transcribe` using multipart form field `audio`
+
+The frontend should show the readiness status before enabling chat or voice controls, preserve the conversation ID while a conversation is open, and display market-data timestamps and provider provenance alongside charts.
