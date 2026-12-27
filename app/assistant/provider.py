@@ -1,8 +1,8 @@
 import httpx
 
-from app.core.config import settings
 from app.assistant.prompts import SYSTEM_INSTRUCTIONS
 from app.assistant.schemas import AssistantMessage
+from app.core.config import settings
 
 
 class AssistantProviderUnavailable(RuntimeError):
