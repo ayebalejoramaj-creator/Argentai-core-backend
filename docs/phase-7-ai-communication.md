@@ -2,11 +2,11 @@
 
 ## Current implementation slice
 
-- `POST /api/v1/assistant/chat`: authenticated chat completion using an OpenAI-compatible provider.
-- `POST /api/v1/assistant/voice/transcribe`: authenticated audio transcription.
-- `GET /api/v1/assistant/news`: authenticated retrieval of sourced headlines already stored by the news ingestion subsystem.
+- `POST /api/v1/assistant/chat`: owner-authenticated chat completion using an OpenAI-compatible provider.
+- `POST /api/v1/assistant/voice/transcribe`: owner-authenticated audio transcription, limited to 15 MB and supported audio MIME types.
+- `GET /api/v1/assistant/news`: owner-authenticated retrieval of sourced headlines already stored by the news ingestion subsystem.
 - Communication and trading-safety instructions live in `app/assistant/prompts.py`.
-- Provider credentials are backend environment variables only; they are never returned to the browser.
+- All three endpoints require the configured Argentai owner identity. Provider credentials are backend environment variables only; they are never returned to the browser.
 - Conversations, voice recordings, and transcripts are not persisted by these endpoints.
 - These routes do not place trades, alter risk limits, or modify infrastructure.
 
