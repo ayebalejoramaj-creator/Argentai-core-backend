@@ -58,17 +58,17 @@ class Settings(BaseSettings):
     )
 
     assistant_api_base_url: str = Field(
-        default="https://api.openai.com/v1",
+        default="https://api.groq.com/openai/v1",
         validation_alias="ARGENTAI_ASSISTANT_API_BASE_URL",
     )
 
     assistant_model: str = Field(
-        default="",
+        default="openai/gpt-oss-120b",
         validation_alias="ARGENTAI_ASSISTANT_MODEL",
     )
 
     assistant_transcription_model: str = Field(
-        default="whisper-1",
+        default="whisper-large-v3-turbo",
         validation_alias="ARGENTAI_ASSISTANT_TRANSCRIPTION_MODEL",
     )
 
