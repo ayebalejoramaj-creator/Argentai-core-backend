@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.assistant.evidence import build_assistant_evidence_context
@@ -119,20 +120,23 @@ async def chat(
     conversation = None
     context_messages = []
 
-    if request.conversation_id is not None:
-        conversation = session.scalar(
+    try:
+        if request.conversation_id is None:
+            session.execute(select(AssistantConversation.id).limit(1))
+        else:
+            conversation = session.scalar(
             select(AssistantConversation).where(
                 AssistantConversation.id == request.conversation_id,
                 AssistantConversation.owner_user_id == user.id,
                 AssistantConversation.expires_at > now,
             )
         )
-        if conversation is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Conversation was not found or has expired.",
-            )
-        stored_messages = session.scalars(
+            if conversation is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Conversation was not found or has expired.",
+                )
+            stored_messages = session.scalars(
             select(AssistantMessageRecord)
             .where(AssistantMessageRecord.conversation_id == conversation.id)
             .order_by(AssistantMessageRecord.created_at.desc())
