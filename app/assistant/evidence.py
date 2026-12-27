@@ -11,11 +11,22 @@ from app.intelligence.context import (
     IntelligenceEvidence,
     SourceTrustStatus,
 )
-from app.intelligence.prioritization import IntelligencePrioritizationService
-from app.intelligence.quality import EvidenceQualityService
-from app.intelligence.relevance import EvidenceRelevanceFilter
-from app.knowledge.service import KnowledgeService
-from app.market_data.models import MarketDataRecord, MarketDataType
+from app.intelligence.prioritization import (
+    IntelligencePrioritizationService,
+)
+from app.intelligence.quality import (
+    EvidenceQualityService,
+)
+from app.intelligence.relevance import (
+    EvidenceRelevanceFilter,
+)
+from app.knowledge.service import (
+    KnowledgeService,
+)
+from app.market_data.models import (
+    MarketDataRecord,
+    MarketDataType,
+)
 from app.news.models import (
     EconomicEvent,
     InformationStatus,
