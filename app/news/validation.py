@@ -1,4 +1,6 @@
 
+from urllib.parse import urlparse
+
 from app.news.providers import (
     EconomicEventData,
     NewsArticleData,
@@ -32,9 +34,14 @@ def _validate_optional_url(
             f"{field_name} cannot be empty."
         )
 
-    if not value.startswith(("https://", "http://")):
+    parsed = urlparse(value.strip())
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.netloc
+        or not parsed.hostname
+    ):
         raise NewsValidationError(
-            f"{field_name} must be an HTTP or HTTPS URL."
+            f"{field_name} must be a valid HTTP or HTTPS URL."
         )
 
 
