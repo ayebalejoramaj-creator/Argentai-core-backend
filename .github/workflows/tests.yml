@@ -48,10 +48,5 @@ jobs:
         run: pytest
 
 
-      - name: Diagnose evidence import ordering
-        run: |
-          ruff check --fix app/assistant/evidence.py || true
-          git diff -- app/assistant/evidence.py
-
       - name: Check code style
         run: ruff check .
