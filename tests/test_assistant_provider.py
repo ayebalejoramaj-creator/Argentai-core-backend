@@ -67,6 +67,7 @@ def test_chat_provider_uses_configured_model_and_returns_text(monkeypatch):
         "role": "user",
         "content": "Hello",
     }
+    assert captured["payload"]["max_completion_tokens"] == 1_200
 
 
 def test_chat_provider_translates_transport_failure(monkeypatch):
@@ -136,3 +137,33 @@ def test_voice_transcription_uses_configured_provider(monkeypatch):
     assert captured["url"] == "https://provider.test/v1/audio/transcriptions"
     assert captured["data"]["model"] == "test-transcribe"
     assert captured["files"]["file"][1] == b"audio"
+
+def test_chat_provider_bounds_total_conversation_context(monkeypatch):
+    monkeypatch.setattr(settings, "assistant_api_key", "test-key")
+    monkeypatch.setattr(settings, "assistant_api_base_url", "https://provider.test/v1")
+    monkeypatch.setattr(settings, "assistant_model", "test-model")
+    captured = {}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, url, headers, json):
+            captured["payload"] = json
+            return FakeResponse(
+                {"choices": [{"message": {"content": "Bounded."}}]}
+            )
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    messages = [
+        AssistantMessage(role="user", content="A" * 12_000),
+        AssistantMessage(role="assistant", content="B" * 12_000),
+        AssistantMessage(role="user", content="C" * 12_000),
+    ]
+    asyncio.run(OpenAICompatibleProvider().complete(messages))
+    supplied = captured["payload"]["messages"][1:]
+    assert sum(len(item["content"]) for item in supplied) == 24_000
+    assert supplied[-1]["content"] == "C" * 12_000
