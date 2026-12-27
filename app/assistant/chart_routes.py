@@ -133,18 +133,32 @@ def market_chart_image(
     slot = plot_width / len(candles)
     body_width = max(2.0, min(12.0, slot * 0.58))
     elements = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+            f'height="{height}" viewBox="0 0 {width} {height}">'
+        ),
         '<rect width="100%" height="100%" fill="#101722"/>',
-        f'<text x="{left}" y="30" fill="#f1f5f9" font-size="22" font-family="Arial">{escape(normalized_instrument)} · {escape(normalized_timeframe)}</text>',
+        (
+            f'<text x="{left}" y="30" fill="#f1f5f9" font-size="22" '
+            f'font-family="Arial">{escape(normalized_instrument)} · '
+            f'{escape(normalized_timeframe)}</text>'
+        ),
     ]
     for tick in range(5):
         y = top + plot_height * tick / 4
         value = maximum - span * Decimal(tick) / Decimal(4)
         elements.append(
-            f'<line x1="{left}" y1="{y:.2f}" x2="{width-right}" y2="{y:.2f}" stroke="#344155" stroke-width="1"/>'
+            (
+                f'<line x1="{left}" y1="{y:.2f}" x2="{width-right}" '
+                'y2="{y:.2f}" stroke="#344155" stroke-width="1"/>'
+            )
         )
         elements.append(
-            f'<text x="{left-10}" y="{y+5:.2f}" text-anchor="end" fill="#aab6c8" font-size="12" font-family="Arial">{value:.5f}</text>'
+            (
+                f'<text x="{left-10}" y="{y+5:.2f}" text-anchor="end" '
+                'fill="#aab6c8" font-size="12" font-family="Arial">'
+                f'{value:.5f}</text>'
+            )
         )
 
     for index, candle in enumerate(candles):
@@ -157,10 +171,19 @@ def market_chart_image(
         body_top = min(y_position(open_value), y_position(close_value))
         body_height = max(1.5, abs(y_position(open_value) - y_position(close_value)))
         elements.append(
-            f'<line x1="{center:.2f}" y1="{y_position(high_value):.2f}" x2="{center:.2f}" y2="{y_position(low_value):.2f}" stroke="{color}" stroke-width="1.5"/>'
+            (
+                f'<line x1="{center:.2f}" '
+                f'y1="{y_position(high_value):.2f}" '
+                f'x2="{center:.2f}" y2="{y_position(low_value):.2f}" '
+                f'stroke="{color}" stroke-width="1.5"/>'
+            )
         )
         elements.append(
-            f'<rect x="{center-body_width/2:.2f}" y="{body_top:.2f}" width="{body_width:.2f}" height="{body_height:.2f}" fill="{color}"/>'
+            (
+                f'<rect x="{center-body_width/2:.2f}" y="{body_top:.2f}" '
+                f'width="{body_width:.2f}" height="{body_height:.2f}" '
+                f'fill="{color}"/>'
+            )
         )
 
     source_names = ", ".join(sorted({item.provider for item in candles}))
@@ -172,7 +195,10 @@ def market_chart_image(
         f"{escape(latest_time.isoformat())} · Stored data; may be delayed"
     )
     elements.append(
-        f'<text x="{left}" y="{height-28}" fill="#aab6c8" font-size="12" font-family="Arial">{footer}</text>'
+        (
+            f'<text x="{left}" y="{height-28}" fill="#aab6c8" '
+            f'font-size="12" font-family="Arial">{footer}</text>'
+        )
     )
     elements.append("</svg>")
     return Response(
