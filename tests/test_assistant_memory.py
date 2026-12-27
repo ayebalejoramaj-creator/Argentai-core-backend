@@ -170,4 +170,4 @@ def test_market_question_receives_sourced_database_context(
         json={"messages": [{"role": "user", "content": "Analyze EUR/USD"}]},
     )
     assert response.status_code == 200
-    assert "No stored evidence" in captured["evidence_context"]
+    assert "No stored market, news" in captured["evidence_context"]
