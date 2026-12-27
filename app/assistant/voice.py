@@ -1,7 +1,10 @@
 import httpx
 
+from app.assistant.provider import (
+    AssistantProviderError,
+    AssistantProviderUnavailable,
+)
 from app.core.config import settings
-from app.assistant.provider import AssistantProviderError, AssistantProviderUnavailable
 
 
 async def transcribe_audio(filename: str, content_type: str, content: bytes) -> str:
