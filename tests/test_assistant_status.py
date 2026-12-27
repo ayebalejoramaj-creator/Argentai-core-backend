@@ -21,7 +21,9 @@ def test_assistant_status_reports_readiness_without_exposing_secrets(monkeypatch
         assert payload["chat"]["local_ready"] is True
         assert payload["chat"]["provider_independent"] is True
         assert payload["chat"]["external_provider_configured"] is False
-        assert payload["chat"]["configured"] is False
+        assert payload["chat"]["configured"] is True
+        assert payload["multimodal"]["image_input"]["supported"] is False
+        assert payload["multimodal"]["voice_output"]["supported"] is False
         assert payload["voice_transcription"]["audio_persisted"] is False
         assert payload["conversation_memory"]["owner_scoped"] is True
         assert payload["trading"]["execution_enabled"] is False
