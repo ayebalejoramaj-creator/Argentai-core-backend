@@ -49,7 +49,7 @@ def test_chat_persists_owner_conversation_and_can_retrieve_it(
     monkeypatch,
     provider_reply,
 ):
-    async def fake_complete(messages):
+    async def fake_complete(messages, evidence_context=None):
         assert messages[-1].role == "user"
         return provider_reply, "test-model"
 
@@ -88,7 +88,7 @@ def test_chat_reuses_saved_context_and_delete_removes_conversation(
 ):
     received = []
 
-    async def fake_complete(messages):
+    async def fake_complete(messages, evidence_context=None):
         received.append(messages)
         return "Second answer", "test-model"
 
@@ -133,7 +133,7 @@ def test_conversation_is_not_visible_to_another_owner(
     client_and_engine,
     monkeypatch,
 ):
-    async def fake_complete(messages):
+    async def fake_complete(messages, evidence_context=None):
         return "Private answer", "test-model"
 
     monkeypatch.setattr(provider, "complete", fake_complete)
