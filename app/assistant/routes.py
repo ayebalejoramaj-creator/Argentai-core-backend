@@ -128,6 +128,28 @@ def assistant_status(
             "audio_persisted": False,
             "transcript_persisted": False,
         },
+        "multimodal": {
+            "image_input": {
+                "supported": False,
+                "status": "not_implemented",
+            },
+            "voice_input": {
+                "supported": voice_configured,
+                "status": (
+                    "provider_transcription_configured"
+                    if voice_configured
+                    else "transcription_unavailable"
+                ),
+            },
+            "voice_output": {
+                "supported": False,
+                "status": "not_implemented",
+            },
+            "file_attachments": {
+                "supported": False,
+                "status": "not_implemented",
+            },
+        },
         "conversation_memory": {
             "enabled": True,
             "owner_scoped": True,
