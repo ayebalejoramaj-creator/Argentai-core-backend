@@ -302,11 +302,13 @@ def get_conversation(
     session: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(require_argentai_owner),
 ):
+    now = datetime.now(UTC)
+    _purge_expired_conversations(session, user.id, now)
     item = session.scalar(
         select(AssistantConversation).where(
             AssistantConversation.id == conversation_id,
             AssistantConversation.owner_user_id == user.id,
-            AssistantConversation.expires_at > datetime.now(UTC),
+            AssistantConversation.expires_at > now,
         )
     )
     if item is None:
