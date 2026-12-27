@@ -6,7 +6,7 @@ from app.assistant.provider import (
     OpenAICompatibleProvider,
 )
 from app.assistant.schemas import AssistantChatRequest, AssistantChatResponse
-from app.auth.neon import AuthenticatedUser, get_current_user
+from app.auth.neon import AuthenticatedUser, require_argentai_owner
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
 provider = OpenAICompatibleProvider()
@@ -15,7 +15,7 @@ provider = OpenAICompatibleProvider()
 @router.post("/chat", response_model=AssistantChatResponse)
 async def chat(
     request: AssistantChatRequest,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(require_argentai_owner),
 ) -> AssistantChatResponse:
     """Return an authenticated assistant response without persisting the chat."""
     del user  # Authentication is required; persistence is deliberately not enabled.
