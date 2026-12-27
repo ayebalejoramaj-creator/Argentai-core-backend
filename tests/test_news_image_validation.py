@@ -36,6 +36,7 @@ def test_news_image_url_accepts_http_and_https_sources():
         "https://images.source.test/article.jpg"
     )
 
+
 def test_news_image_url_requires_a_hostname():
     article = NewsArticleData(
         provider="test",
