@@ -33,7 +33,6 @@ from app.news.models import (
     NewsArticle,
 )
 
-
 MAX_EVIDENCE_ITEMS = 12
 MAX_EVIDENCE_ITEM_CHARACTERS = 700
 MAX_EVIDENCE_CONTEXT_CHARACTERS = 10_000
