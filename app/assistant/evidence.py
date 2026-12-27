@@ -155,7 +155,8 @@ def build_assistant_evidence_context(
                     f"Headline: {article.headline}\n"
                     f"Summary: {article.summary or 'Not provided'}\n"
                     f"Category: {article.category.value}\n"
-                    f"URL: {article.article_url or 'Not provided'}"
+                    f"URL: {article.article_url or 'Not provided'}\n"
+                    f"Image URL: {article.image_url or 'Not provided'}"
                 ),
             )
         )
