@@ -5,13 +5,20 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.assistant.memory_models import AssistantConversation, AssistantMessage
+from app.assistant.memory_models import (
+    AssistantConversation,
+    AssistantMessage as AssistantMessageRecord,
+)
 from app.assistant.provider import (
     AssistantProviderError,
     AssistantProviderUnavailable,
     OpenAICompatibleProvider,
 )
-from app.assistant.schemas import AssistantChatRequest, AssistantChatResponse, AssistantMessage
+from app.assistant.schemas import (
+    AssistantChatRequest,
+    AssistantChatResponse,
+    AssistantMessage,
+)
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_db
 
@@ -46,7 +53,7 @@ async def chat(
                 detail="Conversation was not found or has expired.",
             )
         stored_messages = session.scalars(
-            select(AssistantMessage)
+            select(AssistantMessageRecord)
             .where(AssistantMessage.conversation_id == conversation.id)
             .order_by(AssistantMessage.created_at.desc())
             .limit(MODEL_CONTEXT_MESSAGES)
@@ -90,14 +97,14 @@ async def chat(
 
         for item in messages_to_store:
             session.add(
-                AssistantMessage(
+                AssistantMessageRecord(
                     conversation_id=conversation.id,
                     role=item.role,
                     content=item.content,
                 )
             )
         session.add(
-            AssistantMessage(
+            AssistantMessageRecord(
                 conversation_id=conversation.id,
                 role="assistant",
                 content=message,
@@ -171,7 +178,7 @@ def get_conversation(
     if item is None:
         raise HTTPException(status_code=404, detail="Conversation was not found.")
     messages = session.scalars(
-        select(AssistantMessage)
+        select(AssistantMessageRecord)
         .where(AssistantMessage.conversation_id == item.id)
         .order_by(AssistantMessage.created_at.asc())
     ).all()
@@ -209,7 +216,7 @@ def delete_conversation(
     if item is None:
         raise HTTPException(status_code=404, detail="Conversation was not found.")
     session.execute(
-        delete(AssistantMessage).where(AssistantMessage.conversation_id == item.id)
+        delete(AssistantMessageRecord).where(AssistantMessage.conversation_id == item.id)
     )
     session.delete(item)
     session.commit()
