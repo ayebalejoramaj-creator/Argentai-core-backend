@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.assistant.memory_models import AssistantConversation, AssistantMessage
@@ -208,5 +208,8 @@ def delete_conversation(
     )
     if item is None:
         raise HTTPException(status_code=404, detail="Conversation was not found.")
+    session.execute(
+        delete(AssistantMessage).where(AssistantMessage.conversation_id == item.id)
+    )
     session.delete(item)
     session.commit()
