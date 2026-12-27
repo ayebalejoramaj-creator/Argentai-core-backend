@@ -3,7 +3,7 @@
 ## Implemented on this feature branch
 
 - `GET /api/v1/assistant/status`: owner-only readiness summary without exposing secrets.
-- `POST /api/v1/assistant/chat`: owner-authenticated chat through one configurable OpenAI-compatible provider.
+- `POST /api/v1/assistant/chat`: owner-authenticated chat through one configurable OpenAI-compatible provider. Market/news/economic questions are enriched with ranked stored evidence from Argentai's database.
 - `GET /api/v1/assistant/conversations`: list the owner's unexpired conversations.
 - `GET /api/v1/assistant/conversations/{id}`: retrieve one owner's messages.
 - `DELETE /api/v1/assistant/conversations/{id}`: permanently delete the conversation and its messages.
@@ -13,6 +13,8 @@
 - `GET /api/v1/assistant/chart`: returns stored OHLC observations and per-point provider/timestamp provenance.
 - `GET /api/v1/assistant/chart.svg`: creates a lightweight SVG candlestick image from stored OHLC observations. It does not fabricate or fetch prices.
 - Argentai communication and trading-safety instructions live in `app/assistant/prompts.py`.
+- Evidence enrichment reuses Argentai's freshness, quality, relevance, and prioritization services. It does not fetch live data; missing or stale records are identified as such.
+- Provider requests are bounded to 24,000 conversation characters, 10,000 evidence characters, and 1,200 completion tokens.
 - All assistant endpoints require the configured Argentai owner identity. Provider credentials remain backend-only.
 - These routes do not place trades, alter risk limits, or change infrastructure.
 
