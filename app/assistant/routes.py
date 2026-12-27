@@ -123,6 +123,7 @@ async def chat(
     try:
         if request.conversation_id is None:
             session.execute(select(AssistantConversation.id).limit(1))
+            session.execute(select(AssistantMessageRecord.id).limit(1))
             context_messages = request.messages
         else:
             conversation = session.scalar(
