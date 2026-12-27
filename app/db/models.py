@@ -7,6 +7,7 @@ from app.journal.models import Trade, TradeDecision, TradeEvent
 from app.knowledge.models import KnowledgeDocument, KnowledgeSource
 from app.market_data.models import MarketDataRecord
 from app.memory.models import MemoryRecord
+from app.assistant.memory_models import AssistantConversation, AssistantMessage
 from app.news.models import EconomicEvent, NewsArticle
 
 __all__ = [
@@ -21,6 +22,8 @@ __all__ = [
     "KnowledgeSource",
     "MarketDataRecord",
     "MemoryRecord",
+    "AssistantConversation",
+    "AssistantMessage",
     "EconomicEvent",
     "NewsArticle",
 ]
