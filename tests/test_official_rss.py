@@ -13,6 +13,10 @@ RSS = """<?xml version="1.0"?>
     <guid>fed-test-001</guid>
     <pubDate>Tue, 22 Dec 2026 15:00:00 GMT</pubDate>
     <description><![CDATA[<p>Policy <b>announcement</b> summary.</p>]]></description>
+    <media:thumbnail
+      xmlns:media="http://search.yahoo.com/mrss/"
+      url="https://images.federalreserve.gov/policy.jpg"
+    />
   </item>
   <item>
     <title>Old release</title>
@@ -28,6 +32,7 @@ ATOM = """<?xml version="1.0"?>
     <id>urn:ecb:test-001</id>
     <title>ECB monetary policy statement</title>
     <link rel="alternate" href="https://www.ecb.europa.eu/press/test.html" />
+    <link rel="enclosure" type="image/png" href="https://images.ecb.europa.eu/statement.png" />
     <published>2026-12-22T16:00:00Z</published>
     <summary>ECB statement summary.</summary>
   </entry>
@@ -62,9 +67,11 @@ def test_parses_rss_and_atom_with_provenance_and_time_filtering():
     assert fed[0].url.endswith("/test.htm")
     assert fed[0].published_at == datetime(2026, 12, 22, 15, 0, tzinfo=UTC)
     assert fed[0].summary == "Policy announcement summary."
+    assert fed[0].image_url == "https://images.federalreserve.gov/policy.jpg"
     assert len(fed[0].external_id) == 64
     assert ecb[0].headline == "ECB monetary policy statement"
     assert ecb[0].published_at == datetime(2026, 12, 22, 16, 0, tzinfo=UTC)
+    assert ecb[0].image_url == "https://images.ecb.europa.eu/statement.png"
 
 
 def test_rejects_invalid_xml():

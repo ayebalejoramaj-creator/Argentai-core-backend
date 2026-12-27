@@ -14,6 +14,7 @@ class NewsArticleData:
     published_at: datetime | None
     category: str
     received_at: datetime | None = None
+    image_url: str | None = None
 
 
 @dataclass(frozen=True)
