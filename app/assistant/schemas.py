@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -16,6 +17,7 @@ class AssistantMessage(BaseModel):
 
 
 class AssistantChatRequest(BaseModel):
+    conversation_id: UUID | None = None
     messages: list[AssistantMessage] = Field(min_length=1, max_length=20)
 
     @field_validator("messages")
@@ -32,5 +34,6 @@ class AssistantChatResponse(BaseModel):
     message: str
     model: str
     provider: str
+    conversation_id: UUID | None = None
     conversation_persisted: bool = False
     trading_action_taken: bool = False
