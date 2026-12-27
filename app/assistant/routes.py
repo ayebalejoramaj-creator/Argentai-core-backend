@@ -5,10 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.assistant.memory_models import (
-    AssistantConversation,
-    AssistantMessage as AssistantMessageRecord,
-)
+from app.assistant.memory_models import AssistantConversation
+from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
 from app.assistant.provider import (
     AssistantProviderError,
     AssistantProviderUnavailable,
