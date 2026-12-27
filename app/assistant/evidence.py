@@ -202,14 +202,27 @@ def build_assistant_evidence_context(
         .limit(60)
     ).all()
     normalized_targets = {item.replace("/", "") for item in instruments}
-    if instruments:
-        market_rows = [
-            item
-            for item in market_rows
-            if item.instrument.replace("/", "").upper() in normalized_targets
-        ][:20]
-    else:
-        market_rows = market_rows[:12]
+    selected_market_rows = []
+    market_row_counts = {}
+    max_rows_per_group = 3 if instruments else 1
+    max_market_rows = 20 if instruments else 12
+    for item in market_rows:
+        normalized_instrument = item.instrument.replace("/", "").upper()
+        if instruments and normalized_instrument not in normalized_targets:
+            continue
+        group_key = (
+            normalized_instrument,
+            item.data_type,
+            item.timeframe,
+        )
+        count = market_row_counts.get(group_key, 0)
+        if count >= max_rows_per_group:
+            continue
+        selected_market_rows.append(item)
+        market_row_counts[group_key] = count + 1
+        if len(selected_market_rows) >= max_market_rows:
+            break
+    market_rows = selected_market_rows
 
     for item in market_rows:
         observed_at = _aware(item.recorded_at) or now
