@@ -9,9 +9,10 @@
 - `DELETE /api/v1/assistant/conversations/{id}`: permanently delete the conversation and its messages.
 - Conversations are owner-scoped, use a rolling 180-day access expiry, and supply recent saved messages as context on later turns.
 - `POST /api/v1/assistant/voice/transcribe`: owner-authenticated transcription, capped at 15 MB with an audio MIME allowlist. Audio and transcript are not saved by this endpoint.
-- `GET /api/v1/assistant/news`: owner-authenticated stored headlines with category, verification-status, and headline-search filters. Source and publication/received timestamps are preserved.
+- `GET /api/v1/assistant/news`: owner-authenticated stored headlines with category, verification-status, and headline-search filters. Source and publication/received timestamps are preserved, and verified HTTP(S) image URLs are returned when the source feed provides them.
 - `GET /api/v1/assistant/chart`: returns stored OHLC observations and per-point provider/timestamp provenance.
 - `GET /api/v1/assistant/chart.svg`: creates a lightweight SVG candlestick image from stored OHLC observations. It does not fabricate or fetch prices.
+- Official RSS/Atom ingestion extracts image URLs from media thumbnails, image enclosures, and image content metadata. URLs are validated as HTTP(S) and stored with the source article.
 - Argentai communication and trading-safety instructions live in `app/assistant/prompts.py`.
 - Evidence enrichment reuses Argentai's freshness, quality, relevance, and prioritization services. It does not fetch live data; missing or stale records are identified as such.
 - Provider requests are bounded to 12,000 conversation characters, 6,000 evidence characters, and 1,200 completion tokens.
@@ -42,14 +43,14 @@ Groq publishes a free plan, but the exact limits for an organization are shown i
 
 1. Connect Command Centre chat, conversation history, voice upload, news filters, and SVG/JSON chart display to these endpoints.
 2. Add a real notification/delivery mechanism only after choosing a delivery channel and explicit user preferences. The current news endpoint reads existing stored headlines; it does not push alerts.
-3. Add article-image delivery only when the news source pipeline provides a verified image URL. The current NewsArticle schema has no image field, so the API does not invent one.
+3. Extend image extraction to additional news providers when those feeds expose reliable source image metadata. Articles without source images return `image_url: null`; Argentai does not invent images.
 4. Configure and test a provider only after the user chooses a provider and accepts its pricing/privacy terms.
 5. Run the full CI suite and migration checks against the feature branch. The new migration is not applied to Neon.
 6. Keep all trading decisions advisory and subject to the existing human approval gate.
 
 ## Deployment policy
 
-This is a reviewable feature branch. No production environment variables, Neon schema, production deployment, or live-trading settings are changed. The new migration must be reviewed and explicitly applied through the normal deployment process before persistent memory can run against a deployed database.
+This is a reviewable feature branch. No production environment variables, Neon schema, production deployment, or live-trading settings are changed. The new migration adds owner-scoped conversation tables and the optional news image URL column. It must be reviewed and explicitly applied through the normal deployment process before persistent memory and article images can run against a deployed database.
 
 ## Command Centre API contract
 
