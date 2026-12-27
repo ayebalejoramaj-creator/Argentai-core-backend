@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
-from app.auth.neon import AuthenticatedUser, get_current_user
+from app.auth.neon import AuthenticatedUser, require_argentai_owner
 from app.db.session import get_session_factory
 from app.news.models import NewsArticle
 
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
 @router.get("/news")
 async def latest_news(
     limit: int = Query(default=20, ge=1, le=50),
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(require_argentai_owner),
 ):
     """Return stored, sourced headlines to the authenticated Argentai owner."""
     del user
