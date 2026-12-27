@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+import re
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -6,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.assistant.memory_models import AssistantConversation
+from app.assistant.evidence import build_assistant_evidence_context
 from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
 from app.assistant.provider import (
     AssistantProviderError,
@@ -25,6 +27,38 @@ router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
 provider = OpenAICompatibleProvider()
 CONVERSATION_RETENTION_DAYS = 180
 MODEL_CONTEXT_MESSAGES = 18
+EVIDENCE_TERMS = {
+    "breakout",
+    "calendar",
+    "central bank",
+    "chart",
+    "cpi",
+    "economic",
+    "forex",
+    "fx",
+    "gold",
+    "market",
+    "news",
+    "price",
+    "quote",
+    "range",
+    "rate",
+    "retest",
+    "risk",
+    "setup",
+    "signal",
+    "strategy",
+    "trade",
+    "trading",
+    "trend",
+}
+
+
+def _requires_evidence(user_text: str) -> bool:
+    if re.search(r"\\b[A-Z]{3}/?[A-Z]{3}\\b", user_text.upper()):
+        return True
+    lowered = user_text.casefold()
+    return any(term in lowered for term in EVIDENCE_TERMS)
 
 
 
@@ -112,8 +146,24 @@ async def chat(
     else:
         context_messages = request.messages
 
+    evidence_context = None
+    if _requires_evidence(request.messages[-1].content):
+        try:
+            evidence_context = build_assistant_evidence_context(
+                session,
+                request.messages[-1].content,
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Argentai could not retrieve its stored evidence.",
+            ) from exc
+
     try:
-        message, model = await provider.complete(context_messages)
+        message, model = await provider.complete(
+            context_messages,
+            evidence_context=evidence_context,
+        )
     except AssistantProviderUnavailable as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
