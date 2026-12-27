@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08111d">
+<title>Argentai | Command Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;font-family:Manrope,system-ui,sans-serif;background:#08111d;color:#edf4ff;--muted:#91a2ba;--line:rgba(160,185,220,.16);--glass:rgba(15,28,45,.78);--cyan:#79e5df;--blue:#86b7ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(34,105,139,.2),transparent 40%),radial-gradient(ellipse at 90% 90%,rgba(39,75,130,.18),transparent 42%),#08111d}
+button{font:inherit;cursor:pointer}.app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.sidebar{padding:24px 16px;border-right:1px solid var(--line);background:rgba(5,12,22,.72);display:flex;flex-direction:column;gap:26px}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 9px}.brand-mark{width:36px;height:36px;border:1px solid rgba(121,229,223,.55);border-radius:11px;display:grid;place-items:center;color:var(--cyan);font-weight:800}.brand-name{font-size:13px;font-weight:800;letter-spacing:.18em}
+.eyebrow{font:10px "DM Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+.nav{display:grid;gap:6px}.nav button{border:1px solid transparent;background:transparent;color:#aab9ce;text-align:left;border-radius:10px;padding:12px 13px;font-size:12px}.nav button.active,.nav button:hover{background:rgba(121,229,223,.09);border-color:rgba(121,229,223,.2);color:#f1f7ff}
+.sidebar-foot{margin-top:auto;border-top:1px solid var(--line);padding:17px 8px 4px;color:var(--muted);font-size:11px;line-height:1.8}
+main{min-width:0;padding:26px clamp(16px,3vw,42px) 42px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}.topbar h1{margin:5px 0 0;font-size:clamp(22px,3vw,32px);letter-spacing:-.045em}.top-actions{display:flex;align-items:center;gap:10px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:#c2d0e2;font:10px "DM Mono",monospace}.signout{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:#dce7f5;padding:9px 12px;font-size:11px}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--glass);box-shadow:0 18px 48px rgba(0,0,0,.18);padding:19px;min-width:0}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+.metric-label{font:10px "DM Mono",monospace;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}.metric{font-size:25px;font-weight:700;margin:10px 0 4px;letter-spacing:-.04em}.sub{font-size:11px;color:var(--muted)}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.panel h2{font-size:14px;margin:0}.section{display:none}.section.active{display:block}.empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}.rows{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:11px;padding:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.item strong{font-size:12px}.item p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.6}.actions{display:flex;gap:7px;flex-wrap:wrap}.action{border:1px solid var(--line);background:rgba(255,255,255,.05);color:#eaf2ff;border-radius:8px;padding:8px 10px;font-size:10px}.action.primary{background:linear-gradient(100deg,var(--cyan),var(--blue));border:0;color:#071321;font-weight:800}.action.danger{border-color:rgba(255,125,125,.35);color:#ffb4b4}.notice{color:var(--muted);font-size:11px;line-height:1.8}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7de1bd;margin-right:7px}.chatbox{min-height:300px;display:flex;flex-direction:column}.chat-log{flex:1;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:24px}.chat-compose{display:flex;gap:8px}.chat-compose input{flex:1;min-width:0;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:9px;padding:12px;color:#fff}.chat-compose button{border:0;border-radius:9px;padding:0 15px;background:#34465f;color:#9eacc0}.hidden{display:none!important}#feedback{font-size:11px;color:var(--cyan);min-height:20px;margin:10px 0}
+.assistant-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}
+.assistant-main{display:flex;flex-direction:column;min-height:520px}
+.assistant-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.assistant-toolbar select,.assistant-toolbar button,.assistant-compose textarea,.chart-controls input,.chart-controls select{font:inherit;color:#eaf2ff;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:9px;padding:10px}
+.assistant-toolbar select{min-width:180px;max-width:100%;font-size:11px}
+.assistant-messages{display:flex;flex-direction:column;gap:12px;flex:1;min-height:300px;max-height:58vh;overflow:auto;padding:18px 4px}
+.assistant-message{max-width:88%;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.045);font-size:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-message.user{align-self:flex-end;background:rgba(121,229,223,.09)}
+.assistant-message.assistant{align-self:flex-start}
+.assistant-message .speaker{display:block;margin-bottom:5px;color:var(--cyan);font:10px "DM Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.assistant-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.assistant-compose textarea{width:100%;min-height:76px;resize:vertical;font-size:12px;line-height:1.6}
+.assistant-compose button{border:0;border-radius:9px;padding:12px 15px;background:linear-gradient(100deg,var(--cyan),var(--blue));color:#071321;font-weight:800}
+.assistant-tools,.chart-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.assistant-tools button,.assistant-tools label,.chart-controls input,.chart-controls select{border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.04);color:#dce7f5;padding:8px 10px;font-size:10px}
+.assistant-tools button:disabled,.assistant-compose button:disabled{opacity:.45;cursor:not-allowed}
+.assistant-side{display:flex;flex-direction:column;gap:12px}
+.assistant-side .panel{padding:15px}
+.assistant-side h3{margin:0 0 10px;font-size:12px}
+.assistant-status,.chart-caption{font-size:11px;color:var(--muted);line-height:1.7}
+.news-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:13px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.news-card img{width:112px;height:82px;object-fit:cover;border-radius:8px;background:#101722}
+.news-card h3{margin:0;font-size:12px;line-height:1.5}
+.news-card p{margin:6px 0;color:var(--muted);font-size:10px;line-height:1.6}
+.news-card a{color:var(--cyan);font-size:10px;text-decoration:none}
+.chart-frame{width:100%;min-height:240px;display:grid;place-items:center;background:#101722;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.chart-frame img{display:block;width:100%;height:auto}
+.chart-caption{margin-top:10px}
+@media(max-width:900px){.assistant-layout{grid-template-columns:1fr}.assistant-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.assistant-side{grid-template-columns:1fr}.assistant-message{max-width:96%}.news-card{grid-template-columns:88px minmax(0,1fr)}.news-card img{width:88px;height:76px}.assistant-compose{grid-template-columns:1fr}.assistant-compose button{justify-self:end}}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:5;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:8px}.brand{padding:3px 6px}.nav{display:flex;overflow:auto;gap:5px}.nav button{white-space:nowrap;padding:9px 11px}.sidebar-foot{display:none}main{padding-top:18px}.span-3,.span-4,.span-5,.span-7,.span-8{grid-column:span 6}}
+@media(max-width:560px){.topbar{align-items:flex-start}.top-actions{flex-direction:column;align-items:flex-end}.span-3,.span-4,.span-5,.span-7,.span-8,.span-12{grid-column:span 12}.panel{padding:15px}.metric{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">A</div><div><div class="brand-name">ARGENTAI</div><div class="eyebrow">Command Centre</div></div></div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-view="overview">Overview</button>
+    <button data-view="intelligence">Market Intelligence</button>
+    <button data-view="strategies">Strategies</button>
+    <button data-view="approvals">Trade Proposals</button>
+    <button data-view="brokerage">Brokerage & Accounts</button>
+    <button data-view="journal">Journal</button>
+    <button data-view="goals">Goals & Performance</button>
+    <button data-view="system">System Status</button>
+    <button data-view="chat">Argentai Chat</button>
+    <button data-view="news">News & Sources</button>
+    <button data-view="charts">Market Charts</button>
+  </nav>
+  <div class="sidebar-foot">EVIDENCE FIRST<br>NO-TRADE IS ALWAYS AN OPTION<br><br>Human approval required · No automatic execution</div>
+</aside>
+<main>
+  <header class="topbar"><div><div class="eyebrow">Supervised trading intelligence</div><h1 id="page-title">Command Centre</h1></div><div class="top-actions"><span class="pill">DEMO FIRST</span><button class="signout" id="signout">Sign out</button></div></header>
+  <p id="feedback" role="status" aria-live="polite"></p>
+  <section class="section active" id="view-overview">
+    <div class="grid">
+      <article class="panel span-3"><div class="metric-label">Platform</div><div class="metric" id="metric-platform">Checking…</div><div class="sub">Backend status</div></article>
+      <article class="panel span-3"><div class="metric-label">Pending reviews</div><div class="metric" id="metric-approvals">—</div><div class="sub">Human decisions required</div></article>
+      <article class="panel span-3"><div class="metric-label">Journal trades</div><div class="metric" id="metric-trades">—</div><div class="sub">Recorded activity</div></article>
+      <article class="panel span-3"><div class="metric-label">Execution</div><div class="metric">Disabled</div><div class="sub">No orders can be sent here</div></article>
+      <article class="panel span-7"><div class="panel-head"><h2>Pending trade proposals</h2><button class="action" data-jump="approvals">View all</button></div><div id="overview-approvals" class="rows"><div class="empty">Loading proposals…</div></div></article>
+      <article class="panel span-5"><div class="panel-head"><h2>System snapshot</h2><button class="action" data-jump="system">Details</button></div><div id="overview-system" class="notice">Checking backend…</div></article>
+      <article class="panel span-12"><div class="panel-head"><h2>Argentai conversation</h2><span class="eyebrow">Assistant interface</span></div><p id="overview-assistant-status" class="notice">Checking assistant readiness…</p><button class="action primary" data-jump="chat">Open Argentai Chat</button></article>
+    </div>
+  </section>
+  <section class="section" id="view-intelligence"><div class="panel"><div class="panel-head"><h2>Market Intelligence</h2></div><p class="notice">Live market-data collection is not triggered by opening this page. Daily reference rates are clearly labelled and are not executable prices.</p><div id="rates" class="rows"><div class="empty">Loading reference-rate data…</div></div></div></section>
+  <section class="section" id="view-strategies"><div class="panel"><h2>Strategy engines</h2><div class="empty">Strategy analysis requires an explicit instrument, timeframe, provider and risk policy. No analysis is launched automatically from this dashboard.</div></div></section>
+  <section class="section" id="view-approvals"><div class="panel"><div class="panel-head"><h2>Trade proposals awaiting review</h2><button class="action" id="refresh-approvals">Refresh</button></div><div id="all-approvals" class="rows"><div class="empty">Loading…</div></div><p class="notice">Approve/reject records your review only. It does not create a trade, submit an order, or enable execution.</p></div></section>
+  <section class="section" id="view-brokerage"><div class="panel"><h2>Brokerage & Accounts</h2><div class="empty">No broker account connection is currently exposed by the backend. No broker credentials are requested or stored by this page.</div></div></section>
+  <section class="section" id="view-journal"><div class="panel"><div class="panel-head"><h2>Trade Journal</h2><button class="action" id="refresh-journal">Refresh</button></div><div id="trades" class="rows"><div class="empty">Loading…</div></div></div></section>
+  <section class="section" id="view-goals"><div class="grid"><article class="panel span-12"><div class="panel-head"><h2>Income goals</h2></div><div id="goals" class="rows"><div class="empty">Loading…</div></div></article><article class="panel span-12"><div class="panel-head"><h2>Performance</h2></div><div id="performance" class="notice">Loading…</div></article></div></section>
+  <section class="section" id="view-system"><div class="panel"><div class="panel-head"><h2>System Status</h2><button class="action" id="refresh-status">Refresh</button></div><pre id="status-json" class="notice" style="white-space:pre-wrap;overflow-wrap:anywhere">Loading…</pre></div></section>
+  <section class="section" id="view-chat">
+<div class="assistant-layout">
+<article class="panel assistant-main">
+<div class="assistant-toolbar"><div><div class="eyebrow">Argentai intelligence</div><h2>Private conversation</h2></div>
+<div class="actions"><select id="assistant-history" aria-label="Saved conversations"><option value="">Recent conversations</option></select><button class="action" id="assistant-new">New chat</button><button class="action danger" id="assistant-delete" disabled>Delete</button></div></div>
+<p id="assistant-readiness" class="assistant-status">Checking assistant readiness…</p>
+<div id="assistant-messages" class="assistant-messages" aria-live="polite"><div class="empty">Your private Argentai conversation will appear here.</div></div>
+<form id="assistant-form" class="assistant-compose"><textarea id="assistant-input" maxlength="12000" placeholder="Ask Argentai about a market, strategy, risk or your stored evidence…" disabled></textarea><button id="assistant-send" type="submit" disabled>Send</button></form>
+<div class="assistant-tools"><label for="assistant-audio">Add voice note</label><input id="assistant-audio" type="file" accept="audio/*" hidden><button id="assistant-transcribe" type="button" disabled>Transcribe voice note</button><span class="notice">Audio and transcripts are not saved.</span></div>
+</article>
+<aside class="assistant-side"><article class="panel"><h3>System readiness</h3><div id="assistant-provider-status" class="assistant-status">Checking provider configuration…</div></article>
+<article class="panel"><h3>Operating principles</h3><div class="assistant-status">Evidence first.<br>No-trade is always an option.<br>Human approval remains required.<br>Argentai does not place orders.</div></article></aside>
+</div></section>
+<section class="section" id="view-news"><article class="panel"><div class="panel-head"><div><div class="eyebrow">Verified source records</div><h2>News & Sources</h2></div><button class="action" id="news-refresh">Refresh</button></div>
+<p class="notice">Headlines come from Argentai's stored news records. Missing source images are left blank.</p><div id="news-items" class="rows"><div class="empty">Loading stored headlines…</div></div></article></section>
+<section class="section" id="view-charts"><article class="panel"><div class="panel-head"><div><div class="eyebrow">Stored market observations</div><h2>Market Charts</h2></div></div>
+<div class="chart-controls"><input id="chart-instrument" value="EUR/USD" maxlength="30" aria-label="Instrument"><select id="chart-timeframe" aria-label="Chart timeframe"><option value="15m">15 minutes</option><option value="1h" selected>1 hour</option><option value="4h">4 hours</option><option value="1d">1 day</option></select><button class="action primary" id="chart-load">Load chart</button></div>
+<div id="chart-frame" class="chart-frame"><div class="empty">Choose an instrument and timeframe to load stored candles.</div></div>
+<p id="chart-caption" class="chart-caption">Stored observations only; prices may be delayed and are not guaranteed live.</p></article></section>
+</main>
+</div>
+<script type="module">
+import { createAuthClient } from "https://esm.sh/@neon/auth@0.9.0";
+const auth = createAuthClient(__AUTH_BASE_URL__);
+const $ = (id) => document.getElementById(id);
+let token = "";
+const feedback = (value) => { $("feedback").textContent = value || ""; };
+async function api(path, options={}) {
+  const response = await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+  if(!response.ok){let detail="HTTP "+response.status;try{const body=await response.json();detail=body.detail||detail}catch{}throw new Error(detail)}
+  return response.json();
+}
+function show(view){
+  document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id==="view-"+view));
+  document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===view));
+  const button=document.querySelector('[data-view="'+view+'"]');$("page-title").textContent=button?.textContent||"Command Centre";
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.jump)));
+function empty(target,message){$(target).innerHTML='<div class="empty"></div>';$(target).firstElementChild.textContent=message}
+function safe(value){return String(value??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function approvalCard(a){
+  const node=document.createElement("div");node.className="item";
+  const info=document.createElement("div");info.innerHTML="<strong>"+safe(a.action_type||a.requested_action||"Proposal")+"</strong><p>"+safe(a.request_reason||"No reason supplied")+" · "+safe(a.status)+"</p>";
+  const actions=document.createElement("div");actions.className="actions";
+  for(const [label,approve,cls] of [["Approve",true,"action primary"],["Reject",false,"action danger"]]){
+    const btn=document.createElement("button");btn.className=cls;btn.textContent=label;btn.addEventListener("click",async()=>{
+      if(!confirm(label+" this proposal? This records your review only; it will not execute a trade."))return;
+      btn.disabled=true;try{await api("/api/v1/approvals/"+encodeURIComponent(a.id)+"/review",{method:"POST",body:JSON.stringify({approve,review_reason:"Reviewed in Argentai Command Centre"})});feedback("Review recorded. No trade was created and no order was submitted.");await loadApprovals()}catch(e){feedback("Review failed: "+e.message);btn.disabled=false}
+    });actions.append(btn);
+  }
+  node.append(info,actions);return node;
+}
+async function loadStatus(){
+  const s=await api("/api/v1/status");$("metric-platform").textContent="Online";$("overview-system").innerHTML='<span class="status-dot"></span>'+safe(s.architecture)+'<br>Authority: '+safe(s.trading_authority)+'<br>Live trading: disabled';
+  $("status-json").textContent=JSON.stringify(s,null,2);return s;
+}
+async function loadApprovals(){
+  try{const r=await api("/api/v1/approvals/pending");$("metric-approvals").textContent=String(r.count??r.approvals?.length??0);
+    const targets=["overview-approvals","all-approvals"];for(const id of targets){$(id).replaceChildren();if(!r.approvals?.length){empty(id,"No pending proposals.");continue}r.approvals.forEach(a=>$(id).append(approvalCard(a)))}
+  }catch(e){empty("overview-approvals","Could not load proposals: "+e.message);empty("all-approvals","Could not load proposals: "+e.message)}
+}
+async function loadJournal(){
+  try{const [r,p]=await Promise.all([api("/api/v1/journal/trades"),api("/api/v1/journal/performance")]);const items=r.trades||[];$("metric-trades").textContent=String(items.length);$("trades").replaceChildren();if(!items.length)empty("trades","No journal trades recorded yet.");items.forEach(t=>{const n=document.createElement("div");n.className="item";n.innerHTML="<div><strong>"+safe(t.instrument)+" · "+safe(t.side)+"</strong><p>"+safe(t.strategy_name)+" · "+safe(t.environment)+" · "+safe(t.status)+"</p></div><strong>"+safe(t.realized_pnl??"—")+" "+safe(t.pnl_currency??"")+"</strong>";$("trades").append(n)});$("performance").textContent=JSON.stringify(p,null,2)}catch(e){empty("trades","Journal unavailable: "+e.message);$("performance").textContent="Performance unavailable: "+e.message}
+}
+async function loadGoals(){
+  try{const r=await api("/api/v1/goals");const items=r.goals||[];$("goals").replaceChildren();if(!items.length)empty("goals","No income goals recorded.");items.forEach(g=>{const n=document.createElement("div");n.className="item";n.innerHTML="<div><strong>"+safe(g.period)+" · "+safe(g.environment)+"</strong><p>Target: "+safe(g.target_amount)+" "+safe(g.currency)+" · "+(g.is_active?"Active":"Inactive")+"</p></div>";$("goals").append(n)})}catch(e){empty("goals","Goals unavailable: "+e.message)}
+}
+async function loadRates(){
+  try{const r=await fetch("/api/v1/market-data/reference-rates?base=EUR&quotes=USD,UGX").then(x=>x.json());$("rates").replaceChildren();(r.rates||[]).forEach(rate=>{const n=document.createElement("div");n.className="item";n.innerHTML="<div><strong>EUR / "+safe(rate.quote)+"</strong><p>"+safe(rate.rate_date)+" · "+safe(rate.provider)+" · Daily reference rate only</p></div><strong>"+safe(rate.rate)+"</strong>";$("rates").append(n)});if(!r.rates?.length)empty("rates","No reference rates returned.")}catch(e){empty("rates","Reference rates unavailable: "+e.message)}
+}
+try{
+  const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active session");
+  const issued=await auth.token();if(issued?.error||!issued?.data?.token)throw new Error("Could not obtain a session token");
+  token=issued.data.token;await api("/api/v1/auth/me");feedback("Signed in and verified by Argentai.");
+  await Promise.allSettled([loadStatus(),loadApprovals(),loadJournal(),loadGoals(),loadRates(),loadAssistantReadiness(),loadAssistantHistory(),loadNews()]);
+}catch(e){location.replace("/auth")}
+$("refresh-approvals").addEventListener("click",loadApprovals);$("refresh-journal").addEventListener("click",loadJournal);$("refresh-status").addEventListener("click",loadStatus);
+
+const assistantState={conversationId:null,messages:[],ready:false,voiceReady:false,chartObjectUrl:null};
+function renderAssistantMessages(){
+ const target=$("assistant-messages");target.replaceChildren();
+ if(!assistantState.messages.length){empty("assistant-messages","Start a conversation with Argentai.");return}
+ assistantState.messages.forEach(message=>{
+  const bubble=document.createElement("div");bubble.className="assistant-message "+message.role;
+  const speaker=document.createElement("span");speaker.className="speaker";speaker.textContent=message.role==="user"?"You":"Argentai";
+  const body=document.createElement("div");body.textContent=message.content;bubble.append(speaker,body);target.append(bubble);
+ });target.scrollTop=target.scrollHeight;
+}
+function setAssistantAvailability(){
+ $("assistant-input").disabled=!assistantState.ready;$("assistant-send").disabled=!assistantState.ready;
+ $("assistant-transcribe").disabled=!assistantState.voiceReady||!$("assistant-audio").files?.length;
+}
+async function loadAssistantReadiness(){
+ try{
+  const s=await api("/api/v1/assistant/status");assistantState.ready=Boolean(s.chat?.configured);
+  assistantState.voiceReady=Boolean(s.voice_transcription?.configured);
+  const chat=assistantState.ready?"Chat provider configured.":"Chat is inactive until the backend API key and model are configured.";
+  const voice=assistantState.voiceReady?"Voice transcription is configured.":"Voice transcription is unavailable until the provider is configured.";
+  $("assistant-readiness").textContent=chat+" "+voice;
+  $("assistant-provider-status").textContent=chat+" "+voice+" Memory retention: "+(s.conversation_memory?.retention_days||180)+" days.";
+  $("overview-assistant-status").textContent=chat+" "+voice;
+ }catch(e){
+  assistantState.ready=false;assistantState.voiceReady=false;
+  $("assistant-readiness").textContent="Assistant readiness unavailable: "+e.message;
+  $("assistant-provider-status").textContent="Could not verify provider readiness.";
+  $("overview-assistant-status").textContent="Assistant readiness could not be verified.";
+ }setAssistantAvailability();
+}
+async function loadAssistantHistory(selected=""){
+ const select=$("assistant-history");select.replaceChildren();const first=document.createElement("option");
+ first.value="";first.textContent="Recent conversations";select.append(first);
+ try{
+  const r=await api("/api/v1/assistant/conversations?limit=30");
+  (r.conversations||[]).forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.title||"Untitled conversation";select.append(o)});
+  select.value=selected;$("assistant-delete").disabled=!selected;
+ }catch(e){$("assistant-provider-status").textContent+=" History unavailable: "+e.message}
+}
+async function openAssistantConversation(id){
+ if(!id)return;try{
+  const r=await api("/api/v1/assistant/conversations/"+encodeURIComponent(id));
+  assistantState.conversationId=r.conversation.id;
+  assistantState.messages=(r.conversation.messages||[]).map(m=>({role:m.role,content:m.content}));
+  $("assistant-history").value=id;$("assistant-delete").disabled=false;renderAssistantMessages();
+ }catch(e){feedback("Could not open conversation: "+e.message)}
+}
+function startNewAssistantConversation(){
+ assistantState.conversationId=null;assistantState.messages=[];$("assistant-history").value="";
+ $("assistant-delete").disabled=true;renderAssistantMessages();
+}
+async function sendAssistantMessage(event){
+ event.preventDefault();const content=$("assistant-input").value.trim();if(!content||!assistantState.ready)return;
+ $("assistant-input").value="";assistantState.messages.push({role:"user",content});renderAssistantMessages();$("assistant-send").disabled=true;
+ try{
+  const payload={messages:[{role:"user",content}]};if(assistantState.conversationId)payload.conversation_id=assistantState.conversationId;
+  const r=await api("/api/v1/assistant/chat",{method:"POST",body:JSON.stringify(payload)});
+  assistantState.conversationId=r.conversation_id;assistantState.messages.push({role:"assistant",content:r.message});
+  renderAssistantMessages();await loadAssistantHistory(assistantState.conversationId||"");
+  feedback("Argentai replied. Conversation saved: "+(r.conversation_persisted?"yes":"no")+".");
+ }catch(e){assistantState.messages.push({role:"assistant",content:"I could not complete that request: "+e.message});renderAssistantMessages()}
+ finally{setAssistantAvailability()}
+}
+async function transcribeAssistantAudio(){
+ const file=$("assistant-audio").files?.[0];if(!file)return;if(file.size>15*1024*1024){feedback("Voice notes must be 15 MB or smaller.");return}
+ const formData=new FormData();formData.append("audio",file);$("assistant-transcribe").disabled=true;
+ try{
+  const response=await fetch("/api/v1/assistant/voice/transcribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:formData});
+  const r=await response.json();if(!response.ok)throw new Error(r.detail||("HTTP "+response.status));
+  $("assistant-input").value=[$("assistant-input").value.trim(),r.transcript].filter(Boolean).join(" ");
+  feedback("Voice note transcribed. Review the text before sending it.");
+ }catch(e){feedback("Voice transcription failed: "+e.message)}
+ finally{$("assistant-audio").value="";setAssistantAvailability()}
+}
+async function loadNews(){
+ const target=$("news-items");target.replaceChildren();
+ try{
+  const r=await api("/api/v1/assistant/news?limit=30");if(!r.headlines?.length){empty("news-items","No stored headlines are available yet.");return}
+  r.headlines.forEach(article=>{
+   const card=document.createElement("article");card.className="news-card";
+   if(article.image_url){try{const u=new URL(article.image_url);if(["https:","http:"].includes(u.protocol)){
+    const img=document.createElement("img");img.src=u.href;img.alt="Source-provided article image";img.loading="lazy";card.append(img)
+   }}catch{}}
+   const copy=document.createElement("div");const title=document.createElement("h3");title.textContent=article.headline||"Untitled headline";
+   const summary=document.createElement("p");summary.textContent=(article.summary||"No summary supplied.")+" · "+(article.source||"Unknown source")+" · "+(article.status||"UNVERIFIED");
+   copy.append(title,summary);
+   if(article.url){try{const u=new URL(article.url);if(["https:","http:"].includes(u.protocol)){
+    const link=document.createElement("a");link.href=u.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open original source ↗";copy.append(link)
+   }}catch{}}
+   card.append(copy);target.append(card);
+  });
+ }catch(e){empty("news-items","Could not load stored news: "+e.message)}
+}
+async function loadAssistantChart(){
+ const instrument=$("chart-instrument").value.trim().toUpperCase();const timeframe=$("chart-timeframe").value;
+ if(!instrument){feedback("Enter an instrument, for example EUR/USD.");return}
+ const target=$("chart-frame");target.replaceChildren();const loading=document.createElement("div");
+ loading.className="empty";loading.textContent="Loading stored market observations…";target.append(loading);
+ try{
+  const q="?instrument="+encodeURIComponent(instrument)+"&timeframe="+encodeURIComponent(timeframe);
+  const [imageResponse,data]=await Promise.all([
+   fetch("/api/v1/assistant/chart.svg"+q,{headers:{Authorization:"Bearer "+token}}),api("/api/v1/assistant/chart"+q)
+  ]);
+  if(!imageResponse.ok){let detail="HTTP "+imageResponse.status;try{detail=(await imageResponse.json()).detail||detail}catch{}throw new Error(detail)}
+  if(assistantState.chartObjectUrl)URL.revokeObjectURL(assistantState.chartObjectUrl);
+  assistantState.chartObjectUrl=URL.createObjectURL(await imageResponse.blob());
+  const image=document.createElement("img");image.src=assistantState.chartObjectUrl;image.alt=instrument+" "+timeframe+" candlestick chart";target.replaceChildren(image);
+  const latest=data.points?.[data.points.length-1];
+  $("chart-caption").textContent="Instrument: "+data.instrument+" · Timeframe: "+data.timeframe+" · Observations: "+data.count+" · Providers: "+(data.source||[]).join(", ")+" · Latest stored observation: "+(latest?.time||"unknown")+" · May be delayed.";
+ }catch(e){empty("chart-frame","Chart unavailable: "+e.message);$("chart-caption").textContent="No price values are invented. Try again when stored observations are available."}
+}
+$("assistant-form").addEventListener("submit",sendAssistantMessage);
+$("assistant-new").addEventListener("click",startNewAssistantConversation);
+$("assistant-history").addEventListener("change",e=>openAssistantConversation(e.target.value));
+$("assistant-delete").addEventListener("click",async()=>{
+ const id=assistantState.conversationId;if(!id||!confirm("Permanently delete this saved conversation?"))return;
+ try{await api("/api/v1/assistant/conversations/"+encodeURIComponent(id),{method:"DELETE"});startNewAssistantConversation();await loadAssistantHistory();feedback("Conversation permanently deleted.")}
+ catch(e){feedback("Could not delete conversation: "+e.message)}
+});
+$("assistant-audio").addEventListener("change",setAssistantAvailability);
+$("assistant-transcribe").addEventListener("click",transcribeAssistantAudio);
+$("news-refresh").addEventListener("click",loadNews);$("chart-load").addEventListener("click",loadAssistantChart);
+
+$("signout").addEventListener("click",async()=>{try{const r=await auth.signOut();if(r?.error)throw new Error(r.error.message)}catch(e){feedback("Sign out failed: "+e.message);return}location.replace("/auth")});
+</script>
+</body>
+</html>
