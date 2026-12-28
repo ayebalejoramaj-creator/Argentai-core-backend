@@ -18,13 +18,13 @@ def test_system_status_reports_implemented_phase_five_components():
     assert payload["systems"]["monitoring"] == "diagnostics_available"
 
 
-def test_system_status_reports_memory_migration_pending():
+def test_system_status_reports_owner_scoped_assistant_memory():
     with TestClient(app) as client:
         response = client.get("/api/v1/status")
 
     systems = response.json()["systems"]
 
-    assert systems["memory"] == "assistant_conversations_requires_migration"
+    assert systems["memory"] == "owner_scoped_conversations"
     assert systems["trading_journal"] == "implemented_initial"
 
 
