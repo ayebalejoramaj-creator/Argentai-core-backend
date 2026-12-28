@@ -147,7 +147,7 @@ async def system_status():
         "architecture": "MODULAR_MONOLITH",
         "systems": {
             "intelligence": "implemented_initial",
-            "memory": "assistant_conversations_requires_migration",
+            "memory": "owner_scoped_conversations",
             "knowledge": "implemented_initial",
             "market_data": (
                 "configured"
