@@ -57,9 +57,9 @@ main{min-width:0;padding:26px clamp(16px,3vw,42px) 42px}.topbar{display:flex;jus
 :root{color-scheme:dark;--muted:#aaa9aa;--line:rgba(232,232,232,.17);--glass:rgba(43,43,45,.76);--cyan:#d8d8d8;--blue:#bfbfc0}
 html,body{background:#171719;color:#e8e8e8}
 body{position:relative;background:#171719;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(22,22,24,.48),rgba(22,22,24,.35)),url('https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg') center center/cover no-repeat;filter:saturate(.38);transform:scale(1.015)}
-body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(20,20,22,.22),rgba(20,20,22,.62));pointer-events:none}
-.app{display:block;min-height:100vh;max-width:1800px;margin:auto;padding:20px clamp(12px,2.3vw,34px) 30px}
+body:before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(90deg,rgba(22,22,24,.48),rgba(22,22,24,.35)),url('https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg') center center/cover no-repeat;filter:saturate(.38);transform:scale(1.015)}
+body:after{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,rgba(20,20,22,.22),rgba(20,20,22,.62));pointer-events:none}
+.app{position:relative;z-index:1;display:block;min-height:100vh;max-width:1800px;margin:auto;padding:20px clamp(12px,2.3vw,34px) 30px}
 .sidebar{position:sticky;top:10px;z-index:20;display:flex;flex-direction:row;align-items:center;gap:clamp(10px,2vw,24px);min-height:66px;padding:8px 20px;margin-bottom:18px;background:rgba(43,43,45,.84);border:1px solid rgba(232,232,232,.3);border-radius:11px;backdrop-filter:blur(14px) saturate(.62);-webkit-backdrop-filter:blur(14px) saturate(.62);box-shadow:0 15px 42px rgba(0,0,0,.29),inset 0 1px 0 rgba(255,255,255,.13)}
 .brand{min-width:155px;padding:5px 18px 5px 5px;border-right:1px solid var(--line)}
 .brand-mark{width:34px;height:34px;border-color:rgba(232,232,232,.5);border-radius:50%;color:#f0f0f0;background:rgba(255,255,255,.06)}
