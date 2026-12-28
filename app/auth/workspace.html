@@ -52,6 +52,38 @@ main{min-width:0;padding:26px clamp(16px,3vw,42px) 42px}.topbar{display:flex;jus
 @media(max-width:560px){.assistant-side{grid-template-columns:1fr}.assistant-message{max-width:96%}.news-card{grid-template-columns:88px minmax(0,1fr)}.news-card img{width:88px;height:76px}.assistant-compose{grid-template-columns:1fr}.assistant-compose button{justify-self:end}}
 @media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:5;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:8px}.brand{padding:3px 6px}.nav{display:flex;overflow:auto;gap:5px}.nav button{white-space:nowrap;padding:9px 11px}.sidebar-foot{display:none}main{padding-top:18px}.span-3,.span-4,.span-5,.span-7,.span-8{grid-column:span 6}}
 @media(max-width:560px){.topbar{align-items:flex-start}.top-actions{flex-direction:column;align-items:flex-end}.span-3,.span-4,.span-5,.span-7,.span-8,.span-12{grid-column:span 12}.panel{padding:15px}.metric{font-size:22px}}
+/* Phone-first layout corrections */
+html,body{width:100%;max-width:100%;overflow-x:hidden}body{min-width:320px}
+.app,main,.section,.panel,.assistant-layout,.assistant-main,.assistant-side,.grid>*{min-width:0;max-width:100%}
+.assistant-toolbar,.assistant-toolbar .actions{min-width:0;max-width:100%;flex-wrap:wrap}
+.assistant-toolbar .actions select{min-width:0;flex:1 1 150px}
+.assistant-message{overflow-wrap:anywhere;word-break:break-word}
+.assistant-compose textarea{min-width:0;max-width:100%;touch-action:manipulation}
+.assistant-tools>*{min-width:0;max-width:100%}
+@media(max-width:560px){
+ main{padding:12px 12px 28px}.sidebar{padding:10px;gap:10px}.brand{padding:3px 4px}
+ .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .nav button{min-width:0;white-space:normal;text-align:center;padding:8px 6px;font-size:10px;line-height:1.3}
+ .topbar{align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+ .topbar h1{font-size:clamp(20px,6vw,27px)}.top-actions{flex-direction:row;align-items:center;flex-wrap:wrap}
+ .panel{padding:13px;border-radius:13px}.assistant-main{min-height:0}.assistant-toolbar{align-items:flex-start}
+ .assistant-toolbar .actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;width:100%;gap:6px}
+ .assistant-toolbar select{grid-column:1/-1;width:100%}
+ .assistant-messages{min-height:180px;max-height:45vh;padding:12px 2px}
+ .assistant-compose{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .assistant-compose textarea{min-height:64px;padding:10px;font-size:13px}
+ .assistant-compose button{justify-self:stretch;padding:10px}.assistant-tools{align-items:center}
+ .assistant-tools button{font-size:11px;padding:9px}.assistant-side{display:grid;grid-template-columns:1fr}
+ .news-card{grid-template-columns:76px minmax(0,1fr);gap:9px}.news-card img{width:76px;height:68px}
+}
+@media(max-width:360px){.assistant-compose{grid-template-columns:1fr}.assistant-compose button{justify-self:stretch}.assistant-toolbar .actions{grid-template-columns:1fr 1fr}}
+@media(orientation:landscape) and (max-height:560px){
+ .sidebar{position:relative;padding:8px 10px}.nav{display:flex;overflow-x:auto;overscroll-behavior-x:contain}
+ .nav button{white-space:nowrap;padding:7px 9px;font-size:10px}
+ main{padding:12px 16px 22px}.topbar{margin-bottom:12px}
+ .assistant-main{min-height:0}.assistant-messages{min-height:120px;max-height:42vh}
+ .assistant-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
@@ -102,8 +134,8 @@ main{min-width:0;padding:26px clamp(16px,3vw,42px) 42px}.topbar{display:flex;jus
 <div class="actions"><select id="assistant-history" aria-label="Saved conversations"><option value="">Recent conversations</option></select><button class="action" id="assistant-new">New chat</button><button class="action danger" id="assistant-delete" disabled>Delete</button></div></div>
 <p id="assistant-readiness" class="assistant-status">Checking assistant readiness…</p>
 <div id="assistant-messages" class="assistant-messages" aria-live="polite"><div class="empty">Your private Argentai conversation will appear here.</div></div>
-<form id="assistant-form" class="assistant-compose"><textarea id="assistant-input" maxlength="12000" placeholder="Ask Argentai about a market, strategy, risk or your stored evidence…" disabled></textarea><button id="assistant-send" type="submit" disabled>Send</button></form>
-<div class="assistant-tools"><label for="assistant-audio">Add voice note</label><input id="assistant-audio" type="file" accept="audio/*" hidden><button id="assistant-transcribe" type="button" disabled>Transcribe voice note</button><span class="notice">Audio and transcripts are not saved.</span></div>
+<form id="assistant-form" class="assistant-compose"><textarea id="assistant-input" maxlength="12000" placeholder="Ask Argentai about a market, strategy, risk or your stored evidence…"></textarea><button id="assistant-send" type="submit" disabled>Send</button></form>
+<div class="assistant-tools"><button id="assistant-record" type="button">🎙 Record voice note</button><button id="assistant-stop" type="button" disabled>Stop recording</button><span id="assistant-voice-status" class="notice" role="status" aria-live="polite">Voice recording stays inside Argentai. Audio and transcripts are not saved.</span></div>
 </article>
 <aside class="assistant-side"><article class="panel"><h3>System readiness</h3><div id="assistant-provider-status" class="assistant-status">Checking provider configuration…</div></article>
 <article class="panel"><h3>Operating principles</h3><div class="assistant-status">Evidence first.<br>No-trade is always an option.<br>Human approval remains required.<br>Argentai does not place orders.</div></article></aside>
@@ -176,7 +208,7 @@ try{
 }catch(e){location.replace("/auth")}
 $("refresh-approvals").addEventListener("click",loadApprovals);$("refresh-journal").addEventListener("click",loadJournal);$("refresh-status").addEventListener("click",loadStatus);
 
-const assistantState={conversationId:null,messages:[],ready:false,voiceReady:false,chartObjectUrl:null};
+const assistantState={conversationId:null,messages:[],ready:false,voiceReady:false,chartObjectUrl:null,recorder:null,stream:null,chunks:[],recording:false};
 function renderAssistantMessages(){
  const target=$("assistant-messages");target.replaceChildren();
  if(!assistantState.messages.length){empty("assistant-messages","Start a conversation with Argentai.");return}
@@ -187,8 +219,10 @@ function renderAssistantMessages(){
  });target.scrollTop=target.scrollHeight;
 }
 function setAssistantAvailability(){
- $("assistant-input").disabled=!assistantState.ready;$("assistant-send").disabled=!assistantState.ready;
- $("assistant-transcribe").disabled=!assistantState.voiceReady||!$("assistant-audio").files?.length;
+ $("assistant-input").disabled=false;
+ $("assistant-send").disabled=!assistantState.ready;
+ $("assistant-record").disabled=assistantState.recording||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder;
+ $("assistant-stop").disabled=!assistantState.recording;
 }
 async function loadAssistantReadiness(){
  try{
@@ -197,11 +231,13 @@ async function loadAssistantReadiness(){
   const chat=assistantState.ready?"Chat provider configured.":"Chat is inactive until the backend API key and model are configured.";
   const voice=assistantState.voiceReady?"Voice transcription is configured.":"Voice transcription is unavailable until the provider is configured.";
   $("assistant-readiness").textContent=chat+" "+voice;
+  $("assistant-voice-status").textContent=assistantState.voiceReady?"Ready to record a voice note. It will be transcribed for review before sending.":"You can record in Argentai, but transcription is unavailable until the voice provider is configured.";
   $("assistant-provider-status").textContent=chat+" "+voice+" Memory retention: "+(s.conversation_memory?.retention_days||180)+" days.";
   $("overview-assistant-status").textContent=chat+" "+voice;
  }catch(e){
   assistantState.ready=false;assistantState.voiceReady=false;
   $("assistant-readiness").textContent="Assistant readiness unavailable: "+e.message;
+  $("assistant-voice-status").textContent="Voice provider readiness could not be verified.";
   $("assistant-provider-status").textContent="Could not verify provider readiness.";
   $("overview-assistant-status").textContent="Assistant readiness could not be verified.";
  }setAssistantAvailability();
@@ -239,16 +275,50 @@ async function sendAssistantMessage(event){
  }catch(e){assistantState.messages.push({role:"assistant",content:"I could not complete that request: "+e.message});renderAssistantMessages()}
  finally{setAssistantAvailability()}
 }
-async function transcribeAssistantAudio(){
- const file=$("assistant-audio").files?.[0];if(!file)return;if(file.size>15*1024*1024){feedback("Voice notes must be 15 MB or smaller.");return}
- const formData=new FormData();formData.append("audio",file);$("assistant-transcribe").disabled=true;
+function audioExtension(mime){
+ const type=(mime||"audio/webm").split(";")[0].trim().toLowerCase();
+ return type==="audio/mp4"||type==="audio/m4a"?"m4a":type==="audio/ogg"?"ogg":type==="audio/wav"||type==="audio/x-wav"?"wav":"webm";
+}
+async function transcribeAssistantBlob(blob,mime){
+ if(!assistantState.voiceReady){$("assistant-voice-status").textContent="Recording finished. Transcription is unavailable until the voice provider is configured. Audio was not uploaded or saved.";return}
+ if(blob.size>15*1024*1024){$("assistant-voice-status").textContent="That recording exceeds the 15 MB limit. Please record a shorter note.";return}
+ const type=(mime||blob.type||"audio/webm").split(";")[0].trim().toLowerCase();
+ const formData=new FormData();formData.append("audio",blob,"argentai-voice-note."+audioExtension(type));
+ $("assistant-voice-status").textContent="Transcribing your voice note…";
  try{
   const response=await fetch("/api/v1/assistant/voice/transcribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:formData});
   const r=await response.json();if(!response.ok)throw new Error(r.detail||("HTTP "+response.status));
-  $("assistant-input").value=[$("assistant-input").value.trim(),r.transcript].filter(Boolean).join(" ");
-  feedback("Voice note transcribed. Review the text before sending it.");
- }catch(e){feedback("Voice transcription failed: "+e.message)}
- finally{$("assistant-audio").value="";setAssistantAvailability()}
+  $("assistant-input").value=[$("assistant-input").value.trim(),r.transcript].filter(Boolean).join(" ");$("assistant-input").focus();
+  $("assistant-voice-status").textContent="Transcript ready. Review and edit it before sending.";
+ }catch(e){$("assistant-voice-status").textContent="Voice transcription failed: "+e.message}
+}
+async function startAssistantRecording(){
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$("assistant-voice-status").textContent="This browser does not support in-app microphone recording.";return}
+ try{
+  $("assistant-voice-status").textContent="Requesting microphone permission…";
+  assistantState.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const formats=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+  const mimeType=formats.find(type=>MediaRecorder.isTypeSupported(type))||"";
+  assistantState.recorder=mimeType?new MediaRecorder(assistantState.stream,{mimeType}):new MediaRecorder(assistantState.stream);
+  assistantState.chunks=[];
+  assistantState.recorder.addEventListener("dataavailable",event=>{if(event.data?.size)assistantState.chunks.push(event.data)});
+  assistantState.recorder.addEventListener("stop",async()=>{
+   const stream=assistantState.stream;assistantState.stream=null;stream?.getTracks().forEach(track=>track.stop());
+   const mime=assistantState.recorder?.mimeType||mimeType||"audio/webm";
+   const blob=new Blob(assistantState.chunks,{type:mime});assistantState.chunks=[];assistantState.recorder=null;
+   if(!blob.size){$("assistant-voice-status").textContent="No audio was captured. Please try again.";return}
+   await transcribeAssistantBlob(blob,mime);
+  });
+  assistantState.recorder.start();assistantState.recording=true;setAssistantAvailability();
+  $("assistant-voice-status").textContent="Recording… Tap Stop recording when you are finished.";
+ }catch(error){
+  assistantState.stream?.getTracks().forEach(track=>track.stop());assistantState.stream=null;assistantState.recorder=null;assistantState.recording=false;setAssistantAvailability();
+  $("assistant-voice-status").textContent=error.name==="NotAllowedError"?"Microphone permission was denied. Allow microphone access for this site and try again.":"Could not start microphone recording: "+error.message;
+ }
+}
+function stopAssistantRecording(){
+ if(!assistantState.recording||!assistantState.recorder)return;
+ assistantState.recording=false;setAssistantAvailability();$("assistant-voice-status").textContent="Finishing recording…";assistantState.recorder.stop();
 }
 async function loadNews(){
  const target=$("news-items");target.replaceChildren();
@@ -295,8 +365,8 @@ $("assistant-delete").addEventListener("click",async()=>{
  try{await api("/api/v1/assistant/conversations/"+encodeURIComponent(id),{method:"DELETE"});startNewAssistantConversation();await loadAssistantHistory();feedback("Conversation permanently deleted.")}
  catch(e){feedback("Could not delete conversation: "+e.message)}
 });
-$("assistant-audio").addEventListener("change",setAssistantAvailability);
-$("assistant-transcribe").addEventListener("click",transcribeAssistantAudio);
+$("assistant-record").addEventListener("click",startAssistantRecording);
+$("assistant-stop").addEventListener("click",stopAssistantRecording);
 $("news-refresh").addEventListener("click",loadNews);$("chart-load").addEventListener("click",loadAssistantChart);
 Promise.allSettled([loadAssistantReadiness(),loadAssistantHistory(),loadNews()]);
 
