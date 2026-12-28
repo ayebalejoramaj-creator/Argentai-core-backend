@@ -53,6 +53,46 @@ main{min-width:0;padding:26px clamp(16px,3vw,42px) 42px}.topbar{display:flex;jus
 @media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:5;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:8px}.brand{padding:3px 6px}.nav{display:flex;overflow:auto;gap:5px}.nav button{white-space:nowrap;padding:9px 11px}.sidebar-foot{display:none}main{padding-top:18px}.span-3,.span-4,.span-5,.span-7,.span-8{grid-column:span 6}}
 @media(max-width:560px){.topbar{align-items:flex-start}.top-actions{flex-direction:column;align-items:flex-end}.span-3,.span-4,.span-5,.span-7,.span-8,.span-12{grid-column:span 12}.panel{padding:15px}.metric{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+:root{color-scheme:dark;--muted:#aaa9aa;--line:rgba(232,232,232,.17);--glass:rgba(43,43,45,.76);--cyan:#d8d8d8;--blue:#bfbfc0}
+html,body{background:#171719;color:#e8e8e8}
+body{position:relative;background:#171719;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(22,22,24,.48),rgba(22,22,24,.35)),url('https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg') center center/cover no-repeat;filter:saturate(.38);transform:scale(1.015)}
+body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(20,20,22,.22),rgba(20,20,22,.62));pointer-events:none}
+.app{display:block;min-height:100vh;max-width:1800px;margin:auto;padding:20px clamp(12px,2.3vw,34px) 30px}
+.sidebar{position:sticky;top:10px;z-index:20;display:flex;flex-direction:row;align-items:center;gap:clamp(10px,2vw,24px);min-height:66px;padding:8px 20px;margin-bottom:18px;background:rgba(43,43,45,.84);border:1px solid rgba(232,232,232,.3);border-radius:11px;backdrop-filter:blur(14px) saturate(.62);-webkit-backdrop-filter:blur(14px) saturate(.62);box-shadow:0 15px 42px rgba(0,0,0,.29),inset 0 1px 0 rgba(255,255,255,.13)}
+.brand{min-width:155px;padding:5px 18px 5px 5px;border-right:1px solid var(--line)}
+.brand-mark{width:34px;height:34px;border-color:rgba(232,232,232,.5);border-radius:50%;color:#f0f0f0;background:rgba(255,255,255,.06)}
+.brand-name{letter-spacing:.25em}
+.nav{display:flex;align-items:center;justify-content:space-around;gap:clamp(6px,1.2vw,18px);flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{position:relative;display:flex;align-items:center;border:0;background:transparent;border-radius:0;padding:10px 7px;color:#c1c1c2;white-space:nowrap;font-size:9px;font-weight:650;letter-spacing:.1em;text-transform:uppercase}
+.nav button.active,.nav button:hover{background:transparent;border-color:transparent;color:#fff}
+.nav button.active:after{content:"";position:absolute;left:7px;right:7px;bottom:1px;height:1px;background:#eee}
+.sidebar-foot{display:none}
+main{padding:8px 0 36px;min-width:0}
+.topbar{padding:0 4px 15px;margin-bottom:12px;border-bottom:1px solid rgba(232,232,232,.13)}
+.topbar h1{font-size:clamp(22px,2.8vw,31px);letter-spacing:-.04em;color:#f1f1f1}
+.eyebrow,.metric-label{color:#c1c1c2}
+.pill,.signout{border-color:rgba(232,232,232,.25);background:rgba(43,43,45,.55);color:#e2e2e2}
+.panel,.assistant-side .panel{background:rgba(43,43,45,.76);border:1px solid rgba(232,232,232,.3);border-radius:11px;box-shadow:0 15px 42px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.09);backdrop-filter:blur(13px) saturate(.62);-webkit-backdrop-filter:blur(13px) saturate(.62)}
+.panel h2,.assistant-side h3{color:#f0f0f0;letter-spacing:.06em;text-transform:uppercase}
+.item,.news-card{background:rgba(255,255,255,.035);border-color:rgba(232,232,232,.15)}
+.action,.assistant-toolbar select,.assistant-toolbar button,.assistant-compose textarea,.assistant-tools button,.assistant-tools label,.chart-controls input,.chart-controls select{background:rgba(255,255,255,.055);border-color:rgba(232,232,232,.22);color:#e8e8e8}
+.action.primary,.assistant-compose button{background:linear-gradient(110deg,#d4d4d4,#99999a);color:#202022;border:0}
+.assistant-message{background:rgba(255,255,255,.055);border-color:rgba(232,232,232,.16);border-radius:12px}
+.assistant-message.user{background:rgba(220,220,220,.11)}
+.assistant-message .speaker{color:#d4d4d4}
+.assistant-main{min-height:590px}
+.assistant-messages{min-height:340px}
+.chat-compose input,.assistant-compose textarea{background:rgba(0,0,0,.18)}
+.status-dot{background:#9cc7b2}
+#feedback{color:#d7d7d7}
+.section.active{animation:panel-in .22s ease-out}
+@keyframes panel-in{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){.app{display:block}.sidebar{position:sticky;top:0;flex-direction:column;align-items:stretch;padding:9px 12px;gap:6px}.brand{min-width:0;border:0;padding:2px 5px}.nav{justify-content:flex-start}.nav button{padding:10px 11px}.sidebar-foot{display:none}main{padding-top:8px}}
+@media(max-width:560px){.app{padding:8px 9px 22px}.sidebar{border-radius:10px;padding:8px}.nav button{font-size:8px}.topbar{align-items:flex-start}.top-actions{flex-direction:row;align-items:center}.assistant-main{min-height:540px}.assistant-messages{max-height:52vh}}
+@media(prefers-reduced-motion:reduce){.section.active{animation:none}}
 </style>
 </head>
 <body>
@@ -106,7 +146,9 @@ main{min-width:0;padding:26px clamp(16px,3vw,42px) 42px}.topbar{display:flex;jus
 <div class="assistant-tools"><label for="assistant-audio">Add voice note</label><input id="assistant-audio" type="file" accept="audio/*" hidden><button id="assistant-transcribe" type="button" disabled>Transcribe voice note</button><span class="notice">Audio and transcripts are not saved.</span></div>
 </article>
 <aside class="assistant-side"><article class="panel"><h3>System readiness</h3><div id="assistant-provider-status" class="assistant-status">Checking provider configuration…</div></article>
-<article class="panel"><h3>Operating principles</h3><div class="assistant-status">Evidence first.<br>No-trade is always an option.<br>Human approval remains required.<br>Argentai does not place orders.</div></article></aside>
+<article class="panel"><h3>Operating principles</h3><div class="assistant-status">Evidence first.<br>No-trade is always an option.<br>Human approval remains required.<br>Argentai does not place orders.</div></article>
+<article class="panel"><h3>Risk framework · baseline</h3><div class="assistant-status">Risk per trade: UGX 1,250<br>Daily loss limit: UGX 5,000<br>Weekly loss limit: UGX 15,000<br>Maximum open trades: 2</div></article>
+<article class="panel"><h3>Decision principle</h3><div class="assistant-status">Argentai evaluates evidence and explains uncertainty. You retain authority over every trading decision.</div></article></aside>
 </div></section>
 <section class="section" id="view-news"><article class="panel"><div class="panel-head"><div><div class="eyebrow">Verified source records</div><h2>News & Sources</h2></div><button class="action" id="news-refresh">Refresh</button></div>
 <p class="notice">Headlines come from Argentai's stored news records. Missing source images are left blank.</p><div id="news-items" class="rows"><div class="empty">Loading stored headlines…</div></div></article></section>
