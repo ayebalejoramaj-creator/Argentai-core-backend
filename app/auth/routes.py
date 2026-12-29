@@ -26,7 +26,7 @@ _AUTH_PAGE = """<!doctype html>
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#111}
 body{font-family:Arial,Helvetica,sans-serif}
 .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background-position:center;background-repeat:no-repeat;background-size:100% 100%}
-#card-art{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#card-art img{display:block;width:100%;height:100%;object-fit:fill}
+#card-art{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 12px 24px rgba(0,0,0,.62)) drop-shadow(0 3px 7px rgba(0,0,0,.38))}#card-art img{display:block;width:100%;height:100%;object-fit:fill}
 #form-panel,#auth-form{position:absolute;inset:0;margin:0;padding:0}
 #email,#password,#submit,#forgot,#signup{position:absolute;margin:0;padding:0;border:0;outline:0;background:transparent;border-radius:0;box-shadow:none;color:#fff}
 #email,#password{font:500 clamp(11px,1.15vw,16px) Arial,Helvetica,sans-serif;padding:0 0.35%;caret-color:#fff}
