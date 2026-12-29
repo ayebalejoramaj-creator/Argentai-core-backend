@@ -15,7 +15,7 @@ _AUTH_PAGE = """<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#171719">
   <meta name="description" content="Argentai — evidence-led market intelligence.">
   <title>Argentai | Secure access</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,7 @@ _AUTH_PAGE = """<!doctype html>
     :root {
       color-scheme: dark;
       font-family: "Manrope", Inter, system-ui, sans-serif;
-      background: #080d18;
+      background: #171719;
       color: #edf3ff;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
@@ -41,33 +41,33 @@ _AUTH_PAGE = """<!doctype html>
     }
     body::before {
       content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      background: linear-gradient(110deg, rgba(18,18,20,.28), rgba(18,18,20,.43)),
+      background: linear-gradient(110deg, rgba(18,18,20,.12), rgba(18,18,20,.18)),
         url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455417139-1000176545-4ypnFYfNdi4qE15dtLgg906dkPtGb6.jpg") center / cover no-repeat;
-      filter: saturate(.68) brightness(.78);
+      filter: saturate(.82) brightness(.96);
       transform: scale(1.015);
     }
-     .shell { position: relative; z-index: 1; width: min(1120px, calc(100% - 48px)); min-height: 100vh;
-      margin: auto; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 76px; padding: 54px 0; }
-    .brand { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 0 8px; }
-    .brand-top { display: flex; align-items: center; gap: 13px; }
-     .mark { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid rgba(230,230,230,.55);
-      border-radius: 13px; color: #e2e2e2; background: rgba(255,255,255,.07); box-shadow: 0 0 32px rgba(255,255,255,.1); }
+     .shell { position: relative; z-index: 1; width: min(100% - 32px, 520px); min-height: 100vh;
+      margin: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 34px 0; }
+    .brand { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; text-align: center; }
+    .brand-top { display: flex; align-items: center; justify-content: center; gap: 13px; }
+     .mark { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid rgba(230,230,230,.45);
+      border-radius: 50%; color: #e2e2e2; background: rgba(255,255,255,.055); box-shadow: 0 0 32px rgba(255,255,255,.12); }
     .mark svg { width: 23px; height: 23px; }
     .wordmark { font-size: 15px; font-weight: 800; letter-spacing: .2em; }
     .eyebrow { color: var(--cyan); font: 500 10px "DM Mono", monospace; letter-spacing: .2em; text-transform: uppercase; }
-    .hero { max-width: 520px; margin: 76px 0 60px; }
+    .hero { display: none; }
     .hero h1 { margin: 18px 0 20px; font-size: clamp(42px, 5vw, 66px); line-height: 1.04; letter-spacing: -.065em; font-weight: 700; }
     .hero h1 span { color: var(--cyan); }
     .hero-copy { max-width: 420px; color: #9baac0; font-size: 16px; line-height: 1.85; }
     .signal-line { display: flex; align-items: center; gap: 12px; margin-top: 34px; color: #c4d0e2; font: 11px "DM Mono", monospace; letter-spacing: .08em; }
     .signal-line::before { content: ""; width: 34px; height: 1px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
-    .brand-bottom { display: flex; gap: 26px; flex-wrap: wrap; color: #718098; font: 10px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .brand-bottom { display: none; }
     .brand-bottom span::before { content: "◆"; color: var(--cyan); font-size: 7px; margin-right: 8px; vertical-align: 1px; }
-    .auth-wrap { width: 100%; max-width: 460px; justify-self: end; }
-    .auth-card { position: relative; overflow: hidden; padding: 38px; border: 1px solid rgba(238,238,238,.34);
-      border-radius: 22px; background: linear-gradient(145deg, rgba(48,48,50,.60), rgba(25,25,27,.48));
-      backdrop-filter: blur(20px) saturate(.72); -webkit-backdrop-filter: blur(20px) saturate(.72);
-      box-shadow: 0 30px 100px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.16); }
+    .auth-wrap { width: 100%; max-width: 480px; justify-self: center; }
+    .auth-card { position: relative; overflow: hidden; padding: 38px; border: 1px solid rgba(238,238,238,.38);
+      border-radius: 18px; background: linear-gradient(145deg, rgba(48,48,50,.54), rgba(25,25,27,.43));
+      backdrop-filter: blur(22px) saturate(.78); -webkit-backdrop-filter: blur(22px) saturate(.78);
+      box-shadow: 0 30px 100px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.18); }
     .auth-card::before { content: ""; position: absolute; top: 0; left: 38px; right: 38px; height: 1px;
       background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: .7; }
     .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 34px; }
@@ -78,7 +78,7 @@ _AUTH_PAGE = """<!doctype html>
     .intro { margin: 0 0 28px; color: var(--muted); font-size: 13px; line-height: 1.7; }
     label { display: block; margin: 19px 0 8px; color: #c7d3e5; font-size: 12px; font-weight: 600; }
     input { width: 100%; height: 50px; padding: 0 15px; border: 1px solid #33445f; border-radius: 10px;
-      outline: none; background: rgba(5,11,21,.55); color: #f2f6ff; font: 14px "Manrope", sans-serif;
+      outline: none; background: rgba(14,14,16,.34); color: #f2f2f2; font: 14px "Manrope", sans-serif;
       transition: border-color .2s, box-shadow .2s; }
     input::placeholder { color: #5e6d83; }
     input:focus { border-color: #d8d8d8; box-shadow: 0 0 0 3px rgba(230,230,230,.12); }
@@ -96,19 +96,18 @@ _AUTH_PAGE = """<!doctype html>
     .identity-panel { margin: 22px 0; padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: #b9c7db; font-size: 13px; overflow-wrap: anywhere; }
     .small { margin: 22px 0 0; color: #718098; font-size: 10px; line-height: 1.7; text-align: center; }
     .small strong { color: #aab8cc; font-weight: 600; }
+    body::after { content:""; position:fixed; inset:-20%; z-index:0; pointer-events:none;
+      background:radial-gradient(ellipse at 18% 25%,rgba(220,220,220,.10),transparent 30%),
+                 radial-gradient(ellipse at 82% 72%,rgba(170,170,175,.08),transparent 32%);
+      animation:ambient 14s ease-in-out infinite alternate; }
+    @keyframes ambient { from { transform:translate3d(-1%,0,0); opacity:.55; } to { transform:translate3d(1%,1%,0); opacity:.9; } }
     @media (max-width: 820px) {
-      .shell { width: min(100% - 36px, 520px); display: flex; flex-direction: column; justify-content: center; gap: 34px; padding: 30px 0; }
-      .brand { width: 100%; padding: 0; }
-      .hero { margin: 34px 0 0; }
-      .hero h1 { font-size: clamp(38px, 10vw, 54px); }
-      .hero-copy { font-size: 14px; }
-      .signal-line { margin-top: 20px; }
-      .brand-bottom { display: none; }
+      .shell { width: min(100% - 28px, 480px); gap: 24px; padding: 28px 0; }
       .auth-wrap { max-width: none; }
     }
     @media (max-width: 480px) {
       .shell { width: min(100% - 28px, 420px); gap: 25px; padding: 22px 0 30px; }
-      .mark { width: 36px; height: 36px; border-radius: 11px; }
+      .mark { width: 42px; height: 42px; border-radius: 50%; }
       .wordmark { font-size: 13px; }
       .hero { margin-top: 26px; }
       .hero h1 { margin: 12px 0; font-size: 39px; }
@@ -126,9 +125,9 @@ _AUTH_PAGE = """<!doctype html>
   <section class="brand" aria-label="Argentai">
     <div class="brand-top">
       <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="M12 2.8 21 8v8l-9 5.2L3 16V8l9-5.2Z"/>
-          <path d="m8 12 2.5 2.5L16.5 8"/>
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.15">
+          <circle cx="20" cy="20" r="16.2"/><circle cx="20" cy="20" r="9.5"/><circle cx="20" cy="20" r="3.2"/>
+          <path d="M20 1.8v5M38.2 20h-5M20 38.2v-5M1.8 20h5"/>
         </svg>
       </div>
       <div class="wordmark">ARGENTAI</div>
