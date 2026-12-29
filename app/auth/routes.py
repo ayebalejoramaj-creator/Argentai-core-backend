@@ -29,7 +29,7 @@ body{font-family:Arial,Helvetica,sans-serif}
 #card-art{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 12px 24px rgba(0,0,0,.62)) drop-shadow(0 3px 7px rgba(0,0,0,.38))}#card-art img{display:block;width:100%;height:100%;object-fit:fill}
 #form-panel,#auth-form{position:absolute;inset:0;margin:0;padding:0}
 #email,#password,#submit,#forgot,#signup{position:absolute;margin:0;padding:0;border:0;outline:0;background:transparent;border-radius:0;box-shadow:none;color:#fff}
-#email,#password{font:500 clamp(11px,1.15vw,16px) Arial,Helvetica,sans-serif;padding:0 0.35%;caret-color:#fff}
+#email,#password{font:500 clamp(15px,1.6vw,18px) Arial,Helvetica,sans-serif;line-height:1.2;padding:0 1.2%;caret-color:#fff;text-size-adjust:100%;-webkit-text-size-adjust:100%;touch-action:manipulation}
 #email::placeholder,#password::placeholder{color:transparent}
 #email:focus,#password:focus{outline:1px solid rgba(255,255,255,.28);outline-offset:-1px;border-radius:8px}
 #submit,#forgot,#signup{cursor:pointer}
@@ -42,8 +42,8 @@ body{font-family:Arial,Helvetica,sans-serif}
 @media(orientation:landscape){
  .stage{width:max(100vw,177.7778vh);height:max(100vh,56.25vw);background-image:url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg")}
  #card-art{clip-path:inset(18.52% 36.75% 18.25% 36.75% round 1.35vw)}
- #email,#password{left:39.73%;width:20.54%;height:4.5%}
- #email{top:50%}#password{top:56.2%}
+ #email,#password{left:39.73%;width:20.54%;height:5.2%}
+ #email{top:49.65%}#password{top:55.85%}
  #submit{left:39.73%;top:63.4%;width:20.54%;height:4.5%}
  #forgot{left:43.2%;top:70.8%;width:13.6%;height:2.1%}
  #signup{left:45%;top:74.6%;width:10%;height:2.1%;pointer-events:none}
@@ -51,8 +51,8 @@ body{font-family:Arial,Helvetica,sans-serif}
 @media(orientation:portrait){
  .stage{width:max(100vw,56.25vh);height:max(100vh,177.7778vw);background-image:url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455422496-1000176542-2lPEzYdG7n6FGzaLY3hxA150NfC8nI.jpg")}
  #card-art{clip-path:inset(30.95% 25% 30.88% 25% round 5.5vw)}
- #email,#password{left:30.7%;width:38.6%;height:2.8%}
- #email{top:50%}#password{top:53.8%}
+ #email,#password{left:30.7%;width:38.6%;height:3.8%;font-size:clamp(16px,4.2vw,19px)}
+ #email{top:49.5%}#password{top:53.3%}
  #submit{left:30.7%;top:58%;width:38.6%;height:2.8%}
  #forgot{left:38%;top:62.6%;width:24%;height:1.8%}
  #signup{left:41%;top:64.5%;width:18%;height:1.8%;pointer-events:none}
