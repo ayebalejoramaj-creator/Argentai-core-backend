@@ -26,7 +26,7 @@ _AUTH_PAGE = """<!doctype html>
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#111}
 body{font-family:Arial,Helvetica,sans-serif}
 .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background-position:center;background-repeat:no-repeat;background-size:100% 100%}
-#card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+#card-art{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#card-art img{display:block;width:100%;height:100%;object-fit:fill}
 #form-panel,#auth-form{position:absolute;inset:0;margin:0;padding:0}
 #email,#password,#submit,#forgot,#signup{position:absolute;margin:0;padding:0;border:0;outline:0;background:transparent;border-radius:0;box-shadow:none;color:#fff}
 #email,#password{font:500 clamp(11px,1.15vw,16px) Arial,Helvetica,sans-serif;padding:0 0.35%;caret-color:#fff}
@@ -64,7 +64,10 @@ body{font-family:Arial,Helvetica,sans-serif}
 </head>
 <body>
 <main class="stage" aria-label="Argentai secure login">
-  <img id="card-art" alt="" aria-hidden="true" src="https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455417139-1000176545-4ypnFYfNdi4qE15dtLgg906dkPtGb6.jpg">
+  <picture id="card-art" aria-hidden="true">
+    <source media="(orientation: portrait)" srcset="https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455529159-1000176543-zu9TCMlqhfnPIXhsNTVaRcUtEK3h0D.jpg">
+    <img alt="" src="https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455417139-1000176545-4ypnFYfNdi4qE15dtLgg906dkPtGb6.jpg">
+  </picture>
   <section id="form-panel" aria-label="Sign in">
     <form id="auth-form" autocomplete="on">
       <label for="email" style="position:absolute;left:-10000px">Username or email</label>
