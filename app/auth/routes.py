@@ -124,12 +124,6 @@ _AUTH_PAGE = """<!doctype html>
 <div class="shell">
   <section class="brand" aria-label="Argentai">
     <div class="brand-top">
-      <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.15">
-          <circle cx="20" cy="20" r="16.2"/><circle cx="20" cy="20" r="9.5"/><circle cx="20" cy="20" r="3.2"/>
-          <path d="M20 1.8v5M38.2 20h-5M20 38.2v-5M1.8 20h5"/>
-        </svg>
-      </div>
       <div class="wordmark">ARGENTAI</div>
     </div>
     <div class="hero">
