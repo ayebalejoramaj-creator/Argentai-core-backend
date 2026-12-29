@@ -159,7 +159,6 @@ _AUTH_PAGE = """<!doctype html>
           <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required>
           <button class="primary" id="submit" type="submit">Sign in securely <span aria-hidden="true">↗</span></button>
         </form>
-        <div class="switch"><span id="switch-copy">New to Argentai?</span> <button id="switch-mode" type="button">Create account</button></div>
       </section>
       <section id="session">
         <h2>Access confirmed.</h2>
@@ -182,29 +181,10 @@ _AUTH_PAGE = """<!doctype html>
   const sessionPanel = document.querySelector("#session");
   const message = document.querySelector("#message");
   const submit = document.querySelector("#submit");
-  let mode = "sign-in";
-
   function showMessage(text, kind = "error") {
     message.textContent = text;
     message.className = kind;
   }
-  function setMode(nextMode) {
-    mode = nextMode;
-    const signingUp = mode === "sign-up";
-    document.querySelector("#form-title").textContent = signingUp ? "Create your account." : "Welcome back.";
-    document.querySelector("#form-intro").textContent = signingUp
-      ? "Set up secure access to your Argentai workspace."
-      : "Sign in to continue to your Argentai workspace.";
-    document.querySelector("#name-field").hidden = !signingUp;
-    document.querySelector("#password").autocomplete = signingUp ? "new-password" : "current-password";
-    submit.textContent = signingUp ? "Create account  ↗" : "Sign in securely  ↗";
-    document.querySelector("#switch-copy").textContent = signingUp ? "Already registered?" : "New to Argentai?";
-    document.querySelector("#switch-mode").textContent = signingUp ? "Sign in" : "Create account";
-    showMessage("");
-  }
-  document.querySelector("#switch-mode").addEventListener("click", () => {
-    setMode(mode === "sign-in" ? "sign-up" : "sign-in");
-  });
 
   async function showSignedInUser() {
     const sessionResult = await authClient.getSession();
@@ -243,14 +223,7 @@ _AUTH_PAGE = """<!doctype html>
     const email = document.querySelector("#email").value.trim();
     const password = document.querySelector("#password").value;
     try {
-      let authResult;
-      if (mode === "sign-up") {
-        const name = document.querySelector("#name").value.trim();
-        if (!name) throw new Error("Please enter your name.");
-        authResult = await authClient.signUp.email({ email, password, name });
-      } else {
-        authResult = await authClient.signIn.email({ email, password });
-      }
+      const authResult = await authClient.signIn.email({ email, password });
       if (authResult?.error) {
         throw new Error(authResult.error.message || "Neon Auth rejected the request.");
       }
@@ -278,7 +251,6 @@ _AUTH_PAGE = """<!doctype html>
       sessionPanel.style.display = "none";
       formPanel.style.display = "block";
       form.reset();
-      setMode("sign-in");
       showMessage("Signed out.", "success");
     } catch (error) {
       showMessage(error?.message || "Could not sign out.");
