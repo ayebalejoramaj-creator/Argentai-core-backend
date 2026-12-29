@@ -149,8 +149,8 @@ async function sendMessage(content){
 $("chat-form").addEventListener("submit",async e=>{e.preventDefault();const value=$("chat-input").value.trim();if(!value)return;$("chat-input").value="";await sendMessage(value)});
 $("chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("chat-form").requestSubmit()}});
 document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{$("chat-input").value=b.dataset.prompt;$("chat-input").focus()}));
-$("new-chat").addEventListener("click",()=>{assistant.conversationId=null;assistant.messages=[];renderMessages();loadConversationList("")});
-$("clear-chat").addEventListener("click",()=>{assistant.conversationId=null;assistant.messages=[];renderMessages();loadConversationList("")});
+$("new-chat").addEventListener("click",()=>{assistant.conversationId=null;assistant.messages=[];$("delete-chat").disabled=true;renderMessages();loadConversationList("")});
+$("clear-chat").addEventListener("click",()=>{assistant.conversationId=null;assistant.messages=[];$("delete-chat").disabled=true;renderMessages();loadConversationList("")});
 $("conversation-history").addEventListener("change",e=>openConversation(e.target.value));
 $("delete-chat").addEventListener("click",async()=>{const id=assistant.conversationId;if(!id||!confirm("Permanently delete this saved conversation?"))return;const button=$("delete-chat");button.disabled=true;try{await api("/api/v1/assistant/conversations/"+encodeURIComponent(id),{method:"DELETE"});assistant.conversationId=null;assistant.messages=[];renderMessages();await loadConversationList("");feedback("PRIVATE SESSION · SAVED CONVERSATION DELETED")}catch(e){feedback("PRIVATE SESSION · DELETE FAILED: "+e.message)}finally{button.disabled=!assistant.conversationId}});
 async function recordVoice(){
