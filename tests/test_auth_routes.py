@@ -17,6 +17,11 @@ def test_auth_page_renders_only_when_neon_auth_is_configured(monkeypatch):
 
     assert response.status_code == 200
     assert "Argentai" in response.text
+    assert 'id="email" name="email" type="email"' in response.text
+    assert 'id="password" name="password" type="password"' in response.text
+    assert 'id="submit" type="submit"' in response.text
+    assert "position:absolute;left:-10000px" not in response.text
+    assert "login-card" in response.text
     assert "https://preview-auth.example.test/neondb/auth" in response.text
     assert "createAuthClient" in response.text
     assert '@neon/auth@0.9.0' in response.text
