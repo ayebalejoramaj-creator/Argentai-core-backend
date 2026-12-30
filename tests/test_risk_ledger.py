@@ -102,8 +102,9 @@ def test_ledger_separates_currency_and_environment_and_counts_open_positions():
     assert state.open_risk_reserved == Decimal("15")
     assert state.instrument_open_positions == {"EUR/USD": 2}
     assert state.instrument_risk_reserved == {"EUR/USD": Decimal("15")}
-    assert state.ledger_complete is True
-    assert issues == ()
+    assert state.ledger_complete is False
+    assert any("OPEN_TRADE_RISK_CURRENCY_MISMATCH" in issue for issue in issues)
+    assert any("RECENT_CLOSED_TRADE_PNL_CURRENCY_MISMATCH" in issue for issue in issues)
 
 
 def test_ledger_fails_closed_when_open_trade_risk_currency_is_missing():
@@ -290,8 +291,8 @@ def test_ledger_counts_active_approval_reservations_and_ignores_other_scopes():
     assert state.open_risk_reserved == Decimal("20")
     assert state.instrument_open_positions == {"EUR/USD": 1, "GBP/USD": 1}
     assert state.instrument_risk_reserved == {"EUR/USD": Decimal("20")}
-    assert state.ledger_complete is True
-    assert issues == ()
+    assert state.ledger_complete is False
+    assert any("ACTIVE_APPROVAL_RISK_CURRENCY_MISMATCH" in issue for issue in issues)
 
 
 def test_ledger_fails_closed_for_active_approval_without_reservation_metadata():
