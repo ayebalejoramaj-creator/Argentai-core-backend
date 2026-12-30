@@ -1,4 +1,4 @@
-"""Preview sign-in page and authenticated identity endpoint."""
+"""Responsive Neon Auth sign-in page and authenticated identity endpoint."""
 
 import json
 
@@ -14,7 +14,7 @@ _AUTH_PAGE = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171719">
   <meta name="description" content="Argentai — evidence-led market intelligence.">
   <title>Argentai | Secure access</title>
@@ -22,154 +22,175 @@ _AUTH_PAGE = """<!doctype html>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-*{box-sizing:border-box}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#111}
-body{font-family:Arial,Helvetica,sans-serif}
-.stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background-position:center;background-repeat:no-repeat;background-size:100% 100%}
-#card-art{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 12px 24px rgba(0,0,0,.62)) drop-shadow(0 3px 7px rgba(0,0,0,.38))}#card-art img{display:block;width:100%;height:100%;object-fit:fill}
-#form-panel,#auth-form{position:absolute;inset:0;margin:0;padding:0}
-#email,#password,#submit,#forgot,#signup{position:absolute;margin:0;padding:0;border:0;outline:0;background:transparent;border-radius:0;box-shadow:none;color:#fff}
-#email,#password{font:500 clamp(15px,1.6vw,18px) Arial,Helvetica,sans-serif;line-height:1.2;padding:0 1.2%;caret-color:#fff;text-size-adjust:100%;-webkit-text-size-adjust:100%;touch-action:manipulation}
-#email::placeholder,#password::placeholder{color:transparent}
-#email:focus,#password:focus{outline:1px solid rgba(255,255,255,.28);outline-offset:-1px;border-radius:8px}
-#submit,#forgot,#signup{cursor:pointer}
-#submit:focus-visible,#forgot:focus-visible,#signup:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#message{position:absolute;left:34%;top:84%;width:32%;margin:0;text-align:center;color:#ffb4b4;font:11px Arial,Helvetica,sans-serif;line-height:1.35;overflow-wrap:anywhere;text-shadow:0 1px 4px #000}
-#session{display:none;position:absolute;left:35.5%;top:23%;width:29%;height:62%;padding:8% 2% 2%;text-align:center;color:#fff;background:rgba(25,25,27,.86);border:1px solid rgba(255,255,255,.45);border-radius:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-#session h2{font-size:clamp(18px,2vw,28px);margin:0 0 12px}
-#session .intro,#identity,#backend-check{font-size:clamp(10px,1vw,14px);line-height:1.5}
-#sign-out{margin-top:14px;padding:10px 18px;border:0;border-radius:8px;background:#eee;color:#111}
-@media(orientation:landscape){
- .stage{width:max(100vw,177.7778vh);height:max(100vh,56.25vw);background-image:url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg")}
- #card-art{clip-path:inset(18.52% 36.75% 18.25% 36.75% round 1.35vw)}
- #email,#password{left:39.73%;width:20.54%;height:5.2%}
- #email{top:49.65%}#password{top:55.85%}
- #submit{left:39.73%;top:63.4%;width:20.54%;height:4.5%}
- #forgot{left:43.2%;top:70.8%;width:13.6%;height:2.1%}
- #signup{left:45%;top:74.6%;width:10%;height:2.1%;pointer-events:none}
-}
-@media(orientation:portrait){
- .stage{width:max(100vw,56.25vh);height:max(100vh,177.7778vw);background-image:url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455422496-1000176542-2lPEzYdG7n6FGzaLY3hxA150NfC8nI.jpg")}
- #card-art{clip-path:inset(30.95% 25% 30.88% 25% round 5.5vw)}
- #email,#password{left:30.7%;width:38.6%;height:3.8%;font-size:clamp(16px,4.2vw,19px)}
- #email{top:49.5%}#password{top:53.3%}
- #submit{left:30.7%;top:58%;width:38.6%;height:2.8%}
- #forgot{left:38%;top:62.6%;width:24%;height:1.8%}
- #signup{left:41%;top:64.5%;width:18%;height:1.8%;pointer-events:none}
- #message{left:12%;top:68%;width:76%;font-size:11px}
- #session{left:6%;top:17%;width:88%;height:66%;padding:35% 5% 5%}
-}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-</style>
+    :root{color-scheme:dark;--text:#f3f3f3;--muted:#b8b8ba;--line:rgba(255,255,255,.2);--panel:rgba(24,24,28,.54);--accent:#e4e4e4}
+    *{box-sizing:border-box}
+    html,body{min-height:100%;margin:0}
+    body{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:#171719;color:var(--text);font-family:Manrope,Arial,sans-serif;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;z-index:-2;background-image:url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg");background-position:center;background-size:cover;background-repeat:no-repeat;filter:brightness(.7) saturate(.72);transform:scale(1.02)}
+    body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(115deg,rgba(12,12,14,.58),rgba(18,18,20,.35) 48%,rgba(12,12,14,.68))}
+    .login-card{width:min(100%,440px);padding:clamp(26px,5vw,42px);border:1px solid rgba(255,255,255,.34);border-radius:20px;background:var(--panel);box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(28px) saturate(1.15);-webkit-backdrop-filter:blur(28px) saturate(1.15)}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+    .mark{width:42px;height:42px;border:1px solid rgba(255,255,255,.7);border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 16px rgba(255,255,255,.1),0 0 22px rgba(255,255,255,.08)}
+    .mark svg{width:25px;height:25px;stroke:#eee;fill:none;stroke-width:1.2}
+    .brand-name{font-size:13px;font-weight:800;letter-spacing:.27em}
+    .brand-sub{margin-top:4px;color:#b9b9ba;font:8px "DM Mono",monospace;letter-spacing:.18em}
+    .eyebrow{margin:0 0 8px;color:#c5c5c6;font:9px "DM Mono",monospace;letter-spacing:.2em;text-transform:uppercase}
+    h1{margin:0;font-size:clamp(25px,6vw,32px);font-weight:600;letter-spacing:-.04em}
+    .intro{margin:10px 0 28px;color:#c7c7c8;font-size:13px;line-height:1.65}
+    .field{margin:0 0 17px}
+    label{display:block;margin:0 0 8px;color:#e1e1e1;font-size:11px;font-weight:650;letter-spacing:.04em}
+    input{display:block;width:100%;height:52px;padding:0 15px;border:1px solid rgba(255,255,255,.27);border-radius:10px;outline:none;background:rgba(7,7,9,.42);color:#fff;font:500 16px Manrope,Arial,sans-serif;box-shadow:inset 0 1px 3px rgba(0,0,0,.22);-webkit-appearance:none;appearance:none}
+    input::placeholder{color:#89898c}
+    input:focus{border-color:rgba(255,255,255,.82);box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+    .password-wrap{position:relative}
+    .password-wrap input{padding-right:68px}
+    .show-password{position:absolute;right:8px;top:7px;height:38px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#c9c9ca;font-size:10px;font-weight:700}
+    .show-password:focus-visible,.submit:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    .submit{width:100%;height:52px;margin-top:7px;border:1px solid #f1f1f1;border-radius:10px;background:linear-gradient(135deg,#f0f0f0,#bcbcbf);color:#222225;font-size:11px;font-weight:800;letter-spacing:.16em;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+    .submit:disabled{opacity:.62;cursor:wait}
+    .message{min-height:20px;margin:14px 0 0;color:#ffb7b7;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+    .message.success{color:#c6dfd0}
+    .private-note{margin:23px 0 0;padding-top:17px;border-top:1px solid rgba(255,255,255,.13);color:#aaa;font:8px "DM Mono",monospace;letter-spacing:.09em;text-align:center;line-height:1.7}
+    .session{display:none;text-align:center}
+    .session h2{margin:0 0 9px;font-size:23px}
+    .session p{color:#c7c7c8;font-size:13px;line-height:1.6}
+    .session .identity{color:#fff;font-weight:700;overflow-wrap:anywhere}
+    .session .sign-out{margin-top:12px;padding:12px 20px;border:1px solid #ddd;border-radius:9px;background:#e5e5e5;color:#222;font-weight:750}
+    @media(max-width:380px){body{padding:14px 12px}.login-card{padding:24px 20px}.brand{margin-bottom:25px}}
+    @media(orientation:landscape) and (max-height:520px){body{padding:14px}.login-card{padding:20px 28px}.brand{margin-bottom:15px}.intro{margin:7px 0 14px}.field{margin-bottom:10px}input{height:44px}.submit{height:45px}.private-note{margin-top:12px;padding-top:10px}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  </style>
 </head>
 <body>
-<main class="stage" aria-label="Argentai secure login">
-  <picture id="card-art" aria-hidden="true">
-    <source media="(orientation: portrait)" srcset="https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455529159-1000176543-zu9TCMlqhfnPIXhsNTVaRcUtEK3h0D.jpg">
-    <img alt="" src="https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455417139-1000176545-4ypnFYfNdi4qE15dtLgg906dkPtGb6.jpg">
-  </picture>
-  <section id="form-panel" aria-label="Sign in">
-    <form id="auth-form" autocomplete="on">
-      <label for="email" style="position:absolute;left:-10000px">Username or email</label>
-      <input id="email" name="email" type="email" autocomplete="username" aria-label="Username or email" placeholder="Username / Email" required>
-      <label for="password" style="position:absolute;left:-10000px">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" minlength="8" required>
-      <button id="submit" type="submit" aria-label="Log in"></button>
-      <button id="forgot" type="button" aria-label="Forgot password"></button>
-      <button id="signup" type="button" aria-label="Sign up disabled for this private workspace" tabindex="-1"></button>
-    </form>
-  </section>
-  <section id="session" aria-live="polite">
-    <h2>Access confirmed.</h2>
-    <p class="intro">Your account is signed in. Argentai is checking your verified identity.</p>
-    <div id="identity"></div>
-    <p id="backend-check">Checking Argentai identity endpoint…</p>
-    <button id="sign-out" type="button">Sign out</button>
-  </section>
-  <p id="message" role="status" aria-live="polite"></p>
-</main>
+  <main class="login-card" aria-label="Argentai secure sign in">
+    <div id="login-view">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 20 7v10l-8 4.2L4 17V7z"/><path d="m8 15 4-8 4 8M9.5 12h5"/></svg></div>
+        <div><div class="brand-name">ARGENTAI</div><div class="brand-sub">EVIDENCE FIRST · PRIVATE SYSTEM</div></div>
+      </div>
+      <p class="eyebrow">SECURE OWNER ACCESS</p>
+      <h1>Welcome back.</h1>
+      <p class="intro">Sign in to continue to your private Argentai Command Centre.</p>
+      <form id="auth-form" autocomplete="on" novalidate>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button class="show-password" id="toggle-password" type="button" aria-label="Show password" aria-pressed="false">SHOW</button>
+          </div>
+        </div>
+        <button class="submit" id="submit" type="submit">SIGN IN</button>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="private-note">PRIVATE WORKSPACE · OWNER ACCESS ONLY<br>NO PUBLIC REGISTRATION</p>
+    </div>
+    <section class="session" id="session-view" aria-live="polite">
+      <div class="brand" style="justify-content:center">
+        <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 20 7v10l-8 4.2L4 17V7z"/><path d="m8 15 4-8 4 8M9.5 12h5"/></svg></div>
+        <div style="text-align:left"><div class="brand-name">ARGENTAI</div><div class="brand-sub">PRIVATE SYSTEM</div></div>
+      </div>
+      <h2>Access confirmed.</h2>
+      <p class="identity" id="identity"></p>
+      <p id="backend-check">Verifying your Argentai account…</p>
+      <button class="sign-out" id="sign-out" type="button">Sign out</button>
+    </section>
+  </main>
 <script type="module">
   import { createAuthClient } from "https://esm.sh/@neon/auth@0.9.0";
-  const authUrl = __AUTH_BASE_URL__;
-  const authClient = createAuthClient(authUrl);
+  const authClient = createAuthClient(__AUTH_BASE_URL__);
   const form = document.querySelector("#auth-form");
-  const formPanel = document.querySelector("#form-panel");
-  const sessionPanel = document.querySelector("#session");
+  const loginView = document.querySelector("#login-view");
+  const sessionView = document.querySelector("#session-view");
   const message = document.querySelector("#message");
   const submit = document.querySelector("#submit");
+  const emailInput = document.querySelector("#email");
+  const passwordInput = document.querySelector("#password");
+
   function showMessage(text, kind = "error") {
     message.textContent = text;
-    message.className = kind;
+    message.className = "message" + (kind === "success" ? " success" : "");
   }
 
   async function showSignedInUser() {
     const sessionResult = await authClient.getSession();
-    if (sessionResult?.error) {
-      throw new Error(sessionResult.error.message || "Could not restore the Neon Auth session.");
-    }
+    if (sessionResult?.error) throw new Error(sessionResult.error.message || "Could not restore the Neon Auth session.");
     const user = sessionResult?.data?.user;
     if (!user) return false;
 
-    formPanel.style.display = "none";
-    sessionPanel.style.display = "block";
-    document.querySelector("#identity").textContent = user.email || user.name || "Authenticated user";
+    loginView.style.display = "none";
+    sessionView.style.display = "block";
+    document.querySelector("#identity").textContent = user.email || user.name || "Authenticated account";
 
     const tokenResult = await authClient.token();
-    if (tokenResult?.error) {
-      throw new Error(tokenResult.error.message || "Neon Auth could not issue an access token.");
-    }
+    if (tokenResult?.error) throw new Error(tokenResult.error.message || "Neon Auth could not issue an access token.");
     const token = tokenResult?.data?.token;
     if (!token) throw new Error("Neon Auth did not return an access token.");
 
-    const response = await fetch("/api/v1/auth/me", {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!response.ok) {
-      throw new Error("Argentai could not verify this session (HTTP " + response.status + ").");
-    }
+    const response = await fetch("/api/v1/auth/me", {headers:{Authorization:"Bearer " + token}});
+    if (!response.ok) throw new Error("Argentai could not verify this session (HTTP " + response.status + ").");
     const identity = await response.json();
-    document.querySelector("#backend-check").textContent = "Argentai verified your identity: " + identity.id;
+    document.querySelector("#backend-check").textContent = "Argentai verified your account: " + identity.id;
     return true;
   }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    if (!email || !password) {
+      showMessage("Enter both your email address and password.");
+      (!email ? emailInput : passwordInput).focus();
+      return;
+    }
     submit.disabled = true;
-    showMessage("Connecting securely…", "success");
-    const email = document.querySelector("#email").value.trim();
-    const password = document.querySelector("#password").value;
+    submit.textContent = "CONNECTING…";
+    showMessage("Connecting securely to Neon Auth.", "success");
     try {
-      const authResult = await authClient.signIn.email({ email, password });
-      if (authResult?.error) {
-        throw new Error(authResult.error.message || "Neon Auth rejected the request.");
-      }
+      const authResult = await authClient.signIn.email({email, password});
+      if (authResult?.error) throw new Error(authResult.error.message || "Neon Auth rejected the sign-in request.");
       const authenticated = await showSignedInUser();
-      if (!authenticated) {
-        throw new Error("Neon Auth did not establish a session. Please sign in again.");
-      }
+      if (!authenticated) throw new Error("Neon Auth did not establish a session. Please sign in again.");
       window.location.replace("/workspace");
     } catch (error) {
-      const detail = error?.message || "Authentication failed. Please try again.";
+      const detail = error?.message || "Sign-in failed. Please try again.";
       showMessage(detail === "Failed to fetch"
-        ? "Argentai could not reach Neon Auth. Check that you opened the trusted preview address and try again."
+        ? "Argentai could not reach Neon Auth. Check your connection and reload this page."
         : detail);
+      passwordInput.focus();
     } finally {
       submit.disabled = false;
+      submit.textContent = "SIGN IN";
     }
   });
 
+  document.querySelector("#toggle-password").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const showing = passwordInput.type === "text";
+    passwordInput.type = showing ? "password" : "text";
+    button.textContent = showing ? "SHOW" : "HIDE";
+    button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    button.setAttribute("aria-pressed", String(!showing));
+    passwordInput.focus();
+  });
+
   document.querySelector("#sign-out").addEventListener("click", async () => {
+    const button = document.querySelector("#sign-out");
+    button.disabled = true;
     try {
       const result = await authClient.signOut();
-      if (result?.error) {
-        throw new Error(result.error.message || "Neon Auth could not end the session.");
-      }
-      sessionPanel.style.display = "none";
-      formPanel.style.display = "block";
+      if (result?.error) throw new Error(result.error.message || "Neon Auth could not end the session.");
+      sessionView.style.display = "none";
+      loginView.style.display = "block";
       form.reset();
       showMessage("Signed out.", "success");
     } catch (error) {
-      showMessage(error?.message || "Could not sign out.");
+      document.querySelector("#backend-check").textContent = error?.message || "Could not sign out.";
+    } finally {
+      button.disabled = false;
     }
   });
 
@@ -187,7 +208,7 @@ body{font-family:Arial,Helvetica,sans-serif}
 
 @router.get("/auth", response_class=HTMLResponse, include_in_schema=False)
 async def auth_page() -> HTMLResponse:
-    """Serve the lightweight Neon Auth page when this branch is configured."""
+    """Serve the secure Neon Auth page when this environment is configured."""
     auth_url = settings.neon_auth_base_url.strip()
     if not auth_url:
         raise HTTPException(
