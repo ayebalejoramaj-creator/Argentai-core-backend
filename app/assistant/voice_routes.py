@@ -33,7 +33,7 @@ async def transcribe_voice_note(
     """Transcribe a private voice note; audio and transcript are not stored."""
     del user
     try:
-        content_type = (audio.content_type or "").lower()
+        content_type = (audio.content_type or "").split(";", 1)[0].strip().lower()
         if content_type not in ALLOWED_AUDIO_TYPES:
             raise HTTPException(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
