@@ -14,6 +14,7 @@ from app.knowledge.service import KnowledgeService
 from app.main import app
 from app.market_data.providers import MarketCandle
 from app.news.providers import EconomicEventData, NewsArticleData
+from app.risk.account_models import AccountSettings
 
 
 class FakeRegistry:
@@ -172,6 +173,13 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     )
     engine = _install_test_db()
     knowledge_session = sessionmaker(bind=engine)()
+    knowledge_session.add(
+        AccountSettings(
+            owner_user_id="owner-123",
+            capital=Decimal("1000000"),
+            currency="UGX",
+        )
+    )
     knowledge = KnowledgeService(knowledge_session)
     source = knowledge.create_source(
         name="Trusted Central Bank",
@@ -215,14 +223,14 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert len(payload["evaluations"]) == 6
     assert all(item["market_regime"] for item in payload["evaluations"])
     assert all(item["market_regime_reason"] for item in payload["evaluations"])
-    assert payload["risk_policy_source"] == "SERVER_CONFIGURATION"
+    assert payload["risk_policy_source"] == "OWNER_ACCOUNT_SETTINGS"
     assert payload["request_risk_policy_ignored"] is True
     assert payload["risk_policy"] == {
         "account_currency": "UGX",
-        "capital": "500000",
-        "risk_per_trade": "1250",
-        "daily_loss_limit": "5000",
-        "weekly_loss_limit": "15000",
+        "capital": "1000000.00000000",
+        "risk_per_trade": "2500.00000000",
+        "daily_loss_limit": "10000.00000000",
+        "weekly_loss_limit": "30000.00000000",
         "max_open_trades": 2,
         "minimum_reward_risk": "2",
     }
