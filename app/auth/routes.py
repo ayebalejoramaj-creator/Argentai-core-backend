@@ -22,13 +22,13 @@ _AUTH_PAGE = """<!doctype html>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--text:#f3f3f3;--muted:#b8b8ba;--line:rgba(255,255,255,.2);--panel:rgba(28,28,31,.84);--accent:#e4e4e4}
+    :root{color-scheme:dark;--text:#f3f3f3;--muted:#b8b8ba;--line:rgba(255,255,255,.2);--panel:rgba(24,24,28,.54);--accent:#e4e4e4}
     *{box-sizing:border-box}
     html,body{min-height:100%;margin:0}
     body{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:#171719;color:var(--text);font-family:Manrope,Arial,sans-serif;overflow-x:hidden}
     body:before{content:"";position:fixed;inset:0;z-index:-2;background-image:url("https://ic5psraopn4ouvjq.public.blob.vercel-storage.com/argentai-design/1798455410240-1000176546-sbktoAxRmmOev7fsBZgURNoZUHbBgz.jpg");background-position:center;background-size:cover;background-repeat:no-repeat;filter:brightness(.7) saturate(.72);transform:scale(1.02)}
     body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(115deg,rgba(12,12,14,.58),rgba(18,18,20,.35) 48%,rgba(12,12,14,.68))}
-    .login-card{width:min(100%,440px);padding:clamp(26px,5vw,42px);border:1px solid rgba(255,255,255,.34);border-radius:20px;background:var(--panel);box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(24px) saturate(.7);-webkit-backdrop-filter:blur(24px) saturate(.7)}
+    .login-card{width:min(100%,440px);padding:clamp(26px,5vw,42px);border:1px solid rgba(255,255,255,.34);border-radius:20px;background:var(--panel);box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(28px) saturate(1.15);-webkit-backdrop-filter:blur(28px) saturate(1.15)}
     .brand{display:flex;align-items:center;gap:12px;margin-bottom:32px}
     .mark{width:42px;height:42px;border:1px solid rgba(255,255,255,.7);border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 16px rgba(255,255,255,.1),0 0 22px rgba(255,255,255,.08)}
     .mark svg{width:25px;height:25px;stroke:#eee;fill:none;stroke-width:1.2}
