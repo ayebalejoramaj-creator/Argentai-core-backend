@@ -18,6 +18,7 @@ from app.goals.strategy_priority import horizon_priority_for_goal_period
 from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.intelligence.processor import IntelligenceProcessor
 from app.knowledge.service import KnowledgeService
+from app.risk.account_models import AccountSettings
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
 from app.risk.portfolio_advisories import build_portfolio_correlation_advisory
@@ -94,12 +95,33 @@ async def analyse_strategies(
 
     # Risk limits are loaded from server configuration. The request field remains
     # optional for backwards compatibility but is never trusted or applied.
+    account_settings = session.get(AccountSettings, owner.id)
+    account_capital = (
+        account_settings.capital
+        if account_settings is not None
+        else settings.risk_account_capital
+    )
+    baseline_capital = settings.risk_account_capital
+    if baseline_capital <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The configured reference risk policy is invalid.",
+        )
+    # Preserve the approved 0.25% / 1% / 3% risk ratios when the owner
+    # changes declared capital. Open-trade and minimum-R:R limits stay fixed.
     risk_policy = RiskPolicy(
-        account_currency=settings.risk_account_currency.upper(),
-        capital=settings.risk_account_capital,
-        risk_per_trade=settings.risk_per_trade,
-        daily_loss_limit=settings.risk_daily_loss_limit,
-        weekly_loss_limit=settings.risk_weekly_loss_limit,
+        account_currency=(
+            account_settings.currency if account_settings is not None
+            else settings.risk_account_currency
+        ).upper(),
+        capital=account_capital,
+        risk_per_trade=account_capital * settings.risk_per_trade / baseline_capital,
+        daily_loss_limit=(
+            account_capital * settings.risk_daily_loss_limit / baseline_capital
+        ),
+        weekly_loss_limit=(
+            account_capital * settings.risk_weekly_loss_limit / baseline_capital
+        ),
         max_open_trades=settings.risk_max_open_trades,
         minimum_reward_risk=settings.risk_minimum_reward_risk,
     )
@@ -366,7 +388,13 @@ async def analyse_strategies(
         "ledger_issues": list(ledger_issues),
         "request_account_state_ignored": request.account_state is not None,
         "pending_proposals_reserved": len(approval_ids),
-        "risk_policy_source": "SERVER_CONFIGURATION",
+        "risk_policy_source": (
+            "OWNER_ACCOUNT_SETTINGS"
+            if account_settings is not None
+            else "SERVER_CONFIGURATION_DEFAULT"
+        ),
+        "account_capital": str(account_capital),
+        "account_currency": risk_policy.account_currency,
         "risk_policy": risk_policy.model_dump(mode="json"),
         "request_risk_policy_ignored": request.risk_policy is not None,
         "risk_per_unit_source": (
