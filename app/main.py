@@ -138,7 +138,7 @@ async def health():
 def _assistant_memory_status() -> str:
     """Check memory tables on the database connection used by this deployment."""
     try:
-        with get_session_factory() as session:
+        with get_session_factory()() as session:
             session.execute(text("SELECT 1 FROM assistant_conversations LIMIT 0"))
             session.execute(text("SELECT 1 FROM assistant_messages LIMIT 0"))
     except (SQLAlchemyError, RuntimeError):
