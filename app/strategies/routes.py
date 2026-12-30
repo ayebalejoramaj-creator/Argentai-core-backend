@@ -11,6 +11,7 @@ from starlette import status
 
 from app.approvals.service import create_review_request
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.core.config import settings
 from app.db.session import get_db
 from app.goals.models import IncomeGoal
 from app.goals.strategy_priority import horizon_priority_for_goal_period
@@ -35,7 +36,7 @@ class StrategyAnalysisRequest(BaseModel):
     environment: str = Field(default="DEMO", pattern="^(DEMO|LIVE|BACKTEST)$")
     news_provider_name: str = Field(default="official_rss", min_length=1, max_length=100)
     calendar_provider_name: str = Field(default="showmytrades", min_length=1, max_length=100)
-    risk_policy: RiskPolicy
+    risk_policy: RiskPolicy | None = None
     account_state: AccountRiskState | None = None
 
 
@@ -90,6 +91,18 @@ async def analyse_strategies(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="The requested market-data provider is not registered.",
         )
+
+    # Risk limits are loaded from server configuration. The request field remains
+    # optional for backwards compatibility but is never trusted or applied.
+    risk_policy = RiskPolicy(
+        account_currency=settings.risk_account_currency.upper(),
+        capital=settings.risk_account_capital,
+        risk_per_trade=settings.risk_per_trade,
+        daily_loss_limit=settings.risk_daily_loss_limit,
+        weekly_loss_limit=settings.risk_weekly_loss_limit,
+        max_open_trades=settings.risk_max_open_trades,
+        minimum_reward_risk=settings.risk_minimum_reward_risk,
+    )
 
     instrument = request.instrument.strip().upper()
     timeframe = request.timeframe.strip().lower()
@@ -160,7 +173,7 @@ async def analyse_strategies(
         if session.get_bind().dialect.name == "postgresql":
             lock_key = (
                 f"argentai-risk:{request.environment}:"
-                f"{request.risk_policy.account_currency.upper()}"
+                f"{risk_policy.account_currency.upper()}"
             )
             session.execute(
                 select(func.pg_advisory_xact_lock(func.hashtext(lock_key)))
@@ -169,13 +182,13 @@ async def analyse_strategies(
         account_state, ledger_issues = build_account_risk_state(
             session,
             environment=request.environment,
-            policy=request.risk_policy,
+            policy=risk_policy,
             now=end,
         )
         matching_goals = session.scalars(
             select(IncomeGoal).where(
                 IncomeGoal.is_active.is_(True),
-                IncomeGoal.currency == request.risk_policy.account_currency.upper(),
+                IncomeGoal.currency == risk_policy.account_currency.upper(),
                 IncomeGoal.environment == request.environment,
                 IncomeGoal.effective_from <= end,
                 (IncomeGoal.effective_until.is_(None))
@@ -254,7 +267,7 @@ async def analyse_strategies(
             detail="Configured risk-sizing resolver is invalid.",
         )
     service = StrategyAnalysisService(
-        risk_policy=request.risk_policy,
+        risk_policy=risk_policy,
         risk_per_unit_resolver=risk_per_unit_resolver,
         intelligence_processor=IntelligenceProcessor(
             knowledge_service=KnowledgeService(session),
@@ -298,7 +311,7 @@ async def analyse_strategies(
                     risk_assessment=item.risk_assessment,
                     requested_by=owner.id,
                     environment=request.environment,
-                    risk_currency=request.risk_policy.account_currency,
+                    risk_currency=risk_policy.account_currency,
                     portfolio_correlation_advisory=portfolio_correlation_advisory,
                 )
                 approval_ids[index] = str(approval.id)
@@ -353,6 +366,9 @@ async def analyse_strategies(
         "ledger_issues": list(ledger_issues),
         "request_account_state_ignored": request.account_state is not None,
         "pending_proposals_reserved": len(approval_ids),
+        "risk_policy_source": "SERVER_CONFIGURATION",
+        "risk_policy": risk_policy.model_dump(mode="json"),
+        "request_risk_policy_ignored": request.risk_policy is not None,
         "risk_per_unit_source": (
             "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None

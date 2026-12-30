@@ -131,12 +131,12 @@ def _analysis_payload():
         "lookback_hours": 500,
         "risk_policy": {
             "account_currency": "USD",
-            "capital": "10000",
-            "risk_per_trade": "25",
-            "daily_loss_limit": "100",
-            "weekly_loss_limit": "300",
-            "max_open_trades": 2,
-            "minimum_reward_risk": "2",
+            "capital": "10000000",
+            "risk_per_trade": "500000",
+            "daily_loss_limit": "1000000",
+            "weekly_loss_limit": "2000000",
+            "max_open_trades": 20,
+            "minimum_reward_risk": "0.5",
         },
         "account_state": {
             "daily_loss": "99",
@@ -207,6 +207,17 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert len(payload["evaluations"]) == 6
     assert all(item["market_regime"] for item in payload["evaluations"])
     assert all(item["market_regime_reason"] for item in payload["evaluations"])
+    assert payload["risk_policy_source"] == "SERVER_CONFIGURATION"
+    assert payload["request_risk_policy_ignored"] is True
+    assert payload["risk_policy"] == {
+        "account_currency": "UGX",
+        "capital": "500000",
+        "risk_per_trade": "1250",
+        "daily_loss_limit": "5000",
+        "weekly_loss_limit": "15000",
+        "max_open_trades": 2,
+        "minimum_reward_risk": "2",
+    }
     assert payload["account_state_source"] == "PERSISTENT_JOURNAL_LEDGER"
     assert payload["request_account_state_ignored"] is True
     assert payload["pending_proposals_reserved"] == 0
@@ -307,7 +318,7 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
                 "/api/v1/goals",
                 json={
                     "target_amount": "1000",
-                    "currency": "USD",
+                    "currency": "UGX",
                     "environment": "DEMO",
                     "period": "MONTHLY",
                     "effective_from": "2026-01-01T00:00:00Z",
@@ -326,7 +337,7 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
     payload = response.json()
     assert payload["goal_context"]["goal_priority_applied"] is True
     assert payload["goal_context"]["period"] == "MONTHLY"
-    assert payload["goal_context"]["currency"] == "USD"
+    assert payload["goal_context"]["currency"] == "UGX"
     assert payload["strategy_horizon_priority"] == [
         "INTRADAY",
         "LONG_TERM",
