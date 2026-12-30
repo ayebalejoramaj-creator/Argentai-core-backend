@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.approvals.routes import router as approvals_router
@@ -134,9 +135,22 @@ async def health():
     }
 
 
+def _assistant_memory_status() -> str:
+    """Check memory tables on the database connection used by this deployment."""
+    try:
+        with get_session_factory() as session:
+            session.execute(text("SELECT 1 FROM assistant_conversations LIMIT 0"))
+            session.execute(text("SELECT 1 FROM assistant_messages LIMIT 0"))
+    except (SQLAlchemyError, RuntimeError):
+        return "unavailable"
+
+    return "ready"
+
+
 @app.get("/api/v1/status", tags=["System"])
 async def system_status():
     providers = getattr(app.state, "market_data_providers", [])
+    memory_status = _assistant_memory_status()
 
     return {
         "name": "Argentai",
@@ -147,7 +161,7 @@ async def system_status():
         "architecture": "MODULAR_MONOLITH",
         "systems": {
             "intelligence": "implemented_initial",
-            "memory": "assistant_conversations_requires_migration",
+            "memory": memory_status,
             "knowledge": "implemented_initial",
             "market_data": (
                 "configured"
