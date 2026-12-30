@@ -2,9 +2,9 @@ name: Argentai Backend Tests
 
 on:
   push:
-    branches: [main, phase-3-4-verification, feature/command-centre-foundation, fix/v1-authoritative-risk-policy]
+    branches: [main, phase-3-4-verification, feature/command-centre-foundation, fix/v1-authoritative-risk-policy, fix/preview-memory-readiness-check, fix/in-app-voice-note-recording, fix/phase7-v1-acceptance]
   pull_request:
-    branches: [main, feature/command-centre-foundation, feature/phase-7-approved-glass-command-centre]
+    branches: [main, feature/command-centre-foundation, feature/phase-7-approved-glass-command-centre, fix/phase7-v1-acceptance]
 
 jobs:
   test:
