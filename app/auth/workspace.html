@@ -75,19 +75,26 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
  </div></section>
 
 <section class="view" id="view-strategies"><div class="dashboard-grid">
- <article class="glass section-panel span-4"><h2>TREND PULLBACK</h2><p>Assesses directional structure and a retracement into a relevant area before continuation.</p><div class="tag">STRATEGY ENGINE 01</div><div class="context-line"><span>Conditions</span><b>NOT EVALUATED</b></div></article>
- <article class="glass section-panel span-4"><h2>BREAKOUT & RETEST</h2><p>Assesses a meaningful level break and whether a retest supports acceptance beyond that level.</p><div class="tag">STRATEGY ENGINE 02</div><div class="context-line"><span>Conditions</span><b>NOT EVALUATED</b></div></article>
- <article class="glass section-panel span-4"><h2>RANGE TRADING</h2><p>Assesses bounded price behaviour, range quality and whether the market remains rotational.</p><div class="tag">STRATEGY ENGINE 03</div><div class="context-line"><span>Conditions</span><b>NOT EVALUATED</b></div></article>
- <article class="glass section-panel span-12"><h2>STRATEGY SELECTION</h2><p>Argentai identifies market conditions first, then evaluates the strategy that fits. No setup is forced. No strategy receives authority to execute a trade.</p></article>
+ <article class="glass section-panel span-12"><h2>LIVE STRATEGY ASSESSMENT</h2><p>Run the existing server-side strategy engines against a selected instrument. Results use the persistent journal risk ledger and server risk policy. Analysis does not execute trades.</p>
+ <div class="chart-tools"><select id="strategy-instrument" aria-label="Instrument"><option>EURUSD</option><option>USDCAD</option><option>CADUSD</option><option>USDCHF</option><option>CHFUSD</option><option>NZDUSD</option><option>USDNZD</option><option>USDCNY</option><option>CNYUSD</option><option>XAUUSD</option></select><select id="strategy-timeframe" aria-label="Timeframe"><option value="15m">15m</option><option value="1h" selected>1h</option><option value="4h">4h</option><option value="1d">1d</option></select><button id="run-strategy" type="button">RUN ANALYSIS</button></div>
+ <div id="strategy-run-status" class="info-box">Not yet evaluated. Choose an instrument and run analysis.</div><div id="strategy-results"><div class="empty">No strategy assessment has been run in this session.</div></div></article>
+ <article class="glass section-panel span-4"><h2>TREND PULLBACK</h2><p>Directional structure and retracement before continuation.</p><div class="tag">CORE STRATEGY 01</div></article>
+ <article class="glass section-panel span-4"><h2>BREAKOUT & RETEST</h2><p>Level break and retest acceptance.</p><div class="tag">CORE STRATEGY 02</div></article>
+ <article class="glass section-panel span-4"><h2>RANGE TRADING</h2><p>Bounded price behaviour and rotational conditions.</p><div class="tag">CORE STRATEGY 03</div></article>
+ <article class="glass section-panel span-12"><h2>DECISION AUTHORITY</h2><p>Argentai can recommend NO_TRADE. Directional proposals must pass server-side risk and evidence gates before human review. No order is created or submitted by this analysis.</p></article>
  </div></section>
 
 <section class="view" id="view-risk"><div class="dashboard-grid">
- <article class="glass metric-card span-3"><div class="metric-label">STARTING CAPITAL</div><div class="metric-value">UGX 500,000</div><div class="metric-note">Baseline configuration</div></article>
- <article class="glass metric-card span-3"><div class="metric-label">RISK PER TRADE</div><div class="metric-value">UGX 1,250</div><div class="metric-note">0.25% of starting capital</div></article>
- <article class="glass metric-card span-3"><div class="metric-label">DAILY LOSS LIMIT</div><div class="metric-value">UGX 5,000</div><div class="metric-note">Hard risk boundary</div></article>
- <article class="glass metric-card span-3"><div class="metric-label">WEEKLY LOSS LIMIT</div><div class="metric-value">UGX 15,000</div><div class="metric-note">Hard risk boundary</div></article>
- <article class="glass section-panel span-7"><h2>RISK CONTROL STATUS</h2><p>Risk limits are presented for visibility. Actual account and journal values must be read from the backend before any live assessment.</p><div class="context-line"><span>Maximum open trades</span><b>2</b></div><div class="context-line"><span>Minimum reference R:R</span><b>2:1</b></div><div class="context-line"><span>Human approval</span><b>REQUIRED</b></div></article>
- <article class="glass section-panel span-5"><h2>DECISION AUTHORITY</h2><div class="tag">NO AUTOMATIC EXECUTION</div><p>Argentai may advise NO_TRADE. You retain the final choice to enter manually, with risk warnings visible. The system does not override your decision or silently bypass risk controls.</p></article>
+ <article class="glass section-panel span-12"><h2>ACCOUNT CAPITAL & RISK PROJECTION</h2><p>Enter your planned account capital to estimate proportional risk limits. These are planning projections only; they do not change the active server-enforced risk policy or journal ledger.</p>
+ <div class="chart-tools"><label for="planned-capital">Planned capital (UGX)</label><input id="planned-capital" type="number" min="1" step="1000" value="500000" style="max-width:220px;border:1px solid #ffffff29;border-radius:6px;padding:8px;background:#ffffff0b;color:#eee"><button id="calculate-risk" type="button">CALCULATE</button></div>
+ <div id="risk-projection" class="dashboard-grid">
+  <article class="glass metric-card span-3"><div class="metric-label">PROJECTED RISK / TRADE</div><div class="metric-value" id="projected-trade-risk">UGX 1,250</div><div class="metric-note">0.25% of planned capital</div></article>
+  <article class="glass metric-card span-3"><div class="metric-label">PROJECTED DAILY LIMIT</div><div class="metric-value" id="projected-daily-limit">UGX 5,000</div><div class="metric-note">1% of planned capital</div></article>
+  <article class="glass metric-card span-3"><div class="metric-label">PROJECTED WEEKLY LIMIT</div><div class="metric-value" id="projected-weekly-limit">UGX 15,000</div><div class="metric-note">3% of planned capital</div></article>
+  <article class="glass metric-card span-3"><div class="metric-label">MAX OPEN TRADES</div><div class="metric-value">2</div><div class="metric-note">Current policy reference</div></article>
+ </div><div id="risk-projection-note" class="info-box">Projection only. Active backend policy remains unchanged.</div></article>
+ <article class="glass section-panel span-7"><h2>ACTIVE SERVER RISK POLICY</h2><p>These limits remain authoritative for strategy assessment until explicitly changed through a protected configuration workflow.</p><div class="context-line"><span>Configured capital</span><b>UGX 500,000</b></div><div class="context-line"><span>Risk per trade</span><b>UGX 1,250</b></div><div class="context-line"><span>Daily loss limit</span><b>UGX 5,000</b></div><div class="context-line"><span>Weekly loss limit</span><b>UGX 15,000</b></div><div class="context-line"><span>Minimum reference R:R</span><b>2:1</b></div><div class="context-line"><span>Maximum open trades</span><b>2</b></div><div class="context-line"><span>Human approval</span><b>REQUIRED</b></div></article>
+ <article class="glass section-panel span-5"><h2>DECISION AUTHORITY</h2><div class="tag">NO AUTOMATIC EXECUTION</div><p>Projections do not alter server policy. Actual losses, open trades and reserved risk are read from the persistent journal ledger. Argentai never silently bypasses risk controls.</p></article>
  </div></section>
 
 <section class="view" id="view-activity"><div class="dashboard-grid">
@@ -230,6 +237,62 @@ async function recordVoice(){
 $("mic-btn").addEventListener("click",recordVoice);
 function addLine(target,text,sub){const row=document.createElement("div");row.className="context-line";const left=document.createElement("span");left.textContent=text;const right=document.createElement("b");right.textContent=sub||"—";row.append(left,right);target.append(row);return row}
 const instruments=["EURUSD","USDCAD","CADUSD","USDCHF","CHFUSD","NZDUSD","USDNZD","USDCNY","CNYUSD","XAUUSD"];
+function formatUGX(value){return "UGX "+Math.round(value).toLocaleString("en-US")}
+function calculateRiskProjection(){
+ const capital=Number($("planned-capital")?.value);
+ const note=$("risk-projection-note");
+ if(!Number.isFinite(capital)||capital<=0){note.textContent="Enter a valid positive capital amount.";return}
+ $("projected-trade-risk").textContent=formatUGX(capital*0.0025);
+ $("projected-daily-limit").textContent=formatUGX(capital*0.01);
+ $("projected-weekly-limit").textContent=formatUGX(capital*0.03);
+ note.textContent="Projection for UGX "+capital.toLocaleString("en-US")+". This does not update active server policy: UGX 500,000 capital, UGX 1,250 per trade, UGX 5,000 daily and UGX 15,000 weekly remain authoritative.";
+}
+$("calculate-risk").addEventListener("click",calculateRiskProjection);
+$("planned-capital").addEventListener("input",calculateRiskProjection);
+function renderStrategyEvaluation(item){
+ const card=document.createElement("article");card.className="news-card";
+ const heading=document.createElement("b");heading.textContent=item.strategy_name+" · "+(item.signal?.decision||"NO RESULT");card.append(heading);
+ const regime=document.createElement("p");regime.textContent="Market regime: "+(item.market_regime||"UNCERTAIN")+" · "+(item.market_regime_reason||"No regime explanation");card.append(regime);
+ if(item.error){const err=document.createElement("p");err.textContent="Evaluation error: "+item.error;card.append(err);return card}
+ if(item.signal){
+  const s=item.signal,r=item.risk_assessment;
+  const details=[
+   ["Decision",s.decision],["Confidence",s.confidence!==undefined?(Number(s.confidence)*100).toFixed(1)+"%":"—"],
+   ["Entry / trigger",s.proposed_entry??"Not supplied"],["Stop-loss",s.proposed_stop_loss??"Not supplied"],
+   ["Take-profit",s.proposed_take_profit??"Not supplied"],["Reward : risk",r?.reward_risk_ratio??"Not calculated"],
+   ["Risk gate",r?.eligible_for_human_review?"ELIGIBLE FOR HUMAN REVIEW":"NOT ELIGIBLE"],
+   ["Risk rejection",r?.rejection_reasons?.join(", ")||"None reported"]
+  ];
+  details.forEach(([k,v])=>{const row=document.createElement("div");row.className="context-line";const a=document.createElement("span"),b=document.createElement("b");a.textContent=k;b.textContent=String(v);row.append(a,b);card.append(row)});
+  const rationale=document.createElement("p");rationale.textContent=s.rationale||"No rationale supplied.";card.append(rationale);
+  const evidence=document.createElement("p");evidence.textContent="Evidence references: "+(s.evidence?.length??0)+" · Generated: "+(s.generated_at||"timestamp unavailable");card.append(evidence);
+  if(item.approval_id){const approval=document.createElement("p");approval.textContent="Human review proposal recorded: "+item.approval_id;card.append(approval)}
+ }
+ return card;
+}
+async function runStrategyAnalysis(){
+ const target=$("strategy-results"),status=$("strategy-run-status"),button=$("run-strategy");
+ button.disabled=true;target.replaceChildren();status.textContent="Checking configured market-data providers…";
+ try{
+  const providers=await api("/api/v1/market-data/providers");
+  const provider=(providers.providers||[])[0];
+  if(!provider)throw new Error("No market-data provider is registered. Configure a Twelve Data or Alpha Vantage credential in Preview before analysis can run.");
+  status.textContent="Running "+provider+" analysis using the server risk ledger…";
+  const result=await api("/api/v1/strategies/analyse",{method:"POST",body:JSON.stringify({
+   provider_name:provider,instrument:$("strategy-instrument").value,timeframe:$("strategy-timeframe").value,
+   lookback_hours:500,environment:"DEMO",news_provider_name:"official_rss",calendar_provider_name:"showmytrades"
+  })});
+  const evaluations=result.evaluations||[];
+  status.textContent="Analysis completed · "+result.instrument+" · "+result.timeframe+" · "+result.candles_received+" candles · "+result.news_received+" news items · "+result.economic_events_received+" events · ledger "+(result.ledger_complete?"complete":"incomplete")+". No orders created.";
+  if(!evaluations.length){target.textContent="No strategy evaluations were returned. Treat this as NO_TRADE.";return}
+  evaluations.forEach(item=>target.append(renderStrategyEvaluation(item)));
+  const footer=document.createElement("div");footer.className="info-box";
+  footer.textContent="Risk source: "+result.risk_policy_source+" · Account state: "+result.account_state_source+" · Pending review proposals: "+result.pending_proposals_reserved+" · Human approval required: "+result.human_approval_required+" · Trade created: "+result.trade_created+" · Order submitted: "+result.order_submitted;
+  target.append(footer);
+ }catch(e){status.textContent="Analysis unavailable: "+e.message+" · No trade recommendation was produced.";const empty=document.createElement("div");empty.className="empty";empty.textContent="NO_TRADE · Resolve the missing provider, evidence or ledger requirement before retrying.";target.append(empty)}
+ finally{button.disabled=false}
+}
+$("run-strategy").addEventListener("click",runStrategyAnalysis);
 async function loadChart(){
  const instrument=$("instrument").value,timeframe=document.querySelector("[data-time].active")?.dataset.time||"1h",target=$("chart-frame");target.replaceChildren();const wait=document.createElement("div");wait.className="empty";wait.textContent="Loading stored market observations…";target.append(wait);
  try{const q="?instrument="+encodeURIComponent(instrument)+"&timeframe="+encodeURIComponent(timeframe);const results=await Promise.all([fetch("/api/v1/assistant/chart.svg"+q,{headers:{Authorization:"Bearer "+token}}),api("/api/v1/assistant/chart"+q)]);const response=results[0],data=results[1];if(!response.ok)throw new Error("Chart image HTTP "+response.status);if(chartObjectUrl)URL.revokeObjectURL(chartObjectUrl);chartObjectUrl=URL.createObjectURL(await response.blob());const img=document.createElement("img");img.src=chartObjectUrl;img.alt=instrument+" chart from stored Argentai observations";target.replaceChildren(img);const latest=(data.points||[]).slice(-1)[0];$("chart-price").textContent=latest&&latest.close!==undefined?String(latest.close):"No latest value";$("chart-price-note").textContent="Stored observations · may be delayed";$("chart-caption").textContent="Instrument "+data.instrument+" · "+data.timeframe+" · "+data.count+" observations · Source "+(data.source||[]).join(", ")+" · Latest "+(latest?.time||"unknown");$("market-data-status").replaceChildren();addLine($("market-data-status"),"Source",(data.source||[]).join(", ")||"Not supplied");addLine($("market-data-status"),"Latest observation",latest?.time||"Unavailable");addLine($("market-data-status"),"Observation count",String(data.count||0));addLine($("market-data-status"),"Freshness","May be delayed; verify timestamp");$("market-context").textContent="Chart data is drawn from stored observations. It is not a live feed unless the source and timestamp confirm that status. Argentai will not infer a trade from missing or stale observations."}
