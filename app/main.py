@@ -31,6 +31,7 @@ from app.market_data.storage import MarketDataStorageService
 from app.news.bootstrap import create_news_ingestion_service
 from app.news.news_routes import router as news_router
 from app.news.routes import router as economic_events_router
+from app.risk.account_routes import router as account_router
 from app.strategies.routes import router as strategies_router
 
 
@@ -77,6 +78,7 @@ app.include_router(assistant_voice_router)
 app.include_router(news_router)
 app.include_router(approvals_router)
 app.include_router(goals_router)
+app.include_router(account_router)
 app.include_router(journal_router)
 app.include_router(auth_router)
 app.include_router(workspace_router)
