@@ -148,8 +148,16 @@ def _analysis_payload():
 
 
 def test_strategy_analysis_endpoint_requires_owner_authentication():
-    with TestClient(app) as client:
-        response = client.post("/api/v1/strategies/analyse", json={})
+    # The route resolves its database dependency before the auth dependency.
+    # Supply an isolated database so this test verifies the 401 response rather
+    # than failing because the local test process has no Neon DATABASE_URL.
+    engine = _install_test_db()
+    try:
+        with TestClient(app) as client:
+            response = client.post("/api/v1/strategies/analyse", json={})
+    finally:
+        _cleanup(engine)
+
     assert response.status_code == 401
 
 
