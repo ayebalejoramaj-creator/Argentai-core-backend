@@ -85,15 +85,15 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
  </div></section>
 
 <section class="view" id="view-risk"><div class="dashboard-grid">
- <article class="glass section-panel span-12"><h2>ACCOUNT CAPITAL & RISK PROJECTION</h2><p>Enter your planned account capital to estimate proportional risk limits. These are planning projections only; they do not change the active server-enforced risk policy or journal ledger.</p>
- <div class="chart-tools"><label for="planned-capital">Planned capital (UGX)</label><input id="planned-capital" type="number" min="1" step="1000" value="500000" style="max-width:220px;border:1px solid #ffffff29;border-radius:6px;padding:8px;background:#ffffff0b;color:#eee"><button id="calculate-risk" type="button">CALCULATE</button></div>
+ <article class="glass section-panel span-12"><h2>ACCOUNT CAPITAL & RISK PROJECTION</h2><p>Enter your planned account capital to estimate proportional risk limits. Saving this setup makes your declared capital authoritative for strategy risk assessment. The approved 0.25% / 1% / 3% limits scale with capital; the 2-trade and 2:1 rules remain fixed.</p>
+ <div class="chart-tools"><label for="planned-capital">Planned capital (UGX)</label><input id="planned-capital" type="number" min="1" step="1000" value="500000" style="max-width:220px;border:1px solid #ffffff29;border-radius:6px;padding:8px;background:#ffffff0b;color:#eee"><button id="calculate-risk" type="button">CALCULATE</button><button id="save-account-settings" type="button">SAVE ACCOUNT SETUP</button></div>
  <div id="risk-projection" class="dashboard-grid">
   <article class="glass metric-card span-3"><div class="metric-label">PROJECTED RISK / TRADE</div><div class="metric-value" id="projected-trade-risk">UGX 1,250</div><div class="metric-note">0.25% of planned capital</div></article>
   <article class="glass metric-card span-3"><div class="metric-label">PROJECTED DAILY LIMIT</div><div class="metric-value" id="projected-daily-limit">UGX 5,000</div><div class="metric-note">1% of planned capital</div></article>
   <article class="glass metric-card span-3"><div class="metric-label">PROJECTED WEEKLY LIMIT</div><div class="metric-value" id="projected-weekly-limit">UGX 15,000</div><div class="metric-note">3% of planned capital</div></article>
   <article class="glass metric-card span-3"><div class="metric-label">MAX OPEN TRADES</div><div class="metric-value">2</div><div class="metric-note">Current policy reference</div></article>
- </div><div id="risk-projection-note" class="info-box">Projection only. Active backend policy remains unchanged.</div></article>
- <article class="glass section-panel span-7"><h2>ACTIVE SERVER RISK POLICY</h2><p>These limits remain authoritative for strategy assessment until explicitly changed through a protected configuration workflow.</p><div class="context-line"><span>Configured capital</span><b>UGX 500,000</b></div><div class="context-line"><span>Risk per trade</span><b>UGX 1,250</b></div><div class="context-line"><span>Daily loss limit</span><b>UGX 5,000</b></div><div class="context-line"><span>Weekly loss limit</span><b>UGX 15,000</b></div><div class="context-line"><span>Minimum reference R:R</span><b>2:1</b></div><div class="context-line"><span>Maximum open trades</span><b>2</b></div><div class="context-line"><span>Human approval</span><b>REQUIRED</b></div></article>
+ </div><div id="risk-projection-note" class="info-box">Loading saved account settings…</div></article>
+ <article class="glass section-panel span-7"><h2>ACTIVE SERVER RISK POLICY</h2><p>These saved values are loaded by the server during every strategy assessment.</p><div class="context-line"><span>Configured capital</span><b id="active-capital">UGX 500,000</b></div><div class="context-line"><span>Risk per trade</span><b id="active-trade-risk">UGX 1,250</b></div><div class="context-line"><span>Daily loss limit</span><b id="active-daily-limit">UGX 5,000</b></div><div class="context-line"><span>Weekly loss limit</span><b id="active-weekly-limit">UGX 15,000</b></div><div class="context-line"><span>Minimum reference R:R</span><b>2:1</b></div><div class="context-line"><span>Maximum open trades</span><b>2</b></div><div class="context-line"><span>Human approval</span><b>REQUIRED</b></div></article>
  <article class="glass section-panel span-5"><h2>DECISION AUTHORITY</h2><div class="tag">NO AUTOMATIC EXECUTION</div><p>Projections do not alter server policy. Actual losses, open trades and reserved risk are read from the persistent journal ledger. Argentai never silently bypasses risk controls.</p></article>
  </div></section>
 
@@ -245,10 +245,29 @@ function calculateRiskProjection(){
  $("projected-trade-risk").textContent=formatUGX(capital*0.0025);
  $("projected-daily-limit").textContent=formatUGX(capital*0.01);
  $("projected-weekly-limit").textContent=formatUGX(capital*0.03);
- note.textContent="Projection for UGX "+capital.toLocaleString("en-US")+". This does not update active server policy: UGX 500,000 capital, UGX 1,250 per trade, UGX 5,000 daily and UGX 15,000 weekly remain authoritative.";
+ note.textContent="Calculated from the approved 0.25% per-trade, 1% daily and 3% weekly policy. Save to apply this capital to strategy assessments.";
 }
+function renderAccountSettings(data){
+ const capital=Number(data.capital),policy=data.risk_policy;
+ $("planned-capital").value=String(capital);
+ $("active-capital").textContent=formatUGX(capital);
+ $("active-trade-risk").textContent=formatUGX(Number(policy.risk_per_trade));
+ $("active-daily-limit").textContent=formatUGX(Number(policy.daily_loss_limit));
+ $("active-weekly-limit").textContent=formatUGX(Number(policy.weekly_loss_limit));
+ calculateRiskProjection();
+ $("risk-projection-note").textContent=(data.saved?"Saved owner account settings are active. ":"Using server default until you save an account setup. ")+"Capital and risk limits are now sourced from the server.";
+}
+async function loadAccountSettings(){const data=await api("/api/v1/account/settings");renderAccountSettings(data)}
 $("calculate-risk").addEventListener("click",calculateRiskProjection);
 $("planned-capital").addEventListener("input",calculateRiskProjection);
+$("save-account-settings").addEventListener("click",async()=>{
+ const button=$("save-account-settings"),capital=Number($("planned-capital").value);
+ if(!Number.isFinite(capital)||capital<=0){$("risk-projection-note").textContent="Enter a valid positive capital amount.";return}
+ button.disabled=true;button.textContent="SAVING…";
+ try{const data=await api("/api/v1/account/settings",{method:"PUT",body:JSON.stringify({capital:String(capital)})});renderAccountSettings(data);$("risk-projection-note").textContent="Account setup saved. Argentai will use this capital and its proportional risk limits for strategy assessment."}
+ catch(error){$("risk-projection-note").textContent="Account setup was not saved: "+error.message}
+ finally{button.disabled=false;button.textContent="SAVE ACCOUNT SETUP"}
+});
 function renderStrategyEvaluation(item){
  const card=document.createElement("article");card.className="news-card";
  const heading=document.createElement("b");heading.textContent=item.strategy_name+" · "+(item.signal?.decision||"NO RESULT");card.append(heading);
@@ -337,7 +356,7 @@ async function loadActivity(){
  try{const results=await Promise.all([api("/api/v1/status"),api("/api/v1/journal/performance")]);const s=results[0],p=results[1];$("system-events").replaceChildren();addLine($("system-events"),"System status",s.status||"Available");addLine($("system-events"),"Operating mode",s.mode||"DEMO_FIRST");addLine($("system-events"),"Trade authority",s.trading_authority||"HUMAN_APPROVAL_REQUIRED");addLine($("system-events"),"Live trading","Disabled");$("performance").textContent=JSON.stringify(p,null,2)}catch(e){$("system-events").textContent="System status unavailable: "+e.message}
 }
 async function start(){
- try{const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active Neon Auth session");const tokenResult=await auth.token();if(tokenResult?.error)throw new Error(tokenResult.error.message||"Neon Auth could not issue a session token");const issuedToken=tokenResult?.data?.token;if(!issuedToken)throw new Error("Neon Auth did not return a session token");token=issuedToken;await api("/api/v1/auth/me");$("assistant-status").textContent="PRIVATE SESSION · ARGENTAI VERIFIED"}
+ try{const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active Neon Auth session");const tokenResult=await auth.token();if(tokenResult?.error)throw new Error(tokenResult.error.message||"Neon Auth could not issue a session token");const issuedToken=tokenResult?.data?.token;if(!issuedToken)throw new Error("Neon Auth did not return a session token");token=issuedToken;await api("/api/v1/auth/me");await loadAccountSettings();$("assistant-status").textContent="PRIVATE SESSION · ARGENTAI VERIFIED"}
  catch(e){location.replace("/auth");return}
  await Promise.allSettled([loadAssistantStatus(),loadConversationList(""),loadWatchlist(),loadReferenceRates(),loadIntelligence(),loadActivity()]);if(!assistant.messages.length)assistant.messages.push({role:"assistant",content:"Private session authenticated. I will work from available evidence, identify missing or delayed information, and never invent a trading opportunity. No-trade is always an option."});renderMessages();
 }
