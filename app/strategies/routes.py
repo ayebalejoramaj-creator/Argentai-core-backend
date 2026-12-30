@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from app.approvals.service import create_review_request
-from app.core.config import settings
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
+from app.core.config import settings
 from app.db.session import get_db
 from app.goals.models import IncomeGoal
 from app.goals.strategy_priority import horizon_priority_for_goal_period
