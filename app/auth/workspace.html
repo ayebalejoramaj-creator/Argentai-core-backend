@@ -45,7 +45,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
    <div class="chat-head"><div class="assistant-id"><div class="orb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.1"/><path d="M12 1v3M23 12h-3M12 23v-3M1 12h3"/></svg></div><div><div class="assistant-name">ARGENTAI <span style="font-weight:400;color:#bdbdbd">/ CENTRAL INTELLIGENCE</span></div><div class="assistant-status" id="assistant-status"><i></i>PRIVATE SESSION · VERIFYING ACCESS</div></div></div><div class="chat-actions"><select id="conversation-history" aria-label="Saved conversations"><option value="">Recent conversations</option></select><button class="quiet-btn" id="new-chat">＋ NEW CHAT</button><button class="quiet-btn" id="delete-chat" disabled>DELETE SAVED</button><button class="icon-btn" id="clear-chat" title="Clear this conversation">↺</button></div></div>
    <div class="messages" id="messages" aria-live="polite"><div class="empty">Restoring your private Argentai conversation…</div></div>
    <div class="suggestions"><button data-prompt="Review the current market evidence for EUR/USD.">Review EUR/USD</button><button data-prompt="Compare the Trend Pullback, Breakout and Retest, and Range Trading conditions.">Compare strategies</button><button data-prompt="Show my current risk limits and explain the remaining risk capacity.">Review risk limits</button><button data-prompt="What important economic events should I monitor?">Economic calendar</button></div>
-   <form class="composer" id="chat-form"><textarea id="chat-input" placeholder="Ask Argentai anything about markets, evidence, strategies or risk…" aria-label="Message Argentai"></textarea><div class="compose-bottom"><div class="compose-tools"><button type="button" class="tool-btn" id="mic-btn" title="Record a voice note"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg><span id="mic-label">VOICE NOTE</span></button></div><button class="send-btn" id="send-message" type="submit">SEND ↗</button></div></form>
+   <form class="composer" id="chat-form" onsubmit="return false;"><textarea id="chat-input" placeholder="Ask Argentai anything about markets, evidence, strategies or risk…" aria-label="Message Argentai"></textarea><div class="compose-bottom"><div class="compose-tools"><button type="button" class="tool-btn" id="mic-btn" title="Record a voice note"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg><span id="mic-label">VOICE NOTE</span></button></div><button class="send-btn" id="send-message" type="submit">SEND ↗</button></div></form>
    <div class="composer-foot"><span id="assistant-readiness">Verifying chat and voice services…</span><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span></div>
   </article>
   <aside class="context-col">
@@ -154,10 +154,78 @@ $("clear-chat").addEventListener("click",()=>{assistant.conversationId=null;assi
 $("conversation-history").addEventListener("change",e=>openConversation(e.target.value));
 $("delete-chat").addEventListener("click",async()=>{const id=assistant.conversationId;if(!id||!confirm("Permanently delete this saved conversation?"))return;const button=$("delete-chat");button.disabled=true;try{await api("/api/v1/assistant/conversations/"+encodeURIComponent(id),{method:"DELETE"});assistant.conversationId=null;assistant.messages=[];renderMessages();await loadConversationList("");feedback("PRIVATE SESSION · SAVED CONVERSATION DELETED")}catch(e){feedback("PRIVATE SESSION · DELETE FAILED: "+e.message)}finally{button.disabled=!assistant.conversationId}});
 async function recordVoice(){
+ const button=$("mic-btn"),label=$("mic-label");
+ const setState=(text,{recording=false,busy=false}={})=>{
+  label.textContent=text;
+  button.classList.toggle("recording",recording);
+  button.setAttribute("aria-pressed",String(recording));
+  button.setAttribute("aria-label",recording?"Stop recording voice note":busy?"Processing voice note":"Start recording a voice note");
+  button.disabled=busy;
+ };
+ const stopTracks=()=>{if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null}};
+ if(voiceRecorder&&voiceRecorder.state==="recording"){
+  setState("STOPPING…",{busy:true});
+  voiceRecorder.stop();
+  return;
+ }
  if(!assistant.voiceReady){feedback("PRIVATE SESSION · VOICE TRANSCRIPTION UNAVAILABLE");return}
- if(voiceRecorder&&voiceRecorder.state==="recording"){voiceRecorder.stop();$("mic-label").textContent="TRANSCRIBING…";return}
- try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});voiceRecorder=new MediaRecorder(voiceStream);voiceChunks=[];voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};voiceRecorder.onstop=async()=>{voiceStream.getTracks().forEach(t=>t.stop());const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});if(blob.size>15*1024*1024){feedback("PRIVATE SESSION · VOICE NOTE EXCEEDS 15 MB");$("mic-label").textContent="VOICE NOTE";return}const data=new FormData();data.append("audio",blob,"argentai-voice-note.webm");try{const response=await fetch("/api/v1/assistant/voice/transcribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:data});const result=await response.json();if(!response.ok)throw new Error(result.detail||("HTTP "+response.status));$("mic-label").textContent="VOICE NOTE";await sendMessage(result.transcript)}catch(err){$("assistant-readiness").textContent="Voice note could not be transcribed: "+err.message;$("mic-label").textContent="VOICE NOTE"}};voiceRecorder.start();$("mic-label").textContent="STOP RECORDING";feedback("PRIVATE SESSION · RECORDING VOICE NOTE")}
- catch(e){$("assistant-readiness").textContent="Microphone unavailable: "+e.message}
+ if(!assistant.ready){feedback("PRIVATE SESSION · CHAT IS NOT READY; VOICE NOTE CANNOT BE SENT");return}
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){
+  $("assistant-readiness").textContent="This browser does not support in-app audio recording.";
+  return;
+ }
+ try{
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const mimeCandidates=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+  const mimeType=mimeCandidates.find(type=>MediaRecorder.isTypeSupported?.(type));
+  voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
+  const recorder=voiceRecorder,stream=voiceStream;
+  voiceChunks=[];
+  recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceChunks.push(event.data)};
+  recorder.onerror=event=>{
+   stopTracks();
+   voiceRecorder=null;
+   setState("VOICE NOTE");
+   $("assistant-readiness").textContent="Recording failed: "+(event.error?.message||"The browser could not record audio.");
+  };
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(track=>track.stop());
+   if(voiceStream===stream)voiceStream=null;
+   const actualType=(recorder.mimeType||voiceChunks[0]?.type||"audio/webm").split(";")[0].toLowerCase();
+   const extensions={"audio/webm":"webm","audio/mp4":"m4a","audio/ogg":"ogg","audio/wav":"wav","audio/x-wav":"wav","audio/mpeg":"mp3","audio/mp3":"mp3"};
+   const extension=extensions[actualType];
+   const blob=new Blob(voiceChunks,{type:actualType});
+   voiceRecorder=null;
+   if(!blob.size){setState("VOICE NOTE");$("assistant-readiness").textContent="No audio was captured. Please try again.";return}
+   if(blob.size>15*1024*1024){setState("VOICE NOTE");$("assistant-readiness").textContent="Voice note exceeds the 15 MB limit. Record a shorter note.";return}
+   if(!extension){setState("VOICE NOTE");$("assistant-readiness").textContent="This browser produced an unsupported audio format. Please try again.";return}
+   const data=new FormData();
+   data.append("audio",blob,"argentai-voice-note."+extension);
+   setState("TRANSCRIBING…",{busy:true});
+   feedback("PRIVATE SESSION · TRANSCRIBING VOICE NOTE");
+   try{
+    const response=await fetch("/api/v1/assistant/voice/transcribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:data});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.detail||("HTTP "+response.status));
+    const transcript=(result.transcript||"").trim();
+    if(!transcript)throw new Error("No speech was detected. Please try recording again.");
+    setState("SENDING…",{busy:true});
+    await sendMessage(transcript);
+   }catch(error){
+    $("assistant-readiness").textContent="Voice note could not be sent: "+error.message;
+   }finally{
+    setState("VOICE NOTE");
+   }
+  };
+  recorder.start();
+  setState("STOP RECORDING",{recording:true});
+  feedback("PRIVATE SESSION · RECORDING VOICE NOTE · TAP AGAIN TO STOP");
+ }catch(error){
+  stopTracks();
+  voiceRecorder=null;
+  setState("VOICE NOTE");
+  $("assistant-readiness").textContent="Microphone unavailable: "+error.message;
+ }
 }
 $("mic-btn").addEventListener("click",recordVoice);
 function addLine(target,text,sub){const row=document.createElement("div");row.className="context-line";const left=document.createElement("span");left.textContent=text;const right=document.createElement("b");right.textContent=sub||"—";row.append(left,right);target.append(row);return row}
@@ -206,7 +274,7 @@ async function loadActivity(){
  try{const results=await Promise.all([api("/api/v1/status"),api("/api/v1/journal/performance")]);const s=results[0],p=results[1];$("system-events").replaceChildren();addLine($("system-events"),"System status",s.status||"Available");addLine($("system-events"),"Operating mode",s.mode||"DEMO_FIRST");addLine($("system-events"),"Trade authority",s.trading_authority||"HUMAN_APPROVAL_REQUIRED");addLine($("system-events"),"Live trading","Disabled");$("performance").textContent=JSON.stringify(p,null,2)}catch(e){$("system-events").textContent="System status unavailable: "+e.message}
 }
 async function start(){
- try{const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active Neon Auth session");const issued=await auth.token();if(issued?.error||!issued?.data?.token)throw new Error("Neon Auth did not issue a session token");token=issued.data.token;await api("/api/v1/auth/me");$("assistant-status").textContent="PRIVATE SESSION · ARGENTAI VERIFIED"}
+ try{const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active Neon Auth session");const issuedToken=session?.data?.session?.token;if(!issuedToken)throw new Error("Neon Auth did not return a session token");token=issuedToken;await api("/api/v1/auth/me");$("assistant-status").textContent="PRIVATE SESSION · ARGENTAI VERIFIED"}
  catch(e){location.replace("/auth");return}
  await Promise.allSettled([loadAssistantStatus(),loadConversationList(""),loadWatchlist(),loadReferenceRates(),loadIntelligence(),loadActivity()]);if(!assistant.messages.length)assistant.messages.push({role:"assistant",content:"Private session authenticated. I will work from available evidence, identify missing or delayed information, and never invent a trading opportunity. No-trade is always an option."});renderMessages();
 }
