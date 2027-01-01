@@ -455,6 +455,36 @@ async def analyse_strategies(
             "instrument_specifications_received": len(instrument_specifications),
             "conversion_rates_received": len(conversion_rates),
             "maximum_conversion_rate_age_seconds": 900,
+            "instrument_specifications": [
+                {
+                    "instrument": item.instrument,
+                    "quote_currency": item.quote_currency,
+                    "contract_size": str(item.contract_size),
+                    "price_increment": str(item.price_increment),
+                    "position_unit": item.position_unit,
+                    "verified": item.verified,
+                    "source_name": item.source_name,
+                    "source_reference": item.source_reference,
+                    "verified_at": (
+                        item.verified_at.isoformat()
+                        if item.verified_at is not None
+                        else None
+                    ),
+                }
+                for item in instrument_specifications
+            ],
+            "currency_conversion_rates": [
+                {
+                    "source_currency": item.source_currency,
+                    "target_currency": item.target_currency,
+                    "rate": str(item.rate),
+                    "observed_at": item.observed_at.isoformat(),
+                    "verified": item.verified,
+                    "source_name": item.source_name,
+                    "source_reference": item.source_reference,
+                }
+                for item in conversion_rates
+            ],
         },
         "human_approval_required": True,
         "trade_created": False,
