@@ -204,6 +204,13 @@ def test_parses_swiss_national_bank_rdf_feed():
     assert article.category == "central_bank"
 
 
+def test_official_feed_registry_includes_gbp_and_nzd_central_banks():
+    feeds = {feed.name: feed.url for feed in OfficialRssNewsProvider.FEEDS}
+
+    assert feeds["Bank of England"] == "https://www.bankofengland.co.uk/rss/news"
+    assert feeds["Reserve Bank of New Zealand"] == "https://www.rbnz.govt.nz/feeds/news"
+
+
 def test_official_feed_registry_includes_swiss_national_bank_sources():
     names = {feed.name for feed in OfficialRssNewsProvider.FEEDS}
     assert "Swiss National Bank - Press Releases" in names
