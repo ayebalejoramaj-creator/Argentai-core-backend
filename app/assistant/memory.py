@@ -51,7 +51,7 @@ def extract_explicit_memory(user_text: str) -> str | None:
     """Return content only when the owner clearly asks Argentai to retain it."""
     patterns = (
         r"^\s*(?:please\s+)?remember\s+this\s*[:,-]\s*(.+?)\s*$",
-        r"^\s*(?:please\s+)?remember(?:\s+that)?\s+(.+?)\s*$",
+        r"^\s*(?:please\s+)?remember(?:\s+that)?\s+(?!(?:this|it)\b)(.+?)\s*$",
         r"^\s*(?:please\s+)?save\s+(?:this|that)(?:\s+to\s+(?:my\s+)?memory)?\s*[:,-]\s*(.+?)\s*$",
         r"^\s*(?:please\s+)?(?:journal|log|record)\s+this\s*[:,-]\s*(.+?)\s*$",
     )
