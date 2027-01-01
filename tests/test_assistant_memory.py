@@ -241,7 +241,7 @@ def test_explicit_memory_is_saved_and_retrieved_in_a_new_conversation(
         return "I can help with that.", "test-model"
 
     monkeypatch.setattr(provider, "complete", fake_complete)
-    client, factory = client_and_engine
+    client, _ = client_and_engine
 
     saved = client.post(
         "/api/v1/assistant/chat",
@@ -255,7 +255,10 @@ def test_explicit_memory_is_saved_and_retrieved_in_a_new_conversation(
         },
     )
     assert saved.status_code == 200
-    assert "Saved to your private Argentai memory journal." in saved.json()["message"]
+    assert (
+        "Saved to your private Argentai memory journal."
+        in saved.json()["message"]
+    )
 
     memories = client.get("/api/v1/assistant/memories")
     assert memories.status_code == 200
