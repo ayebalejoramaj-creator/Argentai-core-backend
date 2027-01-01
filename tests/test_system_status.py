@@ -44,6 +44,13 @@ def test_system_status_reports_implemented_phase_five_components(monkeypatch):
     assert payload["systems"]["risk_management"] == "implemented_initial"
     assert payload["systems"]["approvals"] == "implemented_preview"
     assert payload["systems"]["monitoring"] == "diagnostics_available"
+    assert payload["systems"]["broker_risk_sizing_inputs"] == (
+        "awaiting_verified_instrument_specifications"
+    )
+    assert payload["systems"]["live_currency_reference_rates"] in {
+        "twelve_data_configured",
+        "not_configured",
+    }
 
 
 def test_system_status_reports_memory_unavailable_when_table_check_fails(monkeypatch):
