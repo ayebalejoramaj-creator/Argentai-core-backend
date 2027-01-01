@@ -263,3 +263,27 @@ def test_conversion_rate_rejects_non_finite_values():
             observed_at=NOW,
             verified=True,
         )
+
+
+
+def test_verified_instrument_specification_requires_source_provenance():
+    with pytest.raises(ValueError, match="source provenance"):
+        InstrumentSpecification(
+            instrument="EURUSD",
+            quote_currency="USD",
+            contract_size=Decimal("100000"),
+            price_increment=Decimal("0.0001"),
+            position_unit="standard_lot",
+            verified=True,
+        )
+
+
+def test_verified_conversion_rate_requires_source_provenance():
+    with pytest.raises(ValueError, match="source provenance"):
+        CurrencyConversionRate(
+            source_currency="USD",
+            target_currency="UGX",
+            rate=Decimal("3700"),
+            observed_at=NOW,
+            verified=True,
+        )
