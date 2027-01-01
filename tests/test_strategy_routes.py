@@ -583,3 +583,99 @@ def test_strategy_route_uses_live_market_rate_for_context_but_not_risk_approval(
         "INVALID_RISK_INPUT" in item["risk_assessment"]["rejection_reasons"]
         for item in directional
     )
+
+
+class FakeLiveReferenceRateProvider:
+    async def fetch_rate(self, source_currency, target_currency):
+        now = datetime.now(UTC)
+        return CurrencyConversionRate(
+            source_currency=source_currency,
+            target_currency=target_currency,
+            rate=Decimal("3700"),
+            observed_at=now,
+            verified=True,
+            source_name="Twelve Data",
+            source_reference="https://api.twelvedata.com/exchange_rate?symbol=USD/UGX",
+            risk_usable=False,
+        )
+
+
+def test_strategy_route_keeps_market_reference_out_of_broker_risk_sizing(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_market_data_ingestion_service",
+        FakeIngestion,
+    )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
+    )
+    engine = _install_test_db()
+    app.dependency_overrides[require_argentai_owner] = (
+        lambda: AuthenticatedUser(id="owner-123")
+    )
+    previous = {
+        "instrument_specifications": getattr(
+            app.state, "instrument_specifications", ()
+        ),
+        "currency_conversion_rates": getattr(
+            app.state, "currency_conversion_rates", ()
+        ),
+        "live_exchange_rate_provider": getattr(
+            app.state, "live_exchange_rate_provider", None
+        ),
+    }
+
+    try:
+        with TestClient(app) as client:
+            app.state.instrument_specifications = (
+                InstrumentSpecification(
+                    instrument="EURUSD",
+                    quote_currency="USD",
+                    contract_size=Decimal("100000"),
+                    price_increment=Decimal("0.0001"),
+                    position_unit="standard_lot",
+                    verified=True,
+                    source_name="Broker instrument catalogue",
+                    source_reference="https://broker.example.test/EURUSD",
+                    verified_at=datetime.now(UTC),
+                ),
+            )
+            app.state.currency_conversion_rates = ()
+            app.state.live_exchange_rate_provider = (
+                FakeLiveReferenceRateProvider()
+            )
+            response = client.post(
+                "/api/v1/strategies/analyse",
+                json=_analysis_payload(),
+            )
+    finally:
+        _cleanup(engine)
+        app.state.instrument_specifications = previous[
+            "instrument_specifications"
+        ]
+        app.state.currency_conversion_rates = previous[
+            "currency_conversion_rates"
+        ]
+        app.state.live_exchange_rate_provider = previous[
+            "live_exchange_rate_provider"
+        ]
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["live_conversion_rate_status"] == (
+        "MARKET_REFERENCE_ONLY_NOT_USED_FOR_RISK"
+    )
+    assert payload["risk_per_unit_source"] == (
+        "MARKET_REFERENCE_ONLY_NOT_RISK_USABLE"
+    )
+    assert payload["risk_sizing_inputs"]["conversion_rates_received"] == 1
+    assert payload["risk_sizing_inputs"]["risk_usable_conversion_rates_received"] == 0
+    directional = [
+        item for item in payload["evaluations"]
+        if item["signal"] and item["signal"]["decision"] != "NO_TRADE"
+    ]
+    assert directional
+    assert all(
+        "INVALID_RISK_INPUT" in item["risk_assessment"]["rejection_reasons"]
+        for item in directional
+    )
