@@ -142,3 +142,30 @@ def test_fetch_news_requests_all_official_feeds(monkeypatch):
         "ECB monetary policy statement",
     }
     assert all(article.provider == "official_rss" for article in articles)
+
+
+def test_fetch_news_continues_when_one_official_feed_fails(monkeypatch):
+    class PartiallyFailingClient(FakeAsyncClient):
+        async def get(self, url):
+            if "rba.gov.au" in url:
+                raise RuntimeError("feed unavailable")
+            return await super().get(url)
+
+    monkeypatch.setattr(
+        "app.news.official_rss.httpx.AsyncClient",
+        lambda **kwargs: PartiallyFailingClient(),
+    )
+    provider = OfficialRssNewsProvider()
+
+    articles = asyncio.run(
+        provider.fetch_news(
+            start=datetime(2026, 12, 22, 14, 0, tzinfo=UTC),
+            end=datetime(2026, 12, 22, 17, 0, tzinfo=UTC),
+        )
+    )
+
+    assert len(articles) == 2
+    assert {article.headline for article in articles} == {
+        "Federal Reserve policy update",
+        "ECB monetary policy statement",
+    }
