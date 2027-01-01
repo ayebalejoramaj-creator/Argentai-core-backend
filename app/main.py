@@ -168,9 +168,29 @@ async def system_status():
     broker_conversion_rates = getattr(
         app.state, "currency_conversion_rates", ()
     )
-    broker_risk_inputs_ready = bool(instrument_specs) and any(
-        item.verified and item.risk_usable
-        for item in broker_conversion_rates
+    status_now = datetime.now(UTC)
+    broker_risk_inputs_ready = bool(instrument_specs) and all(
+        specification.verified
+        and (
+            specification.quote_currency == settings.risk_account_currency.upper()
+            or any(
+                item.verified
+                and item.risk_usable
+                and (
+                    (
+                        item.source_currency == specification.quote_currency
+                        and item.target_currency == settings.risk_account_currency.upper()
+                    )
+                    or (
+                        item.source_currency == settings.risk_account_currency.upper()
+                        and item.target_currency == specification.quote_currency
+                    )
+                )
+                and timedelta(0) <= status_now - item.observed_at <= timedelta(minutes=15)
+                for item in broker_conversion_rates
+            )
+        )
+        for specification in instrument_specs
     )
 
     return {
