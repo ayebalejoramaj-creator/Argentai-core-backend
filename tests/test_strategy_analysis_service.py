@@ -138,6 +138,9 @@ def test_strategy_analysis_uses_verified_instrument_specification():
                 price_increment=Decimal("0.0001"),
                 position_unit="standard_lot",
                 verified=True,
+                source_name="Broker instrument catalogue",
+                source_reference="https://broker.example.test/instruments/EURUSD",
+                verified_at=datetime.now(UTC),
             ),
         ),
     )
@@ -193,6 +196,8 @@ def test_strategy_analysis_converts_quote_currency_to_account_currency():
                 rate=Decimal("3700"),
                 observed_at=now,
                 verified=True,
+                source_name="Independent FX conversion feed",
+                source_reference="https://rates.example.test/USD-UGX",
             ),
         ),
     )
