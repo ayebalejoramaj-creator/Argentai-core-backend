@@ -161,6 +161,17 @@ def _assistant_memory_status() -> str:
 async def system_status():
     providers = getattr(app.state, "market_data_providers", [])
     memory_status = _assistant_memory_status()
+    live_rate_provider = getattr(
+        app.state, "live_exchange_rate_provider", None
+    )
+    instrument_specs = getattr(app.state, "instrument_specifications", ())
+    broker_conversion_rates = getattr(
+        app.state, "currency_conversion_rates", ()
+    )
+    broker_risk_inputs_ready = bool(instrument_specs) and any(
+        item.verified and item.risk_usable
+        for item in broker_conversion_rates
+    )
 
     return {
         "name": "Argentai",
@@ -177,6 +188,20 @@ async def system_status():
                 "configured"
                 if providers
                 else "awaiting_provider_credentials"
+            ),
+            "live_currency_reference_rates": (
+                "twelve_data_configured"
+                if live_rate_provider is not None
+                else "not_configured"
+            ),
+            "broker_risk_sizing_inputs": (
+                "configured"
+                if broker_risk_inputs_ready
+                else (
+                    "awaiting_broker_conversion_rate"
+                    if instrument_specs
+                    else "awaiting_verified_instrument_specifications"
+                )
             ),
             "strategies": "implemented_initial_read_only",
             "risk_management": "implemented_initial",
