@@ -187,6 +187,9 @@ def test_strategy_analysis_converts_quote_currency_to_account_currency():
                 price_increment=Decimal("0.0001"),
                 position_unit="standard_lot",
                 verified=True,
+                source_name="Broker instrument catalogue",
+                source_reference="https://broker.example.test/instruments/EURUSD",
+                verified_at=now,
             ),
         ),
         conversion_rates=(
