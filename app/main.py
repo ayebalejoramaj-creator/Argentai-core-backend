@@ -155,7 +155,7 @@ def _assistant_memory_status() -> str:
     except (SQLAlchemyError, RuntimeError):
         return "unavailable"
 
-    return "ready"
+    return "schema_available"
 
 
 @app.get("/api/v1/status", tags=["System"])
@@ -206,12 +206,12 @@ async def system_status():
             "memory": memory_status,
             "knowledge": "implemented_initial",
             "market_data": (
-                "configured"
+                "credentials_configured_connectivity_unverified"
                 if providers
                 else "awaiting_provider_credentials"
             ),
             "live_currency_reference_rates": (
-                "twelve_data_configured"
+                "credentials_configured_connectivity_unverified"
                 if live_rate_provider is not None
                 else "not_configured"
             ),
@@ -293,7 +293,8 @@ async def market_data_providers():
     providers = getattr(app.state, "market_data_providers", [])
 
     return {
-        "status": "configured" if providers else "not_configured",
+        "status": "registered" if providers else "not_configured",
+        "connectivity_status": "NOT_TESTED" if providers else "NOT_CONFIGURED",
         "count": len(providers),
         "providers": providers,
     }
