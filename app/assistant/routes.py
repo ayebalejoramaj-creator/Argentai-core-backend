@@ -8,6 +8,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.assistant.evidence import build_assistant_evidence_context
+from app.assistant.memory import (
+    archive_owner_memory,
+    build_cross_session_memory_context,
+    extract_explicit_memory,
+    list_owner_memories,
+    save_owner_memory,
+)
 from app.assistant.memory_models import AssistantConversation
 from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
 from app.assistant.provider import (
@@ -118,6 +125,8 @@ def assistant_status(
             "enabled": True,
             "owner_scoped": True,
             "retention_days": CONVERSATION_RETENTION_DAYS,
+            "cross_session_retrieval": True,
+            "owner_memory_journal": True,
         },
         "news": {"available": True, "delivery": "stored_headlines_only"},
         "charts": {
@@ -130,6 +139,46 @@ def assistant_status(
             "human_approval_required": True,
         },
     }
+
+
+@router.get("/memories")
+def get_saved_memories(
+    limit: int = Query(default=30, ge=1, le=100),
+    session: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(require_argentai_owner),
+):
+    """List durable notes explicitly saved by the authenticated owner."""
+    items = list_owner_memories(session, user.id, limit=limit)
+    return {
+        "status": "success",
+        "count": len(items),
+        "memories": [
+            {
+                "id": str(item.id),
+                "type": item.memory_type,
+                "title": item.title,
+                "content": item.content,
+                "summary": item.summary,
+                "importance": item.importance,
+                "verification_status": item.verification_status,
+                "created_at": item.created_at.isoformat(),
+                "updated_at": item.updated_at.isoformat(),
+            }
+            for item in items
+        ],
+    }
+
+
+@router.delete("/memories/{memory_id}", status_code=204)
+def archive_saved_memory(
+    memory_id: UUID,
+    session: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(require_argentai_owner),
+):
+    """Archive one of the owner's saved memories without hard deletion."""
+    if not archive_owner_memory(session, user.id, memory_id):
+        raise HTTPException(status_code=404, detail="Memory was not found.")
+    session.commit()
 
 @router.post("/chat", response_model=AssistantChatResponse)
 async def chat(
@@ -184,17 +233,32 @@ async def chat(
         ) from exc
 
     evidence_context = None
-    if _requires_evidence(request.messages[-1].content):
-        try:
+    try:
+        memory_context = build_cross_session_memory_context(
+            session,
+            user.id,
+            request.messages[-1].content,
+            exclude_conversation_id=conversation.id if conversation else None,
+        )
+        if _requires_evidence(request.messages[-1].content):
             evidence_context = build_assistant_evidence_context(
                 session,
                 request.messages[-1].content,
             )
-        except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Argentai could not retrieve its stored evidence.",
-            ) from exc
+        if memory_context:
+            evidence_context = "\n\n".join(
+                item for item in (memory_context, evidence_context) if item
+            )
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Argentai could not retrieve its saved memory or evidence.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Argentai could not retrieve its saved memory or evidence.",
+        ) from exc
 
     try:
         message, model = await provider.complete(
@@ -227,6 +291,23 @@ async def chat(
             messages_to_store = request.messages
         else:
             messages_to_store = [request.messages[-1]]
+
+        memory_content = extract_explicit_memory(
+            request.messages[-1].content
+        )
+        memory_saved = False
+        if memory_content:
+            memory_saved = save_owner_memory(
+                session,
+                user.id,
+                memory_content,
+                conversation_id=conversation.id,
+            )
+            if memory_saved:
+                message = (
+                    message
+                    + "\n\nSaved to your private Argentai memory journal."
+                )
 
         for item in messages_to_store:
             session.add(
