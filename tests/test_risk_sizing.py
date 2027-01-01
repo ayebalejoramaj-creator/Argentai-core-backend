@@ -65,6 +65,9 @@ def fx_specification(
         price_increment=Decimal("0.0001"),
         position_unit="standard_lot",
         verified=verified,
+        source_name="Broker instrument catalogue" if verified else None,
+        source_reference="https://broker.example.test/instruments/EURUSD" if verified else None,
+        verified_at=NOW if verified else None,
     )
 
 
@@ -79,6 +82,8 @@ def test_fx_stop_risk_is_converted_into_account_currency():
                 rate=Decimal("3700"),
                 observed_at=NOW,
                 verified=True,
+                source_name="Independent FX conversion feed",
+                source_reference="https://rates.example.test/USD-UGX",
             ),
         ),
         clock=lambda: NOW,
@@ -141,6 +146,8 @@ def test_unverified_stale_or_future_conversion_rate_fails_closed(
                 rate=Decimal("3700"),
                 observed_at=observed_at,
                 verified=verified,
+                source_name="Independent FX conversion feed" if verified else None,
+                source_reference="https://rates.example.test/USD-UGX" if verified else None,
             ),
         ),
         clock=lambda: NOW,
