@@ -335,12 +335,9 @@ async def analyse_strategies(
         ),
         None,
     )
-    if (
-        risk_per_unit_resolver is None
-        and matching_specification is not None
-        and matching_specification.quote_currency != risk_policy.account_currency
-    ):
-        has_broker_rate = any(
+    has_broker_rate = (
+        matching_specification is not None
+        and any(
             (
                 (
                     item.source_currency == matching_specification.quote_currency
@@ -356,6 +353,13 @@ async def analyse_strategies(
             and timedelta(0) <= end - item.observed_at <= timedelta(minutes=15)
             for item in conversion_rates
         )
+    )
+    if (
+        risk_per_unit_resolver is None
+        and matching_specification is not None
+        and matching_specification.verified
+        and matching_specification.quote_currency != risk_policy.account_currency
+    ):
         if has_broker_rate:
             live_conversion_rate_status = "BROKER_CONVERSION_RATE_AVAILABLE"
         elif live_exchange_rate_provider is not None:
@@ -499,12 +503,25 @@ async def analyse_strategies(
             "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None
             else (
-                "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES_PROVIDED"
-                if instrument_specifications and conversion_rates
+                "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
+                if matching_specification is None
                 else (
-                    "INSTRUMENT_SPECIFICATIONS_PROVIDED"
-                    if instrument_specifications
-                    else "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
+                    "UNVERIFIED_INSTRUMENT_SPECIFICATION"
+                    if not matching_specification.verified
+                    else (
+                        "VERIFIED_INSTRUMENT_SPECIFICATION_SAME_ACCOUNT_CURRENCY"
+                        if matching_specification.quote_currency
+                        == risk_policy.account_currency
+                        else (
+                            "VERIFIED_INSTRUMENT_AND_BROKER_CONVERSION_RATE"
+                            if has_broker_rate
+                            else (
+                                "MARKET_REFERENCE_ONLY_NOT_RISK_USABLE"
+                                if conversion_rates
+                                else "MISSING_VERIFIED_BROKER_CONVERSION_RATE"
+                            )
+                        )
+                    )
                 )
             )
         ),
@@ -512,6 +529,10 @@ async def analyse_strategies(
         "risk_sizing_inputs": {
             "instrument_specifications_received": len(instrument_specifications),
             "conversion_rates_received": len(conversion_rates),
+            "risk_usable_conversion_rates_received": sum(
+                item.verified and item.risk_usable
+                for item in conversion_rates
+            ),
             "maximum_conversion_rate_age_seconds": 900,
             "instrument_specifications": [
                 {
