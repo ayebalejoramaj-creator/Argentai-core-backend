@@ -1,6 +1,6 @@
 
 import asyncio
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import httpx
@@ -67,6 +67,23 @@ def test_parse_rates_rejects_non_positive_rate():
                     "quote": "USD",
                     "rate": 0,
                     "date": "2026-12-11",
+                },
+            ]
+        )
+
+
+def test_parse_rates_rejects_future_dated_reference_rate():
+    provider = FrankfurterReferenceRateProvider()
+    future_date = datetime.now(UTC).date() + timedelta(days=1)
+
+    with pytest.raises(RuntimeError, match="future-dated"):
+        provider._parse_rates(
+            [
+                {
+                    "base": "USD",
+                    "quote": "EUR",
+                    "rate": "0.94",
+                    "date": future_date.isoformat(),
                 },
             ]
         )
