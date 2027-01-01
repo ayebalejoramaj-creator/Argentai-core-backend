@@ -25,6 +25,7 @@ from app.journal.routes import router as journal_router
 from app.market_data.bootstrap import (
     create_market_data_ingestion_service,
     create_reference_rate_provider,
+    create_twelve_data_exchange_rate_provider,
 )
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
@@ -55,6 +56,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         market_data_ingestion.registry.list_providers()
     )
     application.state.reference_rate_provider = reference_rate_provider
+    application.state.live_exchange_rate_provider = (
+        create_twelve_data_exchange_rate_provider()
+    )
     application.state.news_ingestion = news_ingestion
     # Instrument facts and conversion observations are injected only when a
     # verified source is configured. Empty inputs deliberately fail closed.
