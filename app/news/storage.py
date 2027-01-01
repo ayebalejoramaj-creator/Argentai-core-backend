@@ -55,7 +55,10 @@ class NewsStorageService:
             )
 
             statement = statement.on_conflict_do_update(
-                index_elements=[NewsArticle.provider, NewsArticle.external_id],
+                index_elements=[
+                    NewsArticle.provider,
+                    NewsArticle.external_id,
+                ],
                 set_={
                     "headline": statement.excluded.headline,
                     "summary": func.coalesce(
@@ -120,7 +123,10 @@ class NewsStorageService:
             )
 
             statement = statement.on_conflict_do_update(
-                index_elements=[EconomicEvent.provider, EconomicEvent.external_id],
+                index_elements=[
+                    EconomicEvent.provider,
+                    EconomicEvent.external_id,
+                ],
                 set_={
                     "event_name": statement.excluded.event_name,
                     "country_code": func.coalesce(
