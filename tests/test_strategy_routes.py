@@ -468,11 +468,16 @@ def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
     assert payload["risk_per_unit_source"] == (
         "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES"
     )
-    assert payload["risk_sizing_inputs"] == {
-        "instrument_specifications_received": 1,
-        "conversion_rates_received": 1,
-        "maximum_conversion_rate_age_seconds": 900,
-    }
+    sizing_inputs = payload["risk_sizing_inputs"]
+    assert sizing_inputs["instrument_specifications_received"] == 1
+    assert sizing_inputs["conversion_rates_received"] == 1
+    assert sizing_inputs["maximum_conversion_rate_age_seconds"] == 900
+    assert sizing_inputs["instrument_specifications"][0]["source_name"] == (
+        "Broker instrument catalogue"
+    )
+    assert sizing_inputs["currency_conversion_rates"][0]["source_name"] == (
+        "Independent FX conversion feed"
+    )
     directional = [
         item for item in payload["evaluations"]
         if item["signal"] and item["signal"]["decision"] != "NO_TRADE"
