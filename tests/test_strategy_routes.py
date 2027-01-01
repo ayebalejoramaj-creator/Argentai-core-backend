@@ -12,7 +12,9 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.knowledge.service import KnowledgeService
 from app.main import app
+from app.market_data.models import MarketDataRecord
 from app.market_data.providers import MarketCandle
+from app.news.models import EconomicEvent, NewsArticle
 from app.news.providers import EconomicEventData, NewsArticleData
 from app.risk.account_models import AccountSettings
 
@@ -208,12 +210,20 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
                 "/api/v1/strategies/analyse",
                 json=_analysis_payload(),
             )
+        with sessionmaker(bind=engine)() as saved_session:
+            assert saved_session.query(MarketDataRecord).count() == 60
+            assert saved_session.query(NewsArticle).count() == 1
+            assert saved_session.query(EconomicEvent).count() == 1
     finally:
         _cleanup(engine)
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["candles_received"] == 60
+    assert payload["candles_stored"] == 60
+    assert payload["quotes_stored"] == 0
+    assert payload["news_stored"] == 1
+    assert payload["economic_events_stored"] == 1
     assert payload["quotes_received"] == 0
     assert payload["news_received"] == 1
     assert payload["economic_events_received"] == 1
