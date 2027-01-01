@@ -468,12 +468,15 @@ def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
     assert response.status_code == 200
     payload = response.json()
     assert payload["risk_per_unit_source"] == (
-        "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES"
+        "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES_PROVIDED"
     )
     sizing_inputs = payload["risk_sizing_inputs"]
     assert sizing_inputs["instrument_specifications_received"] == 1
     assert sizing_inputs["conversion_rates_received"] == 1
     assert sizing_inputs["maximum_conversion_rate_age_seconds"] == 900
+    assert payload["live_conversion_rate_status"] == (
+        "BROKER_CONVERSION_RATE_AVAILABLE"
+    )
     assert sizing_inputs["instrument_specifications"][0]["source_name"] == (
         "Broker instrument catalogue"
     )
