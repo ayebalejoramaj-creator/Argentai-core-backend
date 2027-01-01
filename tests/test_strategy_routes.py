@@ -405,6 +405,9 @@ def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
             price_increment=Decimal("0.0001"),
             position_unit="standard_lot",
             verified=True,
+            source_name="Broker instrument catalogue",
+            source_reference="https://broker.example.test/instruments/EURUSD",
+            verified_at=datetime.now(UTC),
         ),
     )
     app.state.currency_conversion_rates = (
@@ -414,6 +417,8 @@ def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
             rate=Decimal("3700"),
             observed_at=datetime.now(UTC),
             verified=True,
+            source_name="Independent FX conversion feed",
+            source_reference="https://rates.example.test/USD-UGX",
         ),
     )
     if hasattr(app.state, "risk_per_unit_resolver"):
