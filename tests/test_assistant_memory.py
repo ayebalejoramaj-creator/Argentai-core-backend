@@ -43,14 +43,19 @@ def client_and_engine():
     engine.dispose()
 
 
-@pytest.mark.parametrize("provider_reply", ["Hello from Argentai"])
 def test_memory_capture_requires_an_explicit_complete_instruction():
     assert extract_explicit_memory("Remember this") is None
-    assert extract_explicit_memory("Remember that I prefer evidence first.") ==
-        "I prefer evidence first."
-    assert extract_explicit_memory("Remember this: keep the 2:1 rule.") ==
-        "keep the 2:1 rule."
+    assert (
+        extract_explicit_memory("Remember that I prefer evidence first.")
+        == "I prefer evidence first."
+    )
+    assert (
+        extract_explicit_memory("Remember this: keep the 2:1 rule.")
+        == "keep the 2:1 rule."
+    )
 
+
+@pytest.mark.parametrize("provider_reply", ["Hello from Argentai"])
 def test_chat_persists_owner_conversation_and_can_retrieve_it(
     client_and_engine,
     monkeypatch,
