@@ -341,10 +341,19 @@ async def analyse_strategies(
         and matching_specification.quote_currency != risk_policy.account_currency
     ):
         has_broker_rate = any(
-            item.source_currency == matching_specification.quote_currency
-            and item.target_currency == risk_policy.account_currency
+            (
+                (
+                    item.source_currency == matching_specification.quote_currency
+                    and item.target_currency == risk_policy.account_currency
+                )
+                or (
+                    item.source_currency == risk_policy.account_currency
+                    and item.target_currency == matching_specification.quote_currency
+                )
+            )
             and item.verified
             and item.risk_usable
+            and timedelta(0) <= end - item.observed_at <= timedelta(minutes=15)
             for item in conversion_rates
         )
         if has_broker_rate:
