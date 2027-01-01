@@ -57,6 +57,16 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
             url="https://www.bis.org/doclist/all_pressrels.rss",
             category="central_bank",
         ),
+        RssFeed(
+            name="Swiss National Bank - Press Releases",
+            url="https://www.snb.ch/public/rss/en/pressrel",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Swiss National Bank - Monetary Policy",
+            url="https://www.snb.ch/public/rss/en/mopo",
+            category="central_bank",
+        ),
     )
 
     def __init__(self, timeout: float = 15.0) -> None:
