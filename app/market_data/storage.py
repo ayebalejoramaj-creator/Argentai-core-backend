@@ -1,5 +1,6 @@
 
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.market_data.models import (
@@ -17,6 +18,13 @@ class MarketDataStorageService:
 
     def __init__(self, session: Session) -> None:
         self.session = session
+
+    def _insert(self, model):
+        get_bind = getattr(self.session, "get_bind", None)
+        dialect = get_bind().dialect.name if callable(get_bind) else "postgresql"
+        if dialect == "sqlite":
+            return sqlite_insert(model)
+        return postgresql_insert(model)
 
     @staticmethod
     def _normalize_provider_name(provider_name: str) -> str:
@@ -37,7 +45,7 @@ class MarketDataStorageService:
 
         for candle in candles:
             statement = (
-                insert(MarketDataRecord)
+                self._insert(MarketDataRecord)
                 .values(
                     provider=provider,
                     instrument=candle.instrument,
@@ -53,7 +61,13 @@ class MarketDataStorageService:
                     volume=candle.volume,
                 )
                 .on_conflict_do_nothing(
-                    constraint="uq_market_data_observation"
+                    index_elements=[
+                        MarketDataRecord.provider,
+                        MarketDataRecord.instrument,
+                        MarketDataRecord.data_type,
+                        MarketDataRecord.timeframe,
+                        MarketDataRecord.recorded_at,
+                    ]
                 )
                 .returning(MarketDataRecord.id)
             )
@@ -87,7 +101,13 @@ class MarketDataStorageService:
                 ask_price=quote.ask,
             )
             .on_conflict_do_nothing(
-                constraint="uq_market_data_observation"
+                index_elements=[
+                    MarketDataRecord.provider,
+                    MarketDataRecord.instrument,
+                    MarketDataRecord.data_type,
+                    MarketDataRecord.timeframe,
+                    MarketDataRecord.recorded_at,
+                ]
             )
             .returning(MarketDataRecord.id)
         )
