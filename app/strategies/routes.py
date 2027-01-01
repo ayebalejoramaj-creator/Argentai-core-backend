@@ -18,6 +18,8 @@ from app.goals.strategy_priority import horizon_priority_for_goal_period
 from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.intelligence.processor import IntelligenceProcessor
 from app.knowledge.service import KnowledgeService
+from app.market_data.storage import MarketDataStorageService
+from app.news.storage import NewsStorageService
 from app.risk.account_models import AccountSettings
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
@@ -191,6 +193,33 @@ async def analyse_strategies(
 
     quotes = [quote] if quote is not None else []
 
+    # Persist the exact validated observations used for this analysis so
+    # chat, charts, and later analysis can retrieve source-backed evidence.
+    try:
+        market_storage = MarketDataStorageService(session)
+        stored_candles = market_storage.save_candles(
+            provider_name=provider_name,
+            candles=candles,
+        )
+        stored_quotes = (
+            market_storage.save_quote(provider_name, quote)
+            if quote is not None
+            else 0
+        )
+        news_storage = NewsStorageService(session)
+        stored_articles = news_storage.save_articles(articles)
+        stored_events = news_storage.save_economic_events(events)
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=(
+                "Provider data was fetched but could not be persisted; "
+                "strategy analysis was stopped."
+            ),
+        ) from exc
+
     try:
         if session.get_bind().dialect.name == "postgresql":
             lock_key = (
@@ -359,6 +388,10 @@ async def analyse_strategies(
         "environment": request.environment,
         "candles_received": len(candles),
         "quotes_received": len(quotes),
+        "candles_stored": stored_candles,
+        "quotes_stored": stored_quotes,
+        "news_stored": stored_articles,
+        "economic_events_stored": stored_events,
         "news_provider": news_provider_name,
         "news_received": len(articles),
         "calendar_provider": calendar_provider_name,
