@@ -151,6 +151,7 @@ def _assistant_memory_status() -> str:
         with get_session_factory()() as session:
             session.execute(text("SELECT 1 FROM assistant_conversations LIMIT 0"))
             session.execute(text("SELECT 1 FROM assistant_messages LIMIT 0"))
+            session.execute(text("SELECT 1 FROM memory_records LIMIT 0"))
     except (SQLAlchemyError, RuntimeError):
         return "unavailable"
 
