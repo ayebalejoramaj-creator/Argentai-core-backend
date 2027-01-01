@@ -11,14 +11,13 @@ from xml.etree import ElementTree
 
 import httpx
 
-logger = logging.getLogger(__name__)
-
-
 from app.news.providers import (
     EconomicEventData,
     NewsArticleData,
     NewsProviderAdapter,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
