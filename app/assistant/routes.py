@@ -15,10 +15,8 @@ from app.assistant.memory import (
     list_owner_memories,
     save_owner_memory,
 )
-from app.assistant.memory_models import (
-    AssistantConversation,
-    AssistantMessage as AssistantMessageRecord,
-)
+from app.assistant.memory_models import AssistantConversation
+from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
 from app.assistant.provider import (
     AssistantProviderError,
     AssistantProviderUnavailable,
