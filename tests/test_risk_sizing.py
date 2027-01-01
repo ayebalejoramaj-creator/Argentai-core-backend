@@ -84,6 +84,7 @@ def test_fx_stop_risk_is_converted_into_account_currency():
                 verified=True,
                 source_name="Independent FX conversion feed",
                 source_reference="https://rates.example.test/USD-UGX",
+            risk_usable=True,
             ),
         ),
         clock=lambda: NOW,
