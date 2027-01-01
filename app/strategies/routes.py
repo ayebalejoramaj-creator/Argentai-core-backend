@@ -445,8 +445,17 @@ async def analyse_strategies(
         "risk_per_unit_source": (
             "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None
-            else "NOT_CONFIGURED"
+            else (
+                "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES"
+                if instrument_specifications
+                else "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
+            )
         ),
+        "risk_sizing_inputs": {
+            "instrument_specifications_received": len(instrument_specifications),
+            "conversion_rates_received": len(conversion_rates),
+            "maximum_conversion_rate_age_seconds": 900,
+        },
         "human_approval_required": True,
         "trade_created": False,
         "order_submitted": False,
