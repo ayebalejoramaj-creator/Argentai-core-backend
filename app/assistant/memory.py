@@ -11,7 +11,10 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.assistant.memory_models import AssistantConversation, AssistantMessage
+from app.assistant.memory_models import (
+    AssistantConversation,
+    AssistantMessage,
+)
 from app.journal.models import Trade, TradeDecision
 from app.memory.models import MemoryRecord
 
@@ -47,8 +50,8 @@ def _matches(terms: list[str], *columns):
 def extract_explicit_memory(user_text: str) -> str | None:
     """Return content only when the owner clearly asks Argentai to retain it."""
     patterns = (
-        r"^\s*(?:please\s+)?remember(?:\s+that)?\s+(.+?)\s*$",
         r"^\s*(?:please\s+)?remember\s+this\s*[:,-]\s*(.+?)\s*$",
+        r"^\s*(?:please\s+)?remember(?:\s+that)?\s+(.+?)\s*$",
         r"^\s*(?:please\s+)?save\s+(?:this|that)(?:\s+to\s+(?:my\s+)?memory)?\s*[:,-]\s*(.+?)\s*$",
         r"^\s*(?:please\s+)?(?:journal|log|record)\s+this\s*[:,-]\s*(.+?)\s*$",
     )
@@ -192,8 +195,12 @@ def build_cross_session_memory_context(
     )
     if terms:
         memory_query = memory_query.where(
-            _matches(terms, MemoryRecord.title, MemoryRecord.content,
-                     MemoryRecord.summary)
+            _matches(
+                terms,
+                MemoryRecord.title,
+                MemoryRecord.content,
+                MemoryRecord.summary,
+            )
         )
     memories = session.scalars(
         memory_query.order_by(
@@ -208,8 +215,10 @@ def build_cross_session_memory_context(
             f"{item.title}: {item.content[:450]}"
             for item in memories
         ]
-        sections.append("OWNER-SAVED MEMORY (user-provided; not independently verified):\n"
-                        + "\n".join(items))
+        sections.append(
+            "OWNER-SAVED MEMORY (user-provided; not independently verified):\n"
+            + "\n".join(items)
+        )
 
     if terms:
         history_query = (
@@ -221,8 +230,11 @@ def build_cross_session_memory_context(
             .where(
                 AssistantConversation.owner_user_id == owner_user_id,
                 AssistantConversation.expires_at > now,
-                _matches(terms, AssistantMessage.content,
-                         AssistantConversation.title),
+                _matches(
+                    terms,
+                    AssistantMessage.content,
+                    AssistantConversation.title,
+                ),
             )
         )
         if exclude_conversation_id is not None:
@@ -240,8 +252,10 @@ def build_cross_session_memory_context(
                 f"{message.role}: {message.content[:350]}"
                 for message, title in history
             ]
-            sections.append("RELEVANT PRIOR CONVERSATIONS (historical context):\n"
-                            + "\n".join(items))
+            sections.append(
+                "RELEVANT PRIOR CONVERSATIONS (historical context):\n"
+                + "\n".join(items)
+            )
 
         journal_query = select(TradeDecision).where(
             _matches(
@@ -262,8 +276,10 @@ def build_cross_session_memory_context(
                 f"{item.decision}; {item.rationale[:350]}"
                 for item in decisions
             ]
-            sections.append("TRADE-JOURNAL DECISIONS (recorded, not a current signal):\n"
-                            + "\n".join(items))
+            sections.append(
+                "TRADE-JOURNAL DECISIONS (recorded, not a current signal):\n"
+                + "\n".join(items)
+            )
 
         trade_query = select(Trade).where(
             _matches(terms, Trade.instrument, Trade.strategy_name)
@@ -280,8 +296,10 @@ def build_cross_session_memory_context(
                 f"side={item.side}, approval={item.approval_status}"
                 for item in trades
             ]
-            sections.append("TRADE-JOURNAL RECORDS (historical; not execution authority):\n"
-                            + "\n".join(items))
+            sections.append(
+                "TRADE-JOURNAL RECORDS (historical; not execution authority):\n"
+                + "\n".join(items)
+            )
 
     if not sections:
         return ""
