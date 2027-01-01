@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from app.market_data.providers import MarketCandle
 from app.risk.manager import AccountRiskState, RiskPolicy, RiskRejection
+from app.risk.sizing import CurrencyConversionRate, InstrumentSpecification
 from app.strategies.contracts import SignalDecision
 from app.strategies.service import StrategyAnalysisService
 
@@ -121,5 +122,98 @@ def test_directional_strategy_is_blocked_when_risk_per_unit_is_missing():
     assert all(
         RiskRejection.INVALID_RISK_INPUT
         in item.risk_assessment.rejection_reasons
+        for item in directional
+    )
+
+
+
+def test_strategy_analysis_uses_verified_instrument_specification():
+    service = StrategyAnalysisService(
+        risk_policy=make_risk_policy(),
+        instrument_specifications=(
+            InstrumentSpecification(
+                instrument="EURUSD",
+                quote_currency="USD",
+                contract_size=Decimal("100000"),
+                price_increment=Decimal("0.0001"),
+                position_unit="standard_lot",
+                verified=True,
+            ),
+        ),
+    )
+
+    result = service.analyse(
+        instruments=("EURUSD",),
+        timeframe="1h",
+        articles=(),
+        events=(),
+        candles=make_market_candles(),
+        quotes=(),
+        account_state=AccountRiskState(),
+    )
+
+    directional = [
+        item for item in result.evaluations
+        if item.signal is not None and item.signal.decision != SignalDecision.NO_TRADE
+    ]
+    assert directional
+    assert all(
+        item.risk_assessment.risk_per_unit is not None
+        for item in directional
+    )
+
+
+def test_strategy_analysis_converts_quote_currency_to_account_currency():
+    now = datetime.now(UTC)
+    policy = RiskPolicy(
+        account_currency="UGX",
+        capital=Decimal("500000"),
+        risk_per_trade=Decimal("1250"),
+        daily_loss_limit=Decimal("5000"),
+        weekly_loss_limit=Decimal("15000"),
+        max_open_trades=2,
+        minimum_reward_risk=Decimal("2"),
+    )
+    service = StrategyAnalysisService(
+        risk_policy=policy,
+        instrument_specifications=(
+            InstrumentSpecification(
+                instrument="EURUSD",
+                quote_currency="USD",
+                contract_size=Decimal("100000"),
+                price_increment=Decimal("0.0001"),
+                position_unit="standard_lot",
+                verified=True,
+            ),
+        ),
+        conversion_rates=(
+            CurrencyConversionRate(
+                source_currency="USD",
+                target_currency="UGX",
+                rate=Decimal("3700"),
+                observed_at=now,
+                verified=True,
+            ),
+        ),
+    )
+
+    result = service.analyse(
+        instruments=("EURUSD",),
+        timeframe="1h",
+        articles=(),
+        events=(),
+        candles=make_market_candles(),
+        quotes=(),
+        account_state=AccountRiskState(),
+    )
+
+    directional = [
+        item for item in result.evaluations
+        if item.signal is not None and item.signal.decision != SignalDecision.NO_TRADE
+    ]
+    assert directional
+    assert all(
+        item.risk_assessment.risk_per_unit is not None
+        and item.risk_assessment.risk_per_unit > 0
         for item in directional
     )
