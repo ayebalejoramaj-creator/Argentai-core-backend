@@ -14,7 +14,7 @@ from app.market_data.providers import (
 
 
 class MarketDataStorageService:
-    """Persists validated market observations in PostgreSQL."""
+    """Persists validated market observations in PostgreSQL and SQLite tests."""
 
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -88,7 +88,7 @@ class MarketDataStorageService:
         provider = self._normalize_provider_name(provider_name)
 
         statement = (
-            insert(MarketDataRecord)
+            self._insert(MarketDataRecord)
             .values(
                 provider=provider,
                 instrument=quote.instrument,
