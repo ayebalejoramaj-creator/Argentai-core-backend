@@ -19,6 +19,7 @@ from app.auth.workspace import router as workspace_router
 from app.core.config import settings
 from app.db.session import get_session_factory
 from app.diagnostics.checks import run_runtime_checks
+from app.diagnostics.market_data import router as market_data_diagnostics_router
 from app.goals.routes import router as goals_router
 from app.journal.routes import router as journal_router
 from app.market_data.bootstrap import (
@@ -68,6 +69,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.include_router(market_data_diagnostics_router)
 app.include_router(economic_events_router)
 app.include_router(assistant_router)
 app.include_router(assistant_chart_router)
