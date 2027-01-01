@@ -15,8 +15,10 @@ from app.assistant.memory import (
     list_owner_memories,
     save_owner_memory,
 )
-from app.assistant.memory_models import AssistantConversation
-from app.assistant.memory_models import AssistantMessage as AssistantMessageRecord
+from app.assistant.memory_models import (
+    AssistantConversation,
+    AssistantMessage as AssistantMessageRecord,
+)
 from app.assistant.provider import (
     AssistantProviderError,
     AssistantProviderUnavailable,
@@ -179,6 +181,7 @@ def archive_saved_memory(
     if not archive_owner_memory(session, user.id, memory_id):
         raise HTTPException(status_code=404, detail="Memory was not found.")
     session.commit()
+
 
 @router.post("/chat", response_model=AssistantChatResponse)
 async def chat(
