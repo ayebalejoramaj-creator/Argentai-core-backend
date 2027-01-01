@@ -288,3 +288,27 @@ def test_verified_conversion_rate_requires_source_provenance():
             observed_at=NOW,
             verified=True,
         )
+
+
+
+def test_trusted_market_reference_rate_is_not_used_for_broker_risk_sizing():
+    calculator = AccountCurrencyRiskCalculator(
+        account_currency="UGX",
+        specifications=(fx_specification(),),
+        conversion_rates=(
+            CurrencyConversionRate(
+                source_currency="USD",
+                target_currency="UGX",
+                rate=Decimal("3700"),
+                observed_at=NOW,
+                verified=True,
+                source_name="Twelve Data",
+                source_reference="https://api.twelvedata.com/exchange_rate?symbol=USD/UGX",
+                risk_usable=False,
+            ),
+        ),
+        clock=lambda: NOW,
+    )
+
+    with pytest.raises(RiskPerUnitCalculationError, match="No fresh, verified"):
+        calculator.resolve(make_signal())
