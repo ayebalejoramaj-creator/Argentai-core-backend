@@ -80,6 +80,7 @@ class CurrencyConversionRate:
     verified: bool
     source_name: str | None = None
     source_reference: str | None = None
+    risk_usable: bool = False
 
     def __post_init__(self) -> None:
         source = _normalise_currency(self.source_currency, "Source currency")
@@ -181,7 +182,7 @@ class AccountCurrencyRiskCalculator:
             age = now - item.observed_at
             if age < timedelta(0) or age > self._maximum_rate_age:
                 continue
-            if not item.verified:
+            if not item.verified or not item.risk_usable:
                 continue
             if (
                 item.source_currency == source_currency
