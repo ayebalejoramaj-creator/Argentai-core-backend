@@ -251,7 +251,7 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert payload["account_state"]["weekly_loss"] == "0"
     assert payload["account_state"]["open_trades"] == 0
     assert payload["ledger_complete"] is True
-    assert payload["risk_per_unit_source"] == "NOT_CONFIGURED"
+    assert payload["risk_per_unit_source"] == "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
     assert payload["human_approval_required"] is True
     assert payload["trade_created"] is False
     assert payload["order_submitted"] is False
