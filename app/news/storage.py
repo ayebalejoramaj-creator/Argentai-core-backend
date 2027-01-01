@@ -2,7 +2,8 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import func
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.news.models import (
@@ -25,6 +26,13 @@ class NewsStorageService:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def _insert(self, model):
+        get_bind = getattr(self.session, "get_bind", None)
+        dialect = get_bind().dialect.name if callable(get_bind) else "postgresql"
+        if dialect == "sqlite":
+            return sqlite_insert(model)
+        return postgresql_insert(model)
+
     def save_articles(
         self,
         articles: list[NewsArticleData],
@@ -34,7 +42,7 @@ class NewsStorageService:
         for article in articles:
             received_at = article.received_at or datetime.now(UTC)
 
-            statement = insert(NewsArticle).values(
+            statement = self._insert(NewsArticle).values(
                 provider=article.provider,
                 external_id=article.external_id,
                 headline=article.headline,
@@ -47,7 +55,7 @@ class NewsStorageService:
             )
 
             statement = statement.on_conflict_do_update(
-                constraint="uq_news_provider_external_id",
+                index_elements=[NewsArticle.provider, NewsArticle.external_id],
                 set_={
                     "headline": statement.excluded.headline,
                     "summary": func.coalesce(
@@ -88,7 +96,7 @@ class NewsStorageService:
         for event in events:
             received_at = event.received_at or datetime.now(UTC)
 
-            statement = insert(EconomicEvent).values(
+            statement = self._insert(EconomicEvent).values(
                 provider=event.provider,
                 external_id=event.external_id,
                 event_name=event.event_name,
@@ -112,7 +120,7 @@ class NewsStorageService:
             )
 
             statement = statement.on_conflict_do_update(
-                constraint="uq_economic_event_provider_external_id",
+                index_elements=[EconomicEvent.provider, EconomicEvent.external_id],
                 set_={
                     "event_name": statement.excluded.event_name,
                     "country_code": func.coalesce(
