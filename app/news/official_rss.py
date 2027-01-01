@@ -58,6 +58,16 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
             category="central_bank",
         ),
         RssFeed(
+            name="Bank of England",
+            url="https://www.bankofengland.co.uk/rss/news",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Reserve Bank of New Zealand",
+            url="https://www.rbnz.govt.nz/feeds/news",
+            category="central_bank",
+        ),
+        RssFeed(
             name="Swiss National Bank - Press Releases",
             url="https://www.snb.ch/public/rss/en/pressrel",
             category="central_bank",
