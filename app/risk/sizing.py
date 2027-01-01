@@ -65,7 +65,8 @@ class InstrumentSpecification:
             and self.verified_at.utcoffset() is not None
         ):
             raise ValueError(
-                "Verified instrument specifications require source provenance and verification time."
+                "Verified instrument specifications require source provenance "
+                "and verification time."
             )
 
 
