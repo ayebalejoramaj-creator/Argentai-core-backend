@@ -419,7 +419,7 @@ def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
             verified=True,
             source_name="Independent FX conversion feed",
             source_reference="https://rates.example.test/USD-UGX",
-        risk_usable=True,
+            risk_usable=True,
         ),
     )
     if hasattr(app.state, "risk_per_unit_resolver"):
@@ -451,7 +451,7 @@ def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
                     verified=True,
                     source_name="Independent FX conversion feed",
                     source_reference="https://rates.example.test/USD-UGX",
-                risk_usable=True,
+                    risk_usable=True,
                 ),
             )
             response = client.post(
