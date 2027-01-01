@@ -17,6 +17,7 @@ from app.market_data.providers import MarketCandle
 from app.news.models import EconomicEvent, NewsArticle
 from app.news.providers import EconomicEventData, NewsArticleData
 from app.risk.account_models import AccountSettings
+from app.risk.sizing import CurrencyConversionRate, InstrumentSpecification
 
 
 class FakeRegistry:
@@ -377,3 +378,85 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
     assert payload["human_approval_required"] is True
     assert payload["trade_created"] is False
     assert payload["order_submitted"] is False
+
+
+
+def test_strategy_analysis_endpoint_passes_verified_sizing_inputs(monkeypatch):
+    monkeypatch.setattr(
+        "app.main.create_market_data_ingestion_service",
+        FakeIngestion,
+    )
+    monkeypatch.setattr(
+        "app.main.create_news_ingestion_service",
+        FakeNewsIngestion,
+    )
+    engine = _install_test_db()
+    app.dependency_overrides[require_argentai_owner] = (
+        lambda: AuthenticatedUser(id="owner-123")
+    )
+    previous_specs = getattr(app.state, "instrument_specifications", ())
+    previous_rates = getattr(app.state, "currency_conversion_rates", ())
+    previous_resolver = getattr(app.state, "risk_per_unit_resolver", None)
+    app.state.instrument_specifications = (
+        InstrumentSpecification(
+            instrument="EURUSD",
+            quote_currency="USD",
+            contract_size=Decimal("100000"),
+            price_increment=Decimal("0.0001"),
+            position_unit="standard_lot",
+            verified=True,
+        ),
+    )
+    app.state.currency_conversion_rates = (
+        CurrencyConversionRate(
+            source_currency="USD",
+            target_currency="UGX",
+            rate=Decimal("3700"),
+            observed_at=datetime.now(UTC),
+            verified=True,
+        ),
+    )
+    if hasattr(app.state, "risk_per_unit_resolver"):
+        delattr(app.state, "risk_per_unit_resolver")
+
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/v1/strategies/analyse",
+                json=_analysis_payload(),
+            )
+    finally:
+        _cleanup(engine)
+        app.state.instrument_specifications = previous_specs
+        app.state.currency_conversion_rates = previous_rates
+        if previous_resolver is not None:
+            app.state.risk_per_unit_resolver = previous_resolver
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["risk_per_unit_source"] == (
+        "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES"
+    )
+    assert payload["risk_sizing_inputs"] == {
+        "instrument_specifications_received": 1,
+        "conversion_rates_received": 1,
+        "maximum_conversion_rate_age_seconds": 900,
+    }
+    directional = [
+        item for item in payload["evaluations"]
+        if item["signal"] and item["signal"]["decision"] != "NO_TRADE"
+    ]
+    assert directional
+    assert all(
+        item["risk_assessment"]["risk_per_unit"] is not None
+        and Decimal(item["risk_assessment"]["risk_per_unit"]) > 0
+        for item in directional
+    )
+    assert all(
+        "INVALID_RISK_INPUT" not in item["risk_assessment"]["rejection_reasons"]
+        for item in directional
+    )
+    assert all(
+        "UNVERIFIED_EVIDENCE" in item["risk_assessment"]["rejection_reasons"]
+        for item in directional
+    )
