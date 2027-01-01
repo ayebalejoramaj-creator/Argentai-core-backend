@@ -320,9 +320,53 @@ async def analyse_strategies(
     instrument_specifications = getattr(
         http_request.app.state, "instrument_specifications", ()
     )
-    conversion_rates = getattr(
-        http_request.app.state, "currency_conversion_rates", ()
+    conversion_rates = list(
+        getattr(http_request.app.state, "currency_conversion_rates", ())
     )
+    live_exchange_rate_provider = getattr(
+        http_request.app.state, "live_exchange_rate_provider", None
+    )
+    live_conversion_rate_status = "NOT_REQUIRED_OR_NOT_CONFIGURED"
+    matching_specification = next(
+        (
+            item
+            for item in instrument_specifications
+            if item.instrument == instrument
+        ),
+        None,
+    )
+    if (
+        risk_per_unit_resolver is None
+        and matching_specification is not None
+        and matching_specification.quote_currency != risk_policy.account_currency
+    ):
+        has_broker_rate = any(
+            item.source_currency == matching_specification.quote_currency
+            and item.target_currency == risk_policy.account_currency
+            and item.verified
+            and item.risk_usable
+            for item in conversion_rates
+        )
+        if has_broker_rate:
+            live_conversion_rate_status = "BROKER_CONVERSION_RATE_AVAILABLE"
+        elif live_exchange_rate_provider is not None:
+            try:
+                market_reference_rate = await live_exchange_rate_provider.fetch_rate(
+                    matching_specification.quote_currency,
+                    risk_policy.account_currency,
+                )
+                conversion_rates.append(market_reference_rate)
+                live_conversion_rate_status = (
+                    "MARKET_REFERENCE_ONLY_NOT_USED_FOR_RISK"
+                )
+            except Exception as exc:
+                live_conversion_rate_status = (
+                    f"UNAVAILABLE_{type(exc).__name__.upper()}"
+                )
+        else:
+            live_conversion_rate_status = "PROVIDER_NOT_CONFIGURED"
+
+    conversion_rates = tuple(conversion_rates)
     service = StrategyAnalysisService(
         risk_policy=risk_policy,
         risk_per_unit_resolver=risk_per_unit_resolver,
@@ -446,11 +490,16 @@ async def analyse_strategies(
             "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None
             else (
-                "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES"
-                if instrument_specifications
-                else "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
+                "INSTRUMENT_SPECIFICATIONS_AND_CURRENCY_RATES_PROVIDED"
+                if instrument_specifications and conversion_rates
+                else (
+                    "INSTRUMENT_SPECIFICATIONS_PROVIDED"
+                    if instrument_specifications
+                    else "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
+                )
             )
         ),
+        "live_conversion_rate_status": live_conversion_rate_status,
         "risk_sizing_inputs": {
             "instrument_specifications_received": len(instrument_specifications),
             "conversion_rates_received": len(conversion_rates),
@@ -480,6 +529,7 @@ async def analyse_strategies(
                     "rate": str(item.rate),
                     "observed_at": item.observed_at.isoformat(),
                     "verified": item.verified,
+                    "risk_usable": item.risk_usable,
                     "source_name": item.source_name,
                     "source_reference": item.source_reference,
                 }
