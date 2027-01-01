@@ -56,6 +56,10 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     )
     application.state.reference_rate_provider = reference_rate_provider
     application.state.news_ingestion = news_ingestion
+    # Instrument facts and conversion observations are injected only when a
+    # verified source is configured. Empty inputs deliberately fail closed.
+    application.state.instrument_specifications = ()
+    application.state.currency_conversion_rates = ()
 
     yield
 
