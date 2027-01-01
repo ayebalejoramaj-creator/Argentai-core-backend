@@ -317,9 +317,21 @@ async def analyse_strategies(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Configured risk-sizing resolver is invalid.",
         )
+    instrument_specifications = getattr(
+        http_request.app.state, "instrument_specifications", ()
+    )
+    conversion_rates = getattr(
+        http_request.app.state, "currency_conversion_rates", ()
+    )
     service = StrategyAnalysisService(
         risk_policy=risk_policy,
         risk_per_unit_resolver=risk_per_unit_resolver,
+        instrument_specifications=(
+            () if risk_per_unit_resolver is not None else instrument_specifications
+        ),
+        conversion_rates=(
+            () if risk_per_unit_resolver is not None else conversion_rates
+        ),
         intelligence_processor=IntelligenceProcessor(
             knowledge_service=KnowledgeService(session),
         ),
