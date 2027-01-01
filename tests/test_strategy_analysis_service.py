@@ -198,6 +198,7 @@ def test_strategy_analysis_converts_quote_currency_to_account_currency():
                 verified=True,
                 source_name="Independent FX conversion feed",
                 source_reference="https://rates.example.test/USD-UGX",
+            risk_usable=True,
             ),
         ),
     )
