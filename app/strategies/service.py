@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 
 from app.goals.strategy_priority import horizon_priority_for_goal_period
 from app.intelligence.processor import (
@@ -11,6 +12,11 @@ from app.intelligence.processor import (
 from app.market_data.providers import MarketCandle, MarketQuote
 from app.news.providers import EconomicEventData, NewsArticleData
 from app.risk.manager import AccountRiskState, CentralRiskManager, RiskPolicy
+from app.risk.sizing import (
+    AccountCurrencyRiskCalculator,
+    CurrencyConversionRate,
+    InstrumentSpecification,
+)
 from app.strategies.contracts import StrategyHorizon
 from app.strategies.coordinator import (
     RiskPerUnitResolver,
@@ -36,9 +42,26 @@ class StrategyAnalysisService:
         *,
         risk_policy: RiskPolicy,
         risk_per_unit_resolver: RiskPerUnitResolver | None = None,
+        instrument_specifications: Sequence[InstrumentSpecification] = (),
+        conversion_rates: Sequence[CurrencyConversionRate] = (),
+        maximum_conversion_rate_age: timedelta = timedelta(minutes=15),
         intelligence_processor: IntelligenceProcessor | None = None,
     ) -> None:
         self._processor = intelligence_processor or IntelligenceProcessor()
+        if risk_per_unit_resolver is not None and (
+            instrument_specifications or conversion_rates
+        ):
+            raise ValueError(
+                "Provide a custom risk resolver or instrument and conversion inputs, not both."
+            )
+        if risk_per_unit_resolver is None:
+            calculator = AccountCurrencyRiskCalculator(
+                account_currency=risk_policy.account_currency,
+                specifications=tuple(instrument_specifications),
+                conversion_rates=tuple(conversion_rates),
+                maximum_rate_age=maximum_conversion_rate_age,
+            )
+            risk_per_unit_resolver = calculator.resolve
         self._coordinator = StrategyCoordinator(
             engines=build_initial_strategy_engines(),
             risk_manager=CentralRiskManager(risk_policy),

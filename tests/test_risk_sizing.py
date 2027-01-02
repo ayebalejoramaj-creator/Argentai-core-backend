@@ -65,6 +65,9 @@ def fx_specification(
         price_increment=Decimal("0.0001"),
         position_unit="standard_lot",
         verified=verified,
+        source_name="Broker instrument catalogue" if verified else None,
+        source_reference="https://broker.example.test/instruments/EURUSD" if verified else None,
+        verified_at=NOW if verified else None,
     )
 
 
@@ -79,6 +82,9 @@ def test_fx_stop_risk_is_converted_into_account_currency():
                 rate=Decimal("3700"),
                 observed_at=NOW,
                 verified=True,
+                source_name="Independent FX conversion feed",
+                source_reference="https://rates.example.test/USD-UGX",
+                risk_usable=True,
             ),
         ),
         clock=lambda: NOW,
@@ -110,6 +116,9 @@ def test_inverse_conversion_rate_is_supported():
                 rate=Decimal("0.00027"),
                 observed_at=NOW,
                 verified=True,
+                source_name="Independent FX conversion feed",
+                source_reference="https://rates.example.test/UGX-USD",
+                risk_usable=True,
             ),
         ),
         clock=lambda: NOW,
@@ -141,6 +150,8 @@ def test_unverified_stale_or_future_conversion_rate_fails_closed(
                 rate=Decimal("3700"),
                 observed_at=observed_at,
                 verified=verified,
+                source_name="Independent FX conversion feed" if verified else None,
+                source_reference="https://rates.example.test/USD-UGX" if verified else None,
             ),
         ),
         clock=lambda: NOW,
@@ -239,6 +250,9 @@ def test_currency_codes_are_normalized_before_rate_matching():
                 rate=Decimal("3700"),
                 observed_at=NOW,
                 verified=True,
+                source_name="Independent FX conversion feed",
+                source_reference="https://rates.example.test/USD-UGX",
+                risk_usable=True,
             ),
         ),
         clock=lambda: NOW,
@@ -256,3 +270,51 @@ def test_conversion_rate_rejects_non_finite_values():
             observed_at=NOW,
             verified=True,
         )
+
+
+
+def test_verified_instrument_specification_requires_source_provenance():
+    with pytest.raises(ValueError, match="source provenance"):
+        InstrumentSpecification(
+            instrument="EURUSD",
+            quote_currency="USD",
+            contract_size=Decimal("100000"),
+            price_increment=Decimal("0.0001"),
+            position_unit="standard_lot",
+            verified=True,
+        )
+
+
+def test_verified_conversion_rate_requires_source_provenance():
+    with pytest.raises(ValueError, match="source provenance"):
+        CurrencyConversionRate(
+            source_currency="USD",
+            target_currency="UGX",
+            rate=Decimal("3700"),
+            observed_at=NOW,
+            verified=True,
+        )
+
+
+
+def test_trusted_market_reference_rate_is_not_used_for_broker_risk_sizing():
+    calculator = AccountCurrencyRiskCalculator(
+        account_currency="UGX",
+        specifications=(fx_specification(),),
+        conversion_rates=(
+            CurrencyConversionRate(
+                source_currency="USD",
+                target_currency="UGX",
+                rate=Decimal("3700"),
+                observed_at=NOW,
+                verified=True,
+                source_name="Twelve Data",
+                source_reference="https://api.twelvedata.com/exchange_rate?symbol=USD/UGX",
+                risk_usable=False,
+            ),
+        ),
+        clock=lambda: NOW,
+    )
+
+    with pytest.raises(RiskPerUnitCalculationError, match="No fresh, verified"):
+        calculator.resolve(make_signal())

@@ -2,9 +2,9 @@ name: Argentai Backend Tests
 
 on:
   push:
-    branches: [main, phase-3-4-verification, feature/command-centre-foundation, fix/phase7-v1-acceptance]
+    branches: [main, phase-3-4-verification, feature/command-centre-foundation, fix/phase7-v1-acceptance, feat/argentai-readiness-integration]
   pull_request:
-    branches: [main, feature/command-centre-foundation]
+    branches: [main, feature/command-centre-foundation, fix/phase7-v1-acceptance]
 
 jobs:
   test:

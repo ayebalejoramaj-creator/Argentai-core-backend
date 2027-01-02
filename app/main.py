@@ -25,6 +25,7 @@ from app.journal.routes import router as journal_router
 from app.market_data.bootstrap import (
     create_market_data_ingestion_service,
     create_reference_rate_provider,
+    create_twelve_data_exchange_rate_provider,
 )
 from app.market_data.service import MarketDataService
 from app.market_data.storage import MarketDataStorageService
@@ -55,7 +56,14 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         market_data_ingestion.registry.list_providers()
     )
     application.state.reference_rate_provider = reference_rate_provider
+    application.state.live_exchange_rate_provider = (
+        create_twelve_data_exchange_rate_provider()
+    )
     application.state.news_ingestion = news_ingestion
+    # Instrument facts and conversion observations are injected only when a
+    # verified source is configured. Empty inputs deliberately fail closed.
+    application.state.instrument_specifications = ()
+    application.state.currency_conversion_rates = ()
 
     yield
 
@@ -143,16 +151,48 @@ def _assistant_memory_status() -> str:
         with get_session_factory()() as session:
             session.execute(text("SELECT 1 FROM assistant_conversations LIMIT 0"))
             session.execute(text("SELECT 1 FROM assistant_messages LIMIT 0"))
+            session.execute(text("SELECT 1 FROM memory_records LIMIT 0"))
     except (SQLAlchemyError, RuntimeError):
         return "unavailable"
 
-    return "ready"
+    return "schema_available"
 
 
 @app.get("/api/v1/status", tags=["System"])
 async def system_status():
     providers = getattr(app.state, "market_data_providers", [])
     memory_status = _assistant_memory_status()
+    live_rate_provider = getattr(
+        app.state, "live_exchange_rate_provider", None
+    )
+    instrument_specs = getattr(app.state, "instrument_specifications", ())
+    broker_conversion_rates = getattr(
+        app.state, "currency_conversion_rates", ()
+    )
+    status_now = datetime.now(UTC)
+    broker_risk_inputs_ready = bool(instrument_specs) and all(
+        specification.verified
+        and (
+            specification.quote_currency == settings.risk_account_currency.upper()
+            or any(
+                item.verified
+                and item.risk_usable
+                and (
+                    (
+                        item.source_currency == specification.quote_currency
+                        and item.target_currency == settings.risk_account_currency.upper()
+                    )
+                    or (
+                        item.source_currency == settings.risk_account_currency.upper()
+                        and item.target_currency == specification.quote_currency
+                    )
+                )
+                and timedelta(0) <= status_now - item.observed_at <= timedelta(minutes=15)
+                for item in broker_conversion_rates
+            )
+        )
+        for specification in instrument_specs
+    )
 
     return {
         "name": "Argentai",
@@ -166,9 +206,23 @@ async def system_status():
             "memory": memory_status,
             "knowledge": "implemented_initial",
             "market_data": (
-                "configured"
+                "credentials_configured_connectivity_unverified"
                 if providers
                 else "awaiting_provider_credentials"
+            ),
+            "live_currency_reference_rates": (
+                "credentials_configured_connectivity_unverified"
+                if live_rate_provider is not None
+                else "not_configured"
+            ),
+            "broker_risk_sizing_inputs": (
+                "configured"
+                if broker_risk_inputs_ready
+                else (
+                    "awaiting_broker_conversion_rate"
+                    if instrument_specs
+                    else "awaiting_verified_instrument_specifications"
+                )
             ),
             "strategies": "implemented_initial_read_only",
             "risk_management": "implemented_initial",
@@ -239,7 +293,8 @@ async def market_data_providers():
     providers = getattr(app.state, "market_data_providers", [])
 
     return {
-        "status": "configured" if providers else "not_configured",
+        "status": "registered" if providers else "not_configured",
+        "connectivity_status": "NOT_TESTED" if providers else "NOT_CONFIGURED",
         "count": len(providers),
         "providers": providers,
     }

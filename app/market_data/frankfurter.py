@@ -112,6 +112,10 @@ class FrankfurterReferenceRateProvider:
                 raise RuntimeError(
                     "Frankfurter returned a non-positive exchange rate."
                 )
+            if rate_date > received_at.date():
+                raise RuntimeError(
+                    "Frankfurter returned a future-dated reference rate."
+                )
 
             rates.append(
                 ReferenceRate(

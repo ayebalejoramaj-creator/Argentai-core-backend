@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import logging
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from app.news.providers import (
     NewsArticleData,
     NewsProviderAdapter,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,41 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
         RssFeed(
             name="European Central Bank",
             url="https://www.ecb.europa.eu/rss/press.html",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Reserve Bank of Australia",
+            url="https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Bank of Canada",
+            url="https://www.bankofcanada.ca/content_type/press-releases/feed/",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Bank for International Settlements",
+            url="https://www.bis.org/doclist/all_pressrels.rss",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Bank of England",
+            url="https://www.bankofengland.co.uk/rss/news",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Reserve Bank of New Zealand",
+            url="https://www.rbnz.govt.nz/feeds/news",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Swiss National Bank - Press Releases",
+            url="https://www.snb.ch/public/rss/en/pressrel",
+            category="central_bank",
+        ),
+        RssFeed(
+            name="Swiss National Bank - Monetary Policy",
+            url="https://www.snb.ch/public/rss/en/mopo",
             category="central_bank",
         ),
     )
@@ -62,24 +100,42 @@ class OfficialRssNewsProvider(NewsProviderAdapter):
             headers={"User-Agent": "Argentai/0.1 (+https://argentai-core-backend.vercel.app)"},
         ) as client:
             responses = await asyncio.gather(
-                *(
-                    client.get(feed.url)
-                    for feed in self.FEEDS
-                )
+                *(client.get(feed.url) for feed in self.FEEDS),
+                return_exceptions=True,
             )
 
         articles = []
+        successful_feeds = 0
         for feed, response in zip(self.FEEDS, responses, strict=True):
-            response.raise_for_status()
-            articles.extend(
-                self._parse_feed(
+            if isinstance(response, Exception):
+                logger.warning(
+                    "Official RSS feed request failed: feed=%s error_type=%s",
+                    feed.name,
+                    type(response).__name__,
+                )
+                continue
+            try:
+                response.raise_for_status()
+                parsed = self._parse_feed(
                     response.text,
                     feed,
                     received_at,
                     start,
                     end,
                 )
-            )
+            except (httpx.HTTPError, ValueError) as exc:
+                logger.warning(
+                    "Official RSS feed could not be processed: "
+                    "feed=%s error_type=%s",
+                    feed.name,
+                    type(exc).__name__,
+                )
+                continue
+            successful_feeds += 1
+            articles.extend(parsed)
+
+        if successful_feeds == 0:
+            raise RuntimeError("All configured official RSS feeds are unavailable.")
 
         unique_articles = {}
         for article in articles:

@@ -7,6 +7,7 @@ from app.market_data.frankfurter import (
 from app.market_data.ingestion import MarketDataIngestionService
 from app.market_data.registry import MarketDataProviderRegistry
 from app.market_data.twelve_data import TwelveDataProvider
+from app.market_data.twelve_data_rates import TwelveDataExchangeRateProvider
 
 
 def create_market_data_ingestion_service() -> MarketDataIngestionService:
@@ -39,3 +40,14 @@ def create_reference_rate_provider() -> FrankfurterReferenceRateProvider:
     """Create the independent daily reference-rate provider."""
 
     return FrankfurterReferenceRateProvider()
+
+
+
+def create_twelve_data_exchange_rate_provider() -> (
+    TwelveDataExchangeRateProvider | None
+):
+    """Create a live FX reference provider when Twelve Data credentials exist."""
+    settings = get_settings()
+    if not settings.twelve_data_api_key:
+        return None
+    return TwelveDataExchangeRateProvider(api_key=settings.twelve_data_api_key)

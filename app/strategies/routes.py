@@ -18,6 +18,8 @@ from app.goals.strategy_priority import horizon_priority_for_goal_period
 from app.intelligence.context import EvidenceStatus, EvidenceType
 from app.intelligence.processor import IntelligenceProcessor
 from app.knowledge.service import KnowledgeService
+from app.market_data.storage import MarketDataStorageService
+from app.news.storage import NewsStorageService
 from app.risk.account_models import AccountSettings
 from app.risk.ledger import build_account_risk_state
 from app.risk.manager import AccountRiskState, RiskPolicy
@@ -191,6 +193,33 @@ async def analyse_strategies(
 
     quotes = [quote] if quote is not None else []
 
+    # Persist the exact validated observations used for this analysis so
+    # chat, charts, and later analysis can retrieve source-backed evidence.
+    try:
+        market_storage = MarketDataStorageService(session)
+        stored_candles = market_storage.save_candles(
+            provider_name=provider_name,
+            candles=candles,
+        )
+        stored_quotes = (
+            market_storage.save_quote(provider_name, quote)
+            if quote is not None
+            else 0
+        )
+        news_storage = NewsStorageService(session)
+        stored_articles = news_storage.save_articles(articles)
+        stored_events = news_storage.save_economic_events(events)
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=(
+                "Provider data was fetched but could not be persisted; "
+                "strategy analysis was stopped."
+            ),
+        ) from exc
+
     try:
         if session.get_bind().dialect.name == "postgresql":
             lock_key = (
@@ -288,9 +317,78 @@ async def analyse_strategies(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Configured risk-sizing resolver is invalid.",
         )
+    instrument_specifications = getattr(
+        http_request.app.state, "instrument_specifications", ()
+    )
+    conversion_rates = list(
+        getattr(http_request.app.state, "currency_conversion_rates", ())
+    )
+    live_exchange_rate_provider = getattr(
+        http_request.app.state, "live_exchange_rate_provider", None
+    )
+    live_conversion_rate_status = "NOT_REQUIRED_OR_NOT_CONFIGURED"
+    matching_specification = next(
+        (
+            item
+            for item in instrument_specifications
+            if item.instrument == instrument
+        ),
+        None,
+    )
+    has_broker_rate = (
+        matching_specification is not None
+        and any(
+            (
+                (
+                    item.source_currency == matching_specification.quote_currency
+                    and item.target_currency == risk_policy.account_currency
+                )
+                or (
+                    item.source_currency == risk_policy.account_currency
+                    and item.target_currency == matching_specification.quote_currency
+                )
+            )
+            and item.verified
+            and item.risk_usable
+            and timedelta(0) <= end - item.observed_at <= timedelta(minutes=15)
+            for item in conversion_rates
+        )
+    )
+    if (
+        risk_per_unit_resolver is None
+        and matching_specification is not None
+        and matching_specification.verified
+        and matching_specification.quote_currency != risk_policy.account_currency
+    ):
+        if has_broker_rate:
+            live_conversion_rate_status = "BROKER_CONVERSION_RATE_AVAILABLE"
+        elif live_exchange_rate_provider is not None:
+            try:
+                market_reference_rate = await live_exchange_rate_provider.fetch_rate(
+                    matching_specification.quote_currency,
+                    risk_policy.account_currency,
+                )
+                conversion_rates.append(market_reference_rate)
+                live_conversion_rate_status = (
+                    "MARKET_REFERENCE_ONLY_NOT_USED_FOR_RISK"
+                )
+            except Exception as exc:
+                live_conversion_rate_status = (
+                    f"UNAVAILABLE_{type(exc).__name__.upper()}"
+                )
+        else:
+            live_conversion_rate_status = "PROVIDER_NOT_CONFIGURED"
+
+    conversion_rates = tuple(conversion_rates)
     service = StrategyAnalysisService(
         risk_policy=risk_policy,
         risk_per_unit_resolver=risk_per_unit_resolver,
+        instrument_specifications=(
+            () if risk_per_unit_resolver is not None else instrument_specifications
+        ),
+        conversion_rates=(
+            () if risk_per_unit_resolver is not None else conversion_rates
+        ),
         intelligence_processor=IntelligenceProcessor(
             knowledge_service=KnowledgeService(session),
         ),
@@ -359,6 +457,10 @@ async def analyse_strategies(
         "environment": request.environment,
         "candles_received": len(candles),
         "quotes_received": len(quotes),
+        "candles_stored": stored_candles,
+        "quotes_stored": stored_quotes,
+        "news_stored": stored_articles,
+        "economic_events_stored": stored_events,
         "news_provider": news_provider_name,
         "news_received": len(articles),
         "calendar_provider": calendar_provider_name,
@@ -400,8 +502,70 @@ async def analyse_strategies(
         "risk_per_unit_source": (
             "APP_CONFIGURED_RESOLVER_NOT_INDEPENDENTLY_VERIFIED"
             if risk_per_unit_resolver is not None
-            else "NOT_CONFIGURED"
+            else (
+                "MISSING_VERIFIED_INSTRUMENT_SPECIFICATION"
+                if matching_specification is None
+                else (
+                    "UNVERIFIED_INSTRUMENT_SPECIFICATION"
+                    if not matching_specification.verified
+                    else (
+                        "VERIFIED_INSTRUMENT_SPECIFICATION_SAME_ACCOUNT_CURRENCY"
+                        if matching_specification.quote_currency
+                        == risk_policy.account_currency
+                        else (
+                            "VERIFIED_INSTRUMENT_AND_BROKER_CONVERSION_RATE"
+                            if has_broker_rate
+                            else (
+                                "MARKET_REFERENCE_ONLY_NOT_RISK_USABLE"
+                                if conversion_rates
+                                else "MISSING_VERIFIED_BROKER_CONVERSION_RATE"
+                            )
+                        )
+                    )
+                )
+            )
         ),
+        "live_conversion_rate_status": live_conversion_rate_status,
+        "risk_sizing_inputs": {
+            "instrument_specifications_received": len(instrument_specifications),
+            "conversion_rates_received": len(conversion_rates),
+            "risk_usable_conversion_rates_received": sum(
+                item.verified and item.risk_usable
+                for item in conversion_rates
+            ),
+            "maximum_conversion_rate_age_seconds": 900,
+            "instrument_specifications": [
+                {
+                    "instrument": item.instrument,
+                    "quote_currency": item.quote_currency,
+                    "contract_size": str(item.contract_size),
+                    "price_increment": str(item.price_increment),
+                    "position_unit": item.position_unit,
+                    "verified": item.verified,
+                    "source_name": item.source_name,
+                    "source_reference": item.source_reference,
+                    "verified_at": (
+                        item.verified_at.isoformat()
+                        if item.verified_at is not None
+                        else None
+                    ),
+                }
+                for item in instrument_specifications
+            ],
+            "currency_conversion_rates": [
+                {
+                    "source_currency": item.source_currency,
+                    "target_currency": item.target_currency,
+                    "rate": str(item.rate),
+                    "observed_at": item.observed_at.isoformat(),
+                    "verified": item.verified,
+                    "risk_usable": item.risk_usable,
+                    "source_name": item.source_name,
+                    "source_reference": item.source_reference,
+                }
+                for item in conversion_rates
+            ],
+        },
         "human_approval_required": True,
         "trade_created": False,
         "order_submitted": False,

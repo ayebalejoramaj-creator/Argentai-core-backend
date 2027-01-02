@@ -8,6 +8,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.db.models  # noqa: F401
+from app.assistant.memory import extract_explicit_memory
 from app.assistant.memory_models import AssistantConversation, AssistantMessage
 from app.assistant.routes import provider
 from app.auth.neon import AuthenticatedUser, require_argentai_owner
@@ -42,6 +43,18 @@ def client_and_engine():
         yield client, factory
     app.dependency_overrides.clear()
     engine.dispose()
+
+
+def test_memory_capture_requires_an_explicit_complete_instruction():
+    assert extract_explicit_memory("Remember this") is None
+    assert (
+        extract_explicit_memory("Remember that I prefer evidence first.")
+        == "I prefer evidence first."
+    )
+    assert (
+        extract_explicit_memory("Remember this: keep the 2:1 rule.")
+        == "keep the 2:1 rule."
+    )
 
 
 @pytest.mark.parametrize("provider_reply", ["Hello from Argentai"])
@@ -229,3 +242,81 @@ def test_expired_conversations_are_purged_on_history_access(
             )
         ).all()
         assert messages == []
+
+
+def test_explicit_memory_is_saved_and_retrieved_in_a_new_conversation(
+    client_and_engine,
+    monkeypatch,
+):
+    captured = []
+
+    async def fake_complete(messages, evidence_context=None):
+        captured.append(evidence_context)
+        return "I can help with that.", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, _ = client_and_engine
+
+    saved = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Remember that my preferred risk limit is 0.25 percent.",
+                }
+            ]
+        },
+    )
+    assert saved.status_code == 200
+    assert (
+        "Saved to your private Argentai memory journal."
+        in saved.json()["message"]
+    )
+
+    memories = client.get("/api/v1/assistant/memories")
+    assert memories.status_code == 200
+    assert memories.json()["count"] == 1
+    assert "0.25 percent" in memories.json()["memories"][0]["content"]
+
+    follow_up = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "messages": [
+                {"role": "user", "content": "What is my preferred risk limit?"}
+            ]
+        },
+    )
+    assert follow_up.status_code == 200
+    assert "0.25 percent" in captured[-1]
+
+
+def test_saved_memory_is_private_and_can_be_archived(
+    client_and_engine,
+    monkeypatch,
+):
+    async def fake_complete(messages, evidence_context=None):
+        return "Saved.", "test-model"
+
+    monkeypatch.setattr(provider, "complete", fake_complete)
+    client, _ = client_and_engine
+    created = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Remember that my journal label is private-note.",
+                }
+            ]
+        },
+    )
+    assert created.status_code == 200
+    memory_id = client.get("/api/v1/assistant/memories").json()["memories"][0]["id"]
+
+    app.dependency_overrides[require_argentai_owner] = lambda: AuthenticatedUser(
+        id="different-user",
+        email="other@example.test",
+    )
+    assert client.get("/api/v1/assistant/memories").json()["count"] == 0
+    assert client.delete(f"/api/v1/assistant/memories/{memory_id}").status_code == 404

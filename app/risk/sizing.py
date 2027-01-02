@@ -31,6 +31,9 @@ class InstrumentSpecification:
     price_increment: Decimal
     position_unit: str
     verified: bool
+    source_name: str | None = None
+    source_reference: str | None = None
+    verified_at: datetime | None = None
 
     def __post_init__(self) -> None:
         instrument = self.instrument.strip().upper()
@@ -52,6 +55,19 @@ class InstrumentSpecification:
         if not self.position_unit.strip():
             raise ValueError("Position unit must be explicit.")
         object.__setattr__(self, "position_unit", self.position_unit.strip())
+        if self.verified and not (
+            self.source_name
+            and self.source_name.strip()
+            and self.source_reference
+            and self.source_reference.strip()
+            and self.verified_at is not None
+            and self.verified_at.tzinfo is not None
+            and self.verified_at.utcoffset() is not None
+        ):
+            raise ValueError(
+                "Verified instrument specifications require source provenance "
+                "and verification time."
+            )
 
 
 @dataclass(frozen=True)
@@ -63,6 +79,9 @@ class CurrencyConversionRate:
     rate: Decimal
     observed_at: datetime
     verified: bool
+    source_name: str | None = None
+    source_reference: str | None = None
+    risk_usable: bool = False
 
     def __post_init__(self) -> None:
         source = _normalise_currency(self.source_currency, "Source currency")
@@ -75,6 +94,15 @@ class CurrencyConversionRate:
             raise ValueError("Conversion rate must be finite and positive.")
         if self.observed_at.tzinfo is None or self.observed_at.utcoffset() is None:
             raise ValueError("Conversion timestamp must be timezone-aware.")
+        if self.verified and not (
+            self.source_name
+            and self.source_name.strip()
+            and self.source_reference
+            and self.source_reference.strip()
+        ):
+            raise ValueError(
+                "Verified conversion rates require source provenance."
+            )
 
 
 class RiskPerUnitCalculationError(ValueError):
@@ -155,7 +183,7 @@ class AccountCurrencyRiskCalculator:
             age = now - item.observed_at
             if age < timedelta(0) or age > self._maximum_rate_age:
                 continue
-            if not item.verified:
+            if not item.verified or not item.risk_usable:
                 continue
             if (
                 item.source_currency == source_currency

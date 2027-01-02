@@ -142,3 +142,76 @@ def test_fetch_news_requests_all_official_feeds(monkeypatch):
         "ECB monetary policy statement",
     }
     assert all(article.provider == "official_rss" for article in articles)
+
+
+def test_fetch_news_continues_when_one_official_feed_fails(monkeypatch):
+    class PartiallyFailingClient(FakeAsyncClient):
+        async def get(self, url):
+            if "rba.gov.au" in url:
+                raise RuntimeError("feed unavailable")
+            return await super().get(url)
+
+    monkeypatch.setattr(
+        "app.news.official_rss.httpx.AsyncClient",
+        lambda **kwargs: PartiallyFailingClient(),
+    )
+    provider = OfficialRssNewsProvider()
+
+    articles = asyncio.run(
+        provider.fetch_news(
+            start=datetime(2026, 12, 22, 14, 0, tzinfo=UTC),
+            end=datetime(2026, 12, 22, 17, 0, tzinfo=UTC),
+        )
+    )
+
+    assert len(articles) == 2
+    assert {article.headline for article in articles} == {
+        "Federal Reserve policy update",
+        "ECB monetary policy statement",
+    }
+
+
+
+RDF = """<?xml version="1.0"?>
+<rdf:RDF
+  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  xmlns="http://purl.org/rss/1.0/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <item rdf:about="https://www.snb.ch/en/news/test">
+    <title>SNB monetary policy communication</title>
+    <link>https://www.snb.ch/en/news/test</link>
+    <dc:date>2026-12-22T16:30:00Z</dc:date>
+    <description>Official SNB update.</description>
+  </item>
+</rdf:RDF>
+"""
+
+
+def test_parses_swiss_national_bank_rdf_feed():
+    provider = OfficialRssNewsProvider()
+    now = datetime(2026, 12, 22, 17, 0, tzinfo=UTC)
+    article = provider._parse_feed(
+        RDF,
+        provider.FEEDS[-2],
+        now,
+        now - timedelta(days=1),
+        now,
+    )[0]
+
+    assert article.headline == "SNB monetary policy communication"
+    assert article.published_at == datetime(2026, 12, 22, 16, 30, tzinfo=UTC)
+    assert article.url == "https://www.snb.ch/en/news/test"
+    assert article.category == "central_bank"
+
+
+def test_official_feed_registry_includes_gbp_and_nzd_central_banks():
+    feeds = {feed.name: feed.url for feed in OfficialRssNewsProvider.FEEDS}
+
+    assert feeds["Bank of England"] == "https://www.bankofengland.co.uk/rss/news"
+    assert feeds["Reserve Bank of New Zealand"] == "https://www.rbnz.govt.nz/feeds/news"
+
+
+def test_official_feed_registry_includes_swiss_national_bank_sources():
+    names = {feed.name for feed in OfficialRssNewsProvider.FEEDS}
+    assert "Swiss National Bank - Press Releases" in names
+    assert "Swiss National Bank - Monetary Policy" in names
