@@ -1,3 +1,5 @@
+import logging
+
 import httpx
 
 from app.assistant.provider import (
@@ -5,6 +7,8 @@ from app.assistant.provider import (
     AssistantProviderUnavailable,
 )
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 async def transcribe_audio(filename: str, content_type: str, content: bytes) -> str:
@@ -27,13 +31,41 @@ async def transcribe_audio(filename: str, content_type: str, content: bytes) -> 
             )
             response.raise_for_status()
             payload = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
+    except httpx.HTTPStatusError as exc:
+        logger.warning(
+            "Argentai transcription provider rejected request: status=%s model=%s content_type=%s",
+            exc.response.status_code,
+            model,
+            content_type,
+        )
         raise AssistantProviderError(
-            "The voice transcription provider request failed."
+            "The voice transcription provider rejected the request "
+            f"(HTTP {exc.response.status_code})."
+        ) from exc
+    except httpx.HTTPError as exc:
+        logger.warning(
+            "Argentai transcription provider transport failure: error_type=%s model=%s",
+            type(exc).__name__,
+            model,
+        )
+        raise AssistantProviderError(
+            "The voice transcription provider could not be reached."
+        ) from exc
+    except ValueError as exc:
+        logger.warning(
+            "Argentai transcription provider returned invalid JSON: model=%s",
+            model,
+        )
+        raise AssistantProviderError(
+            "The voice transcription provider returned an invalid response."
         ) from exc
 
     text = payload.get("text") if isinstance(payload, dict) else None
     if not isinstance(text, str) or not text.strip():
+        logger.warning(
+            "Argentai transcription provider response contained no transcript: model=%s",
+            model,
+        )
         raise AssistantProviderError(
             "The voice transcription provider returned no transcript."
         )

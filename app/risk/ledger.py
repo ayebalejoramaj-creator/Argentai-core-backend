@@ -70,13 +70,18 @@ def build_account_risk_state(
             if trade.planned_risk_amount <= ZERO:
                 incomplete.append(f"OPEN_TRADE_INVALID_PLANNED_RISK:{trade.id}")
                 continue
-            if trade.risk_currency.upper() == currency:
-                trade_risk = Decimal(trade.planned_risk_amount)
-                reserved_risk += trade_risk
-                if instrument:
-                    instrument_risk_reserved[instrument] = (
-                        instrument_risk_reserved.get(instrument, ZERO) + trade_risk
-                    )
+            if trade.risk_currency.upper() != currency:
+                incomplete.append(
+                    f"OPEN_TRADE_RISK_CURRENCY_MISMATCH:{trade.id}:"
+                    f"{trade.risk_currency.upper()}:{currency}"
+                )
+                continue
+            trade_risk = Decimal(trade.planned_risk_amount)
+            reserved_risk += trade_risk
+            if instrument:
+                instrument_risk_reserved[instrument] = (
+                    instrument_risk_reserved.get(instrument, ZERO) + trade_risk
+                )
             continue
 
         if trade.closed_at is None:
@@ -89,6 +94,10 @@ def build_account_risk_state(
             incomplete.append(f"RECENT_CLOSED_TRADE_MISSING_PNL_CURRENCY_OR_AMOUNT:{trade.id}")
             continue
         if trade.pnl_currency.upper() != currency:
+            incomplete.append(
+                f"RECENT_CLOSED_TRADE_PNL_CURRENCY_MISMATCH:{trade.id}:"
+                f"{trade.pnl_currency.upper()}:{currency}"
+            )
             continue
         pnl = Decimal(trade.realized_pnl)
         if pnl < ZERO:
@@ -148,11 +157,16 @@ def build_account_risk_state(
         instrument_open_positions[normalized_instrument] = (
             instrument_open_positions.get(normalized_instrument, 0) + 1
         )
-        if proposal_currency.upper() == currency:
-            reserved_risk += proposal_risk
-            instrument_risk_reserved[normalized_instrument] = (
-                instrument_risk_reserved.get(normalized_instrument, ZERO) + proposal_risk
+        if proposal_currency.upper() != currency:
+            incomplete.append(
+                f"ACTIVE_APPROVAL_RISK_CURRENCY_MISMATCH:{approval.id}:"
+                f"{proposal_currency.upper()}:{currency}"
             )
+            continue
+        reserved_risk += proposal_risk
+        instrument_risk_reserved[normalized_instrument] = (
+            instrument_risk_reserved.get(normalized_instrument, ZERO) + proposal_risk
+        )
 
     state = AccountRiskState(
         daily_loss=daily_loss,

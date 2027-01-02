@@ -9,8 +9,10 @@ from app.knowledge.models import KnowledgeDocument, KnowledgeSource
 from app.market_data.models import MarketDataRecord
 from app.memory.models import MemoryRecord
 from app.news.models import EconomicEvent, NewsArticle
+from app.risk.account_models import AccountSettings
 
 __all__ = [
+    "AccountSettings",
     "ApprovalRecord",
     "AssistantConversation",
     "AssistantMessage",

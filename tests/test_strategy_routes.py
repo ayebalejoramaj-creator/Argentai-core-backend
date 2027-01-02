@@ -14,6 +14,7 @@ from app.knowledge.service import KnowledgeService
 from app.main import app
 from app.market_data.providers import MarketCandle
 from app.news.providers import EconomicEventData, NewsArticleData
+from app.risk.account_models import AccountSettings
 
 
 class FakeRegistry:
@@ -131,12 +132,12 @@ def _analysis_payload():
         "lookback_hours": 500,
         "risk_policy": {
             "account_currency": "USD",
-            "capital": "10000",
-            "risk_per_trade": "25",
-            "daily_loss_limit": "100",
-            "weekly_loss_limit": "300",
-            "max_open_trades": 2,
-            "minimum_reward_risk": "2",
+            "capital": "10000000",
+            "risk_per_trade": "500000",
+            "daily_loss_limit": "1000000",
+            "weekly_loss_limit": "2000000",
+            "max_open_trades": 20,
+            "minimum_reward_risk": "0.5",
         },
         "account_state": {
             "daily_loss": "99",
@@ -148,8 +149,16 @@ def _analysis_payload():
 
 
 def test_strategy_analysis_endpoint_requires_owner_authentication():
-    with TestClient(app) as client:
-        response = client.post("/api/v1/strategies/analyse", json={})
+    # The route resolves its database dependency before the auth dependency.
+    # Supply an isolated database so this test verifies the 401 response rather
+    # than failing because the local test process has no Neon DATABASE_URL.
+    engine = _install_test_db()
+    try:
+        with TestClient(app) as client:
+            response = client.post("/api/v1/strategies/analyse", json={})
+    finally:
+        _cleanup(engine)
+
     assert response.status_code == 401
 
 
@@ -164,6 +173,13 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     )
     engine = _install_test_db()
     knowledge_session = sessionmaker(bind=engine)()
+    knowledge_session.add(
+        AccountSettings(
+            owner_user_id="owner-123",
+            capital=Decimal("1000000"),
+            currency="UGX",
+        )
+    )
     knowledge = KnowledgeService(knowledge_session)
     source = knowledge.create_source(
         name="Trusted Central Bank",
@@ -207,6 +223,17 @@ def test_strategy_analysis_endpoint_uses_persistent_ledger_not_request_values(mo
     assert len(payload["evaluations"]) == 6
     assert all(item["market_regime"] for item in payload["evaluations"])
     assert all(item["market_regime_reason"] for item in payload["evaluations"])
+    assert payload["risk_policy_source"] == "OWNER_ACCOUNT_SETTINGS"
+    assert payload["request_risk_policy_ignored"] is True
+    assert payload["risk_policy"] == {
+        "account_currency": "UGX",
+        "capital": "1000000.00000000",
+        "risk_per_trade": "2500.00000000",
+        "daily_loss_limit": "10000.00000000",
+        "weekly_loss_limit": "30000.00000000",
+        "max_open_trades": 2,
+        "minimum_reward_risk": "2",
+    }
     assert payload["account_state_source"] == "PERSISTENT_JOURNAL_LEDGER"
     assert payload["request_account_state_ignored"] is True
     assert payload["pending_proposals_reserved"] == 0
@@ -307,7 +334,7 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
                 "/api/v1/goals",
                 json={
                     "target_amount": "1000",
-                    "currency": "USD",
+                    "currency": "UGX",
                     "environment": "DEMO",
                     "period": "MONTHLY",
                     "effective_from": "2026-01-01T00:00:00Z",
@@ -326,7 +353,7 @@ def test_strategy_analysis_uses_one_active_matching_goal_for_horizon_priority(mo
     payload = response.json()
     assert payload["goal_context"]["goal_priority_applied"] is True
     assert payload["goal_context"]["period"] == "MONTHLY"
-    assert payload["goal_context"]["currency"] == "USD"
+    assert payload["goal_context"]["currency"] == "UGX"
     assert payload["strategy_horizon_priority"] == [
         "INTRADAY",
         "LONG_TERM",

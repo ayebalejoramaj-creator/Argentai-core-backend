@@ -10,7 +10,7 @@ body:after{content:"";position:fixed;inset:0;z-index:0;background:linear-gradien
 button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
 .app{position:relative;z-index:1;min-height:100vh;padding:22px clamp(12px,2.3vw,34px) 28px;max-width:1800px;margin:auto}
 .topbar{position:sticky;top:10px;z-index:20;display:flex;align-items:center;gap:clamp(10px,2vw,24px);min-height:66px;padding:8px 20px;background:rgba(43,43,45,.82);border:1px solid rgba(232,232,232,.3);border-radius:11px;backdrop-filter:blur(14px) saturate(.62);-webkit-backdrop-filter:blur(14px) saturate(.62);box-shadow:0 15px 42px rgba(0,0,0,.29),inset 0 1px 0 rgba(255,255,255,.13)}
-.brand{display:flex;align-items:center;gap:11px;min-width:170px;padding-right:18px;border-right:1px solid var(--hair)}.brand-mark{width:34px;height:34px;display:block}.brand-name{font-size:12px;font-weight:800;letter-spacing:.25em}.brand-sub{font:8px 'DM Mono',monospace;letter-spacing:.17em;color:#bcbcbc;margin-top:3px}
+.brand{display:flex;align-items:center;gap:11px;min-width:170px;padding-right:18px;border-right:1px solid var(--hair)}.brand-mark{width:34px;height:34px;display:block;object-fit:contain;flex:0 0 auto}.brand-name{font-size:12px;font-weight:800;letter-spacing:.25em}.brand-sub{font:8px 'DM Mono',monospace;letter-spacing:.17em;color:#bcbcbc;margin-top:3px}
 .nav{display:flex;align-items:center;justify-content:space-around;gap:clamp(8px,1.8vw,26px);flex:1;min-width:0}.nav button{position:relative;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:9px 2px;color:#c1c1c2;white-space:nowrap;font-size:9px;font-weight:650;letter-spacing:.1em}.nav button svg{width:19px;height:19px;stroke:#aaaeb0;fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;transition:.2s}.nav button.active{color:#fff}.nav button.active svg{stroke:#f0f0f0;filter:drop-shadow(0 0 4px #ffffff35)}.nav button.active:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:2px;background:linear-gradient(90deg,transparent,#d0d0d0,transparent)}.nav button:hover{color:#fff}.system{display:flex;align-items:center;gap:10px;border-left:1px solid var(--hair);padding-left:16px;white-space:nowrap;font:8px 'DM Mono',monospace;letter-spacing:.1em;color:#d1d1d1}.system-dot{width:6px;height:6px;border-radius:50%;background:#bfbfc0;box-shadow:0 0 8px #ffffff55}.system .quiet-btn{padding:6px 8px;font-size:7px}
 .page-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:25px 2px 14px}.kicker{font:9px 'DM Mono',monospace;letter-spacing:.22em;color:#c6c6c6;text-transform:uppercase}.page-head h1{font-size:clamp(21px,2.7vw,31px);font-weight:550;letter-spacing:.005em;margin:5px 0 4px}.page-head p{font-size:11px;color:#c0bfc0;margin:0}.head-right{display:flex;gap:8px;align-items:center}.small-pill{border:1px solid rgba(232,232,232,.28);background:rgba(43,43,45,.45);border-radius:99px;padding:8px 11px;color:#d4d4d4;font:8px 'DM Mono',monospace;letter-spacing:.12em;white-space:nowrap}
 .glass{background:var(--glass);border:1px solid var(--glass-edge);border-radius:12px;backdrop-filter:blur(14px) saturate(.62);-webkit-backdrop-filter:blur(14px) saturate(.62);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12);position:relative;min-width:0}.glass:before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,232,232,.42),transparent);pointer-events:none}
@@ -26,7 +26,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
 .news-list{display:flex;flex-direction:column;gap:10px}.news-card{padding:11px 12px;border:1px solid rgba(232,232,232,.17);border-radius:8px;background:rgba(255,255,255,.035)}.news-card b{display:block;color:#eee;font-size:10px}.news-card p{font-size:9px;color:#bbb;line-height:1.6;margin:6px 0}.news-card a{font-size:8px;color:#e0e0e0;text-decoration:none}.news-card a:hover{text-decoration:underline}#chart-frame img{display:block;width:100%;height:100%;object-fit:contain}#assistant-readiness{color:#aaa;font-size:8px;line-height:1.6;margin-top:8px}#conversation-history{max-width:175px;border:1px solid rgba(232,232,232,.22);background:rgba(255,255,255,.045);color:#ddd;border-radius:7px;padding:7px;font-size:8px}.composer textarea:focus{outline:1px solid rgba(232,232,232,.28);border-radius:5px}.composer textarea{touch-action:manipulation;pointer-events:auto;position:relative;z-index:1}.composer{position:relative;z-index:2}.chat-panel{position:relative;z-index:2}@media(max-width:560px){#conversation-history{max-width:115px}.chat-panel{min-height:620px}.messages{min-height:330px}}</style></head>
 <body><div class="app">
 <header class="topbar">
- <div class="brand"><svg class="brand-mark" viewBox="0 0 40 40" aria-label="Argentai emblem"><circle cx="20" cy="20" r="16.2" stroke="#d8d8d8" stroke-width="1" fill="none"/><circle cx="20" cy="20" r="9.5" stroke="#c2c2c2" stroke-width="1" fill="none"/><circle cx="20" cy="20" r="3.2" stroke="#eeeeee" stroke-width="1" fill="none"/><path d="M20 1.8v5M38.2 20h-5M20 38.2v-5M1.8 20h5" stroke="#bdbdbd" stroke-width="1"/></svg><div><div class="brand-name">ARGENTAI</div><div class="brand-sub">INTELLIGENCE SYSTEM</div></div></div>
+ <div class="brand"><img class="brand-mark" src="/assets/argentai-logo.webp" alt="Argentai logo"><div><div class="brand-name">ARGENTAI</div><div class="brand-sub">INTELLIGENCE SYSTEM</div></div></div>
  <nav class="nav" aria-label="Argentai main navigation">
   <button class="active" data-view="command"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3"/><circle cx="12" cy="12" r="3.1"/><path d="M12 1.8v3M22.2 12h-3M12 22.2v-3M1.8 12h3"/></svg>COMMAND</button>
   <button data-view="markets"><svg viewBox="0 0 24 24"><path d="M3 19.5h18M5 16V9h3v7zM10.5 16V4.5h3V16zM16 16V7h3v9z"/><path d="m4 6 5-3 4 1 6-2"/></svg>MARKETS</button>
@@ -45,7 +45,7 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
    <div class="chat-head"><div class="assistant-id"><div class="orb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.1"/><path d="M12 1v3M23 12h-3M12 23v-3M1 12h3"/></svg></div><div><div class="assistant-name">ARGENTAI <span style="font-weight:400;color:#bdbdbd">/ CENTRAL INTELLIGENCE</span></div><div class="assistant-status" id="assistant-status"><i></i>PRIVATE SESSION · VERIFYING ACCESS</div></div></div><div class="chat-actions"><select id="conversation-history" aria-label="Saved conversations"><option value="">Recent conversations</option></select><button class="quiet-btn" id="new-chat">＋ NEW CHAT</button><button class="quiet-btn" id="delete-chat" disabled>DELETE SAVED</button><button class="icon-btn" id="clear-chat" title="Clear this conversation">↺</button></div></div>
    <div class="messages" id="messages" aria-live="polite"><div class="empty">Restoring your private Argentai conversation…</div></div>
    <div class="suggestions"><button data-prompt="Review the current market evidence for EUR/USD.">Review EUR/USD</button><button data-prompt="Compare the Trend Pullback, Breakout and Retest, and Range Trading conditions.">Compare strategies</button><button data-prompt="Show my current risk limits and explain the remaining risk capacity.">Review risk limits</button><button data-prompt="What important economic events should I monitor?">Economic calendar</button></div>
-   <form class="composer" id="chat-form"><textarea id="chat-input" placeholder="Ask Argentai anything about markets, evidence, strategies or risk…" aria-label="Message Argentai"></textarea><div class="compose-bottom"><div class="compose-tools"><button type="button" class="tool-btn" id="mic-btn" title="Record a voice note"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg><span id="mic-label">VOICE NOTE</span></button></div><button class="send-btn" id="send-message" type="submit">SEND ↗</button></div></form>
+   <form class="composer" id="chat-form" onsubmit="return false;"><textarea id="chat-input" placeholder="Ask Argentai anything about markets, evidence, strategies or risk…" aria-label="Message Argentai"></textarea><div class="compose-bottom"><div class="compose-tools"><button type="button" class="tool-btn" id="mic-btn" title="Record a voice note"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg><span id="mic-label">VOICE NOTE</span></button></div><button class="send-btn" id="send-message" type="submit">SEND ↗</button></div></form>
    <div class="composer-foot"><span id="assistant-readiness">Verifying chat and voice services…</span><span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span></div>
   </article>
   <aside class="context-col">
@@ -75,19 +75,26 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
  </div></section>
 
 <section class="view" id="view-strategies"><div class="dashboard-grid">
- <article class="glass section-panel span-4"><h2>TREND PULLBACK</h2><p>Assesses directional structure and a retracement into a relevant area before continuation.</p><div class="tag">STRATEGY ENGINE 01</div><div class="context-line"><span>Conditions</span><b>NOT EVALUATED</b></div></article>
- <article class="glass section-panel span-4"><h2>BREAKOUT & RETEST</h2><p>Assesses a meaningful level break and whether a retest supports acceptance beyond that level.</p><div class="tag">STRATEGY ENGINE 02</div><div class="context-line"><span>Conditions</span><b>NOT EVALUATED</b></div></article>
- <article class="glass section-panel span-4"><h2>RANGE TRADING</h2><p>Assesses bounded price behaviour, range quality and whether the market remains rotational.</p><div class="tag">STRATEGY ENGINE 03</div><div class="context-line"><span>Conditions</span><b>NOT EVALUATED</b></div></article>
- <article class="glass section-panel span-12"><h2>STRATEGY SELECTION</h2><p>Argentai identifies market conditions first, then evaluates the strategy that fits. No setup is forced. No strategy receives authority to execute a trade.</p></article>
+ <article class="glass section-panel span-12"><h2>LIVE STRATEGY ASSESSMENT</h2><p>Run the existing server-side strategy engines against a selected instrument. Results use the persistent journal risk ledger and server risk policy. Analysis does not execute trades.</p>
+ <div class="chart-tools"><select id="strategy-instrument" aria-label="Instrument"><option>EURUSD</option><option>USDCAD</option><option>CADUSD</option><option>USDCHF</option><option>CHFUSD</option><option>NZDUSD</option><option>USDNZD</option><option>USDCNY</option><option>CNYUSD</option><option>XAUUSD</option></select><select id="strategy-timeframe" aria-label="Timeframe"><option value="15m">15m</option><option value="1h" selected>1h</option><option value="4h">4h</option><option value="1d">1d</option></select><button id="run-strategy" type="button">RUN ANALYSIS</button></div>
+ <div id="strategy-run-status" class="info-box">Not yet evaluated. Choose an instrument and run analysis.</div><div id="strategy-results"><div class="empty">No strategy assessment has been run in this session.</div></div></article>
+ <article class="glass section-panel span-4"><h2>TREND PULLBACK</h2><p>Directional structure and retracement before continuation.</p><div class="tag">CORE STRATEGY 01</div></article>
+ <article class="glass section-panel span-4"><h2>BREAKOUT & RETEST</h2><p>Level break and retest acceptance.</p><div class="tag">CORE STRATEGY 02</div></article>
+ <article class="glass section-panel span-4"><h2>RANGE TRADING</h2><p>Bounded price behaviour and rotational conditions.</p><div class="tag">CORE STRATEGY 03</div></article>
+ <article class="glass section-panel span-12"><h2>DECISION AUTHORITY</h2><p>Argentai can recommend NO_TRADE. Directional proposals must pass server-side risk and evidence gates before human review. No order is created or submitted by this analysis.</p></article>
  </div></section>
 
 <section class="view" id="view-risk"><div class="dashboard-grid">
- <article class="glass metric-card span-3"><div class="metric-label">STARTING CAPITAL</div><div class="metric-value">UGX 500,000</div><div class="metric-note">Baseline configuration</div></article>
- <article class="glass metric-card span-3"><div class="metric-label">RISK PER TRADE</div><div class="metric-value">UGX 1,250</div><div class="metric-note">0.25% of starting capital</div></article>
- <article class="glass metric-card span-3"><div class="metric-label">DAILY LOSS LIMIT</div><div class="metric-value">UGX 5,000</div><div class="metric-note">Hard risk boundary</div></article>
- <article class="glass metric-card span-3"><div class="metric-label">WEEKLY LOSS LIMIT</div><div class="metric-value">UGX 15,000</div><div class="metric-note">Hard risk boundary</div></article>
- <article class="glass section-panel span-7"><h2>RISK CONTROL STATUS</h2><p>Risk limits are presented for visibility. Actual account and journal values must be read from the backend before any live assessment.</p><div class="context-line"><span>Maximum open trades</span><b>2</b></div><div class="context-line"><span>Minimum reference R:R</span><b>2:1</b></div><div class="context-line"><span>Human approval</span><b>REQUIRED</b></div></article>
- <article class="glass section-panel span-5"><h2>DECISION AUTHORITY</h2><div class="tag">NO AUTOMATIC EXECUTION</div><p>Argentai may advise NO_TRADE. You retain the final choice to enter manually, with risk warnings visible. The system does not override your decision or silently bypass risk controls.</p></article>
+ <article class="glass section-panel span-12"><h2>ACCOUNT CAPITAL & RISK PROJECTION</h2><p>Enter your planned account capital to estimate proportional risk limits. Saving this setup makes your declared capital authoritative for strategy risk assessment. The approved 0.25% / 1% / 3% limits scale with capital; the 2-trade and 2:1 rules remain fixed.</p>
+ <div class="chart-tools"><label for="planned-capital">Planned capital (UGX)</label><input id="planned-capital" type="number" min="1" step="1000" value="500000" style="max-width:220px;border:1px solid #ffffff29;border-radius:6px;padding:8px;background:#ffffff0b;color:#eee"><button id="calculate-risk" type="button">CALCULATE</button><button id="save-account-settings" type="button">SAVE ACCOUNT SETUP</button></div>
+ <div id="risk-projection" class="dashboard-grid">
+  <article class="glass metric-card span-3"><div class="metric-label">PROJECTED RISK / TRADE</div><div class="metric-value" id="projected-trade-risk">UGX 1,250</div><div class="metric-note">0.25% of planned capital</div></article>
+  <article class="glass metric-card span-3"><div class="metric-label">PROJECTED DAILY LIMIT</div><div class="metric-value" id="projected-daily-limit">UGX 5,000</div><div class="metric-note">1% of planned capital</div></article>
+  <article class="glass metric-card span-3"><div class="metric-label">PROJECTED WEEKLY LIMIT</div><div class="metric-value" id="projected-weekly-limit">UGX 15,000</div><div class="metric-note">3% of planned capital</div></article>
+  <article class="glass metric-card span-3"><div class="metric-label">MAX OPEN TRADES</div><div class="metric-value">2</div><div class="metric-note">Current policy reference</div></article>
+ </div><div id="risk-projection-note" class="info-box">Loading saved account settings…</div></article>
+ <article class="glass section-panel span-7"><h2>ACTIVE SERVER RISK POLICY</h2><p>These saved values are loaded by the server during every strategy assessment.</p><div class="context-line"><span>Configured capital</span><b id="active-capital">UGX 500,000</b></div><div class="context-line"><span>Risk per trade</span><b id="active-trade-risk">UGX 1,250</b></div><div class="context-line"><span>Daily loss limit</span><b id="active-daily-limit">UGX 5,000</b></div><div class="context-line"><span>Weekly loss limit</span><b id="active-weekly-limit">UGX 15,000</b></div><div class="context-line"><span>Minimum reference R:R</span><b>2:1</b></div><div class="context-line"><span>Maximum open trades</span><b>2</b></div><div class="context-line"><span>Human approval</span><b>REQUIRED</b></div></article>
+ <article class="glass section-panel span-5"><h2>DECISION AUTHORITY</h2><div class="tag">NO AUTOMATIC EXECUTION</div><p>Projections do not alter server policy. Actual losses, open trades and reserved risk are read from the persistent journal ledger. Argentai never silently bypasses risk controls.</p></article>
  </div></section>
 
 <section class="view" id="view-activity"><div class="dashboard-grid">
@@ -154,14 +161,157 @@ $("clear-chat").addEventListener("click",()=>{assistant.conversationId=null;assi
 $("conversation-history").addEventListener("change",e=>openConversation(e.target.value));
 $("delete-chat").addEventListener("click",async()=>{const id=assistant.conversationId;if(!id||!confirm("Permanently delete this saved conversation?"))return;const button=$("delete-chat");button.disabled=true;try{await api("/api/v1/assistant/conversations/"+encodeURIComponent(id),{method:"DELETE"});assistant.conversationId=null;assistant.messages=[];renderMessages();await loadConversationList("");feedback("PRIVATE SESSION · SAVED CONVERSATION DELETED")}catch(e){feedback("PRIVATE SESSION · DELETE FAILED: "+e.message)}finally{button.disabled=!assistant.conversationId}});
 async function recordVoice(){
+ const button=$("mic-btn"),label=$("mic-label");
+ const setState=(text,{recording=false,busy=false}={})=>{
+  label.textContent=text;
+  button.classList.toggle("recording",recording);
+  button.setAttribute("aria-pressed",String(recording));
+  button.setAttribute("aria-label",recording?"Stop recording voice note":busy?"Processing voice note":"Start recording a voice note");
+  button.disabled=busy;
+ };
+ const stopTracks=()=>{if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null}};
+ if(voiceRecorder&&voiceRecorder.state==="recording"){
+  setState("STOPPING…",{busy:true});
+  voiceRecorder.stop();
+  return;
+ }
  if(!assistant.voiceReady){feedback("PRIVATE SESSION · VOICE TRANSCRIPTION UNAVAILABLE");return}
- if(voiceRecorder&&voiceRecorder.state==="recording"){voiceRecorder.stop();$("mic-label").textContent="TRANSCRIBING…";return}
- try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});voiceRecorder=new MediaRecorder(voiceStream);voiceChunks=[];voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data)};voiceRecorder.onstop=async()=>{voiceStream.getTracks().forEach(t=>t.stop());const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});if(blob.size>15*1024*1024){feedback("PRIVATE SESSION · VOICE NOTE EXCEEDS 15 MB");$("mic-label").textContent="VOICE NOTE";return}const data=new FormData();data.append("audio",blob,"argentai-voice-note.webm");try{const response=await fetch("/api/v1/assistant/voice/transcribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:data});const result=await response.json();if(!response.ok)throw new Error(result.detail||("HTTP "+response.status));$("mic-label").textContent="VOICE NOTE";await sendMessage(result.transcript)}catch(err){$("assistant-readiness").textContent="Voice note could not be transcribed: "+err.message;$("mic-label").textContent="VOICE NOTE"}};voiceRecorder.start();$("mic-label").textContent="STOP RECORDING";feedback("PRIVATE SESSION · RECORDING VOICE NOTE")}
- catch(e){$("assistant-readiness").textContent="Microphone unavailable: "+e.message}
+ if(!assistant.ready){feedback("PRIVATE SESSION · CHAT IS NOT READY; VOICE NOTE CANNOT BE SENT");return}
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){
+  $("assistant-readiness").textContent="This browser does not support in-app audio recording.";
+  return;
+ }
+ try{
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const mimeCandidates=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+  const mimeType=mimeCandidates.find(type=>MediaRecorder.isTypeSupported?.(type));
+  voiceRecorder=mimeType?new MediaRecorder(voiceStream,{mimeType}):new MediaRecorder(voiceStream);
+  const recorder=voiceRecorder,stream=voiceStream;
+  voiceChunks=[];
+  recorder.ondataavailable=event=>{if(event.data&&event.data.size)voiceChunks.push(event.data)};
+  recorder.onerror=event=>{
+   stopTracks();
+   voiceRecorder=null;
+   setState("VOICE NOTE");
+   $("assistant-readiness").textContent="Recording failed: "+(event.error?.message||"The browser could not record audio.");
+  };
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(track=>track.stop());
+   if(voiceStream===stream)voiceStream=null;
+   const actualType=(recorder.mimeType||voiceChunks[0]?.type||"audio/webm").split(";")[0].toLowerCase();
+   const extensions={"audio/webm":"webm","audio/mp4":"m4a","audio/ogg":"ogg","audio/wav":"wav","audio/x-wav":"wav","audio/mpeg":"mp3","audio/mp3":"mp3"};
+   const extension=extensions[actualType];
+   const blob=new Blob(voiceChunks,{type:actualType});
+   voiceRecorder=null;
+   if(!blob.size){setState("VOICE NOTE");$("assistant-readiness").textContent="No audio was captured. Please try again.";return}
+   if(blob.size>15*1024*1024){setState("VOICE NOTE");$("assistant-readiness").textContent="Voice note exceeds the 15 MB limit. Record a shorter note.";return}
+   if(!extension){setState("VOICE NOTE");$("assistant-readiness").textContent="This browser produced an unsupported audio format. Please try again.";return}
+   const data=new FormData();
+   data.append("audio",blob,"argentai-voice-note."+extension);
+   setState("TRANSCRIBING…",{busy:true});
+   feedback("PRIVATE SESSION · TRANSCRIBING VOICE NOTE");
+   try{
+    const response=await fetch("/api/v1/assistant/voice/transcribe",{method:"POST",headers:{Authorization:"Bearer "+token},body:data});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.detail||("HTTP "+response.status));
+    const transcript=(result.transcript||"").trim();
+    if(!transcript)throw new Error("No speech was detected. Please try recording again.");
+    setState("SENDING…",{busy:true});
+    await sendMessage(transcript);
+   }catch(error){
+    $("assistant-readiness").textContent="Voice note could not be sent: "+error.message;
+   }finally{
+    setState("VOICE NOTE");
+   }
+  };
+  recorder.start();
+  setState("STOP RECORDING",{recording:true});
+  feedback("PRIVATE SESSION · RECORDING VOICE NOTE · TAP AGAIN TO STOP");
+ }catch(error){
+  stopTracks();
+  voiceRecorder=null;
+  setState("VOICE NOTE");
+  $("assistant-readiness").textContent="Microphone unavailable: "+error.message;
+ }
 }
 $("mic-btn").addEventListener("click",recordVoice);
 function addLine(target,text,sub){const row=document.createElement("div");row.className="context-line";const left=document.createElement("span");left.textContent=text;const right=document.createElement("b");right.textContent=sub||"—";row.append(left,right);target.append(row);return row}
 const instruments=["EURUSD","USDCAD","CADUSD","USDCHF","CHFUSD","NZDUSD","USDNZD","USDCNY","CNYUSD","XAUUSD"];
+function formatUGX(value){return "UGX "+Math.round(value).toLocaleString("en-US")}
+function calculateRiskProjection(){
+ const capital=Number($("planned-capital")?.value);
+ const note=$("risk-projection-note");
+ if(!Number.isFinite(capital)||capital<=0){note.textContent="Enter a valid positive capital amount.";return}
+ $("projected-trade-risk").textContent=formatUGX(capital*0.0025);
+ $("projected-daily-limit").textContent=formatUGX(capital*0.01);
+ $("projected-weekly-limit").textContent=formatUGX(capital*0.03);
+ note.textContent="Calculated from the approved 0.25% per-trade, 1% daily and 3% weekly policy. Save to apply this capital to strategy assessments.";
+}
+function renderAccountSettings(data){
+ const capital=Number(data.capital),policy=data.risk_policy;
+ $("planned-capital").value=String(capital);
+ $("active-capital").textContent=formatUGX(capital);
+ $("active-trade-risk").textContent=formatUGX(Number(policy.risk_per_trade));
+ $("active-daily-limit").textContent=formatUGX(Number(policy.daily_loss_limit));
+ $("active-weekly-limit").textContent=formatUGX(Number(policy.weekly_loss_limit));
+ calculateRiskProjection();
+ $("risk-projection-note").textContent=(data.saved?"Saved owner account settings are active. ":"Using server default until you save an account setup. ")+"Capital and risk limits are now sourced from the server.";
+}
+async function loadAccountSettings(){const data=await api("/api/v1/account/settings");renderAccountSettings(data)}
+$("calculate-risk").addEventListener("click",calculateRiskProjection);
+$("planned-capital").addEventListener("input",calculateRiskProjection);
+$("save-account-settings").addEventListener("click",async()=>{
+ const button=$("save-account-settings"),capital=Number($("planned-capital").value);
+ if(!Number.isFinite(capital)||capital<=0){$("risk-projection-note").textContent="Enter a valid positive capital amount.";return}
+ button.disabled=true;button.textContent="SAVING…";
+ try{const data=await api("/api/v1/account/settings",{method:"PUT",body:JSON.stringify({capital:String(capital)})});renderAccountSettings(data);$("risk-projection-note").textContent="Account setup saved. Argentai will use this capital and its proportional risk limits for strategy assessment."}
+ catch(error){$("risk-projection-note").textContent="Account setup was not saved: "+error.message}
+ finally{button.disabled=false;button.textContent="SAVE ACCOUNT SETUP"}
+});
+function renderStrategyEvaluation(item){
+ const card=document.createElement("article");card.className="news-card";
+ const heading=document.createElement("b");heading.textContent=item.strategy_name+" · "+(item.signal?.decision||"NO RESULT");card.append(heading);
+ const regime=document.createElement("p");regime.textContent="Market regime: "+(item.market_regime||"UNCERTAIN")+" · "+(item.market_regime_reason||"No regime explanation");card.append(regime);
+ if(item.error){const err=document.createElement("p");err.textContent="Evaluation error: "+item.error;card.append(err);return card}
+ if(item.signal){
+  const s=item.signal,r=item.risk_assessment;
+  const details=[
+   ["Decision",s.decision],["Confidence",s.confidence!==undefined?(Number(s.confidence)*100).toFixed(1)+"%":"—"],
+   ["Entry / trigger",s.proposed_entry??"Not supplied"],["Stop-loss",s.proposed_stop_loss??"Not supplied"],
+   ["Take-profit",s.proposed_take_profit??"Not supplied"],["Reward : risk",r?.reward_risk_ratio??"Not calculated"],
+   ["Risk gate",r?.eligible_for_human_review?"ELIGIBLE FOR HUMAN REVIEW":"NOT ELIGIBLE"],
+   ["Risk rejection",r?.rejection_reasons?.join(", ")||"None reported"]
+  ];
+  details.forEach(([k,v])=>{const row=document.createElement("div");row.className="context-line";const a=document.createElement("span"),b=document.createElement("b");a.textContent=k;b.textContent=String(v);row.append(a,b);card.append(row)});
+  const rationale=document.createElement("p");rationale.textContent=s.rationale||"No rationale supplied.";card.append(rationale);
+  const evidence=document.createElement("p");evidence.textContent="Evidence references: "+(s.evidence?.length??0)+" · Generated: "+(s.generated_at||"timestamp unavailable");card.append(evidence);
+  if(item.approval_id){const approval=document.createElement("p");approval.textContent="Human review proposal recorded: "+item.approval_id;card.append(approval)}
+ }
+ return card;
+}
+async function runStrategyAnalysis(){
+ const target=$("strategy-results"),status=$("strategy-run-status"),button=$("run-strategy");
+ button.disabled=true;target.replaceChildren();status.textContent="Checking configured market-data providers…";
+ try{
+  const providers=await api("/api/v1/market-data/providers");
+  const provider=(providers.providers||[])[0];
+  if(!provider)throw new Error("No market-data provider is registered. Configure a Twelve Data or Alpha Vantage credential in Preview before analysis can run.");
+  status.textContent="Running "+provider+" analysis using the server risk ledger…";
+  const result=await api("/api/v1/strategies/analyse",{method:"POST",body:JSON.stringify({
+   provider_name:provider,instrument:$("strategy-instrument").value,timeframe:$("strategy-timeframe").value,
+   lookback_hours:500,environment:"DEMO",news_provider_name:"official_rss",calendar_provider_name:"showmytrades"
+  })});
+  const evaluations=result.evaluations||[];
+  status.textContent="Analysis completed · "+result.instrument+" · "+result.timeframe+" · "+result.candles_received+" candles · "+result.news_received+" news items · "+result.economic_events_received+" events · ledger "+(result.ledger_complete?"complete":"incomplete")+". No orders created.";
+  if(!evaluations.length){target.textContent="No strategy evaluations were returned. Treat this as NO_TRADE.";return}
+  evaluations.forEach(item=>target.append(renderStrategyEvaluation(item)));
+  const footer=document.createElement("div");footer.className="info-box";
+  footer.textContent="Risk source: "+result.risk_policy_source+" · Account state: "+result.account_state_source+" · Pending review proposals: "+result.pending_proposals_reserved+" · Human approval required: "+result.human_approval_required+" · Trade created: "+result.trade_created+" · Order submitted: "+result.order_submitted;
+  target.append(footer);
+ }catch(e){status.textContent="Analysis unavailable: "+e.message+" · No trade recommendation was produced.";const empty=document.createElement("div");empty.className="empty";empty.textContent="NO_TRADE · Resolve the missing provider, evidence or ledger requirement before retrying.";target.append(empty)}
+ finally{button.disabled=false}
+}
+$("run-strategy").addEventListener("click",runStrategyAnalysis);
 async function loadChart(){
  const instrument=$("instrument").value,timeframe=document.querySelector("[data-time].active")?.dataset.time||"1h",target=$("chart-frame");target.replaceChildren();const wait=document.createElement("div");wait.className="empty";wait.textContent="Loading stored market observations…";target.append(wait);
  try{const q="?instrument="+encodeURIComponent(instrument)+"&timeframe="+encodeURIComponent(timeframe);const results=await Promise.all([fetch("/api/v1/assistant/chart.svg"+q,{headers:{Authorization:"Bearer "+token}}),api("/api/v1/assistant/chart"+q)]);const response=results[0],data=results[1];if(!response.ok)throw new Error("Chart image HTTP "+response.status);if(chartObjectUrl)URL.revokeObjectURL(chartObjectUrl);chartObjectUrl=URL.createObjectURL(await response.blob());const img=document.createElement("img");img.src=chartObjectUrl;img.alt=instrument+" chart from stored Argentai observations";target.replaceChildren(img);const latest=(data.points||[]).slice(-1)[0];$("chart-price").textContent=latest&&latest.close!==undefined?String(latest.close):"No latest value";$("chart-price-note").textContent="Stored observations · may be delayed";$("chart-caption").textContent="Instrument "+data.instrument+" · "+data.timeframe+" · "+data.count+" observations · Source "+(data.source||[]).join(", ")+" · Latest "+(latest?.time||"unknown");$("market-data-status").replaceChildren();addLine($("market-data-status"),"Source",(data.source||[]).join(", ")||"Not supplied");addLine($("market-data-status"),"Latest observation",latest?.time||"Unavailable");addLine($("market-data-status"),"Observation count",String(data.count||0));addLine($("market-data-status"),"Freshness","May be delayed; verify timestamp");$("market-context").textContent="Chart data is drawn from stored observations. It is not a live feed unless the source and timestamp confirm that status. Argentai will not infer a trade from missing or stale observations."}
@@ -206,7 +356,7 @@ async function loadActivity(){
  try{const results=await Promise.all([api("/api/v1/status"),api("/api/v1/journal/performance")]);const s=results[0],p=results[1];$("system-events").replaceChildren();addLine($("system-events"),"System status",s.status||"Available");addLine($("system-events"),"Operating mode",s.mode||"DEMO_FIRST");addLine($("system-events"),"Trade authority",s.trading_authority||"HUMAN_APPROVAL_REQUIRED");addLine($("system-events"),"Live trading","Disabled");$("performance").textContent=JSON.stringify(p,null,2)}catch(e){$("system-events").textContent="System status unavailable: "+e.message}
 }
 async function start(){
- try{const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active Neon Auth session");const issued=await auth.token();if(issued?.error||!issued?.data?.token)throw new Error("Neon Auth did not issue a session token");token=issued.data.token;await api("/api/v1/auth/me");$("assistant-status").textContent="PRIVATE SESSION · ARGENTAI VERIFIED"}
+ try{const session=await auth.getSession();if(session?.error||!session?.data?.user)throw new Error("No active Neon Auth session");const tokenResult=await auth.token();if(tokenResult?.error)throw new Error(tokenResult.error.message||"Neon Auth could not issue a session token");const issuedToken=tokenResult?.data?.token;if(!issuedToken)throw new Error("Neon Auth did not return a session token");token=issuedToken;await api("/api/v1/auth/me");await loadAccountSettings();$("assistant-status").textContent="PRIVATE SESSION · ARGENTAI VERIFIED"}
  catch(e){location.replace("/auth");return}
  await Promise.allSettled([loadAssistantStatus(),loadConversationList(""),loadWatchlist(),loadReferenceRates(),loadIntelligence(),loadActivity()]);if(!assistant.messages.length)assistant.messages.push({role:"assistant",content:"Private session authenticated. I will work from available evidence, identify missing or delayed information, and never invent a trading opportunity. No-trade is always an option."});renderMessages();
 }

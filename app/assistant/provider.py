@@ -1,8 +1,12 @@
+import logging
+
 import httpx
 
 from app.assistant.prompts import SYSTEM_INSTRUCTIONS
 from app.assistant.schemas import AssistantMessage
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 MAX_CONTEXT_CHARACTERS = 12_000
 MAX_EVIDENCE_CONTEXT_CHARACTERS = 6_000
@@ -25,9 +29,7 @@ def _bounded_messages(messages: list[AssistantMessage]) -> list[AssistantMessage
         if remaining <= 0:
             break
         content = message.content[-remaining:]
-        bounded.append(
-            AssistantMessage(role=message.role, content=content)
-        )
+        bounded.append(AssistantMessage(role=message.role, content=content))
         remaining -= len(content)
     return list(reversed(bounded))
 
@@ -93,14 +95,39 @@ class OpenAICompatibleProvider:
                 )
                 response.raise_for_status()
                 data = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
+        except httpx.HTTPStatusError as exc:
+            logger.warning(
+                "Argentai chat provider rejected request: status=%s model=%s",
+                exc.response.status_code,
+                model,
+            )
             raise AssistantProviderError(
-                "The assistant provider request failed."
+                f"The assistant provider rejected the request (HTTP {exc.response.status_code})."
+            ) from exc
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Argentai chat provider transport failure: error_type=%s model=%s",
+                type(exc).__name__,
+                model,
+            )
+            raise AssistantProviderError(
+                "The assistant provider could not be reached."
+            ) from exc
+        except ValueError as exc:
+            logger.warning(
+                "Argentai chat provider returned invalid JSON: model=%s", model
+            )
+            raise AssistantProviderError(
+                "The assistant provider returned an invalid response."
             ) from exc
 
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
+            logger.warning(
+                "Argentai chat provider response schema was unexpected: model=%s",
+                model,
+            )
             raise AssistantProviderError(
                 "The assistant provider returned an unexpected response."
             ) from exc

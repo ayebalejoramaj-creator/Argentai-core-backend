@@ -17,12 +17,14 @@ def test_auth_page_renders_only_when_neon_auth_is_configured(monkeypatch):
 
     assert response.status_code == 200
     assert "Argentai" in response.text
+    assert "/assets/argentai-logo.webp" in response.text
     assert "https://preview-auth.example.test/neondb/auth" in response.text
     assert "createAuthClient" in response.text
     assert '@neon/auth@0.9.0' in response.text
     assert "authResult?.error" in response.text
     assert "sessionResult?.error" in response.text
-    assert "tokenResult?.error" in response.text
+    assert "authClient.token()" in response.text
+    assert "tokenResult?.data?.token" in response.text
     assert "Neon Auth did not establish a session" in response.text
     assert response.headers["cache-control"] == "no-store"
 
@@ -63,3 +65,13 @@ def test_current_identity_rejects_missing_bearer_token():
         response = client.get("/api/v1/auth/me")
 
     assert response.status_code == 401
+
+
+def test_argentai_logo_asset_is_served_as_webp():
+    with TestClient(app) as client:
+        response = client.get("/assets/argentai-logo.webp")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/webp")
+    assert response.content[:4] == b"RIFF"
+    assert response.content[8:12] == b"WEBP"

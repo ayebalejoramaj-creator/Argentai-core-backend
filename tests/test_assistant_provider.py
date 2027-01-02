@@ -171,3 +171,71 @@ def test_chat_provider_bounds_total_conversation_context(monkeypatch):
     supplied = captured["payload"]["messages"][1:]
     assert sum(len(item["content"]) for item in supplied) == 12_000
     assert supplied[-1]["content"] == "C" * 6_000
+
+
+def test_chat_provider_reports_http_status_without_exposing_response_body(monkeypatch):
+    monkeypatch.setattr(settings, "assistant_api_key", "secret-test-key")
+    monkeypatch.setattr(settings, "assistant_api_base_url", "https://provider.test/v1")
+    monkeypatch.setattr(settings, "assistant_model", "test-model")
+
+    class RejectedClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, *args, **kwargs):
+            request = httpx.Request("POST", "https://provider.test/v1/chat/completions")
+            response = httpx.Response(
+                401,
+                request=request,
+                json={"error": {"message": "secret-test-key is invalid"}},
+            )
+            response.raise_for_status()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: RejectedClient())
+    with pytest.raises(AssistantProviderError) as error:
+        asyncio.run(
+            OpenAICompatibleProvider().complete(
+                [AssistantMessage(role="user", content="Private message")]
+            )
+        )
+    assert "HTTP 401" in str(error.value)
+    assert "secret-test-key" not in str(error.value)
+    assert "Private message" not in str(error.value)
+
+
+def test_voice_provider_reports_http_status_without_exposing_response_body(monkeypatch):
+    monkeypatch.setattr(settings, "assistant_api_key", "secret-test-key")
+    monkeypatch.setattr(settings, "assistant_api_base_url", "https://provider.test/v1")
+    monkeypatch.setattr(settings, "assistant_transcription_model", "test-transcribe")
+
+    class RejectedClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, *args, **kwargs):
+            request = httpx.Request("POST", "https://provider.test/v1/audio/transcriptions")
+            response = httpx.Response(
+                403,
+                request=request,
+                json={"error": {"message": "secret-test-key is not authorised"}},
+            )
+            response.raise_for_status()
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: RejectedClient())
+    with pytest.raises(AssistantProviderError) as error:
+        asyncio.run(
+            transcribe_audio(
+                filename="private-note.webm",
+                content_type="audio/webm",
+                content=b"private audio bytes",
+            )
+        )
+    assert "HTTP 403" in str(error.value)
+    assert "secret-test-key" not in str(error.value)
+    assert "private-note.webm" not in str(error.value)

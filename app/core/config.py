@@ -1,4 +1,5 @@
 
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic import Field
@@ -95,6 +96,36 @@ class Settings(BaseSettings):
     argentai_owner_user_id: str = Field(
         default="",
         validation_alias="ARGENTAI_OWNER_USER_ID",
+    )
+
+    risk_account_currency: str = Field(
+        default="UGX",
+        validation_alias="ARGENTAI_RISK_ACCOUNT_CURRENCY",
+    )
+    risk_account_capital: Decimal = Field(
+        default=Decimal("500000"),
+        validation_alias="ARGENTAI_RISK_ACCOUNT_CAPITAL",
+    )
+    risk_per_trade: Decimal = Field(
+        default=Decimal("1250"),
+        validation_alias="ARGENTAI_RISK_PER_TRADE",
+    )
+    risk_daily_loss_limit: Decimal = Field(
+        default=Decimal("5000"),
+        validation_alias="ARGENTAI_RISK_DAILY_LOSS_LIMIT",
+    )
+    risk_weekly_loss_limit: Decimal = Field(
+        default=Decimal("15000"),
+        validation_alias="ARGENTAI_RISK_WEEKLY_LOSS_LIMIT",
+    )
+    risk_max_open_trades: int = Field(
+        default=2,
+        ge=1,
+        validation_alias="ARGENTAI_RISK_MAX_OPEN_TRADES",
+    )
+    risk_minimum_reward_risk: Decimal = Field(
+        default=Decimal("2"),
+        validation_alias="ARGENTAI_RISK_MINIMUM_REWARD_RISK",
     )
 
     live_trading_enabled: bool = False
